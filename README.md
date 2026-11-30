@@ -20,7 +20,7 @@ In the room, everyone can tap emotes that float up above their avatar. The host 
 
 ## Practice bots
 
-To practise or learn a game, the host can tap **🤖 Add a bot** in the room (up to 8). Bots show up in the player list marked "bot" and can be removed like anyone else. They work in every game, Pencils Down included.
+To practise or learn a game, the host can tap **Add a bot** in the room (up to 8). Bots show up in the player list marked "bot" and can be removed like anyone else. They work in every game, Pencils Down included.
 
 - Bots play by the rules, not well. They make every move through the same checks as people, and they only use what their own seat could see.
 - They take a second or two per move so you can follow along. In The Fifth Element they take 2–5 seconds to react and click the wrong item about one time in seven. In Starlight Signal they flip after a short pause, ring 0.65–1.5 seconds after a colour hits the target (so a quick person can beat them), and now and then ring by mistake when a colour is one star off.

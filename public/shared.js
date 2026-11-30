@@ -33,7 +33,9 @@ function audio() {
 }
 // Browsers only allow sound after the player has touched the page once.
 document.addEventListener('pointerdown', () => audio(), { once: true, capture: true });
-const icon = () => (volume === 0 ? '🔇' : volume < 50 ? '🔉' : '🔊');
+// Speaker icon as inline SVG: a cross when muted, one or two sound waves by level.
+const icon = () => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" fill-opacity=".15"/>${
+  volume === 0 ? '<path d="m16 9 5 6M21 9l-5 6"/>' : '<path d="M15.5 8.5a5 5 0 0 1 0 7"/>' + (volume >= 50 ? '<path d="M18.5 5.5a9 9 0 0 1 0 13"/>' : '')}</svg>`;
 /* The speaker button opens a small volume slider with a mute switch. */
 function soundButtonHTML() {
   return `<span class="soundwrap"><button type="button" class="soundbtn" data-act="sound-toggle" aria-expanded="false" title="Volume: ${volume}%" aria-label="Volume ${volume}%">${icon()}</button>
@@ -45,9 +47,9 @@ function setVolume(v, quiet) {
   if (volume) lastVolume = volume;
   store.set('gn.volume', String(volume));
   document.querySelectorAll('.soundwrap').forEach(w => {
-    w.querySelector('.soundbtn').textContent = icon();
+    w.querySelector('.soundbtn').innerHTML = icon();
     w.querySelector('.soundbtn').title = `Volume: ${volume}%`;
-    w.querySelector('.soundmute').textContent = icon();
+    w.querySelector('.soundmute').innerHTML = icon();
     w.querySelector('input').value = volume;
     w.querySelector('output').textContent = volume + '%';
   });
