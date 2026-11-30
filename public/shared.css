@@ -57,7 +57,7 @@ body.inroom{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   .floatemote{animation-duration:3.5s}
 }
 /* sound on/off button in the page header */
-.soundbtn{border:1.5px solid var(--line-strong,var(--rule-strong));background:transparent;border-radius:999px;width:38px;height:38px;display:grid;place-items:center;font-size:1.1rem;padding:0;flex:none;cursor:pointer}
+.soundbtn{border:1.5px solid var(--line-strong,var(--rule-strong));background:transparent;color:var(--ink);border-radius:999px;width:44px;height:44px;display:grid;place-items:center;font-size:1.1rem;padding:0;flex:none;cursor:pointer;transition:background-color .15s,border-color .15s}
 .soundbtn:hover{background:var(--hilite)}
 .soundwrap{position:relative;display:inline-block}
 .soundpop{position:absolute;right:0;top:calc(100% + 8px);z-index:40;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;
@@ -65,5 +65,5 @@ body.inroom{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .soundpop[hidden]{display:none}
 .soundpop input{width:130px;accent-color:var(--brand,var(--ink))}
 .soundpop output{font-weight:700;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right;color:var(--ink)}
-.soundmute{border:0;background:none;font-size:1.1rem;padding:2px;cursor:pointer}
+.soundmute{border:0;background:none;color:var(--ink);font-size:1.1rem;padding:6px;border-radius:8px;cursor:pointer;display:grid;place-items:center}
 

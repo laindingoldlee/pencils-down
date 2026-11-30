@@ -30,6 +30,41 @@ const GAME_LIST = [
     blurb: 'Every rival hides a hand of relics. Scout, spy and steal, then name their whole hand to knock them out.' }
 ];
 
+/* A line icon and an accent hue for each game, so the cards are easy to tell apart. */
+const svg = (d, extra) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra || ''}>${d}</svg>`;
+const ICON = {
+  pencils: '<path d="M4 20l4.2-1L19.5 7.7a2.1 2.1 0 0 0-3-3L5.2 15.8z"/><path d="M14.5 6.5l3 3"/>',
+  fifth: '<path d="M6.5 3.5h11L21 9l-9 11.5L3 9z"/><path d="M3 9h18M9.5 3.5 12 9l2.5-5.5M12 9v11.5"/>',
+  t7: '<rect x="3.5" y="6" width="12" height="15" rx="2"/><path d="M8.5 3h10a2 2 0 0 1 2 2v12"/><path d="M7 10.5h5l-3 6.5"/>',
+  cc: '<path d="M9 3h6M10 3v6.2L4.8 18a2 2 0 0 0 1.7 3h11a2 2 0 0 0 1.7-3L14 9.2V3"/><path d="M7.4 15h9.2"/>',
+  tide: '<path d="M2 9c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 20.5c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/>',
+  ss: '<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+  sl: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  spell: '<path d="M4 20 15 9M13 7l4 4"/><path d="M18 2.5v3.5M16.25 4.25h3.5M20.5 10v2.5M19.25 11.25h2.5M8.5 3.5v2.5M7.25 4.75h2.5"/>',
+  bw11: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8.5 9.5 10 8v8.5M14 9.5 15.5 8v8.5"/>',
+  ember: '<path d="M3 8.5l4.5 4L12 5l4.5 7.5 4.5-4-2 11H5z"/><path d="M5.5 16.5h13"/>'
+};
+const HUE = { pencils: 42, fifth: 275, t7: 352, cc: 172, tide: 205, ss: 140, sl: 48, spell: 318, bw11: 232, ember: 18 };
+const UI = {
+  users: '<path d="M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7.5" r="3.5"/><path d="M22 20v-1a4 4 0 0 0-3-3.9M16 4.1a3.5 3.5 0 0 1 0 6.8"/>',
+  bot: '<rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 4.5V8M9.5 13v1M14.5 13v1M2.5 13v2M21.5 13v2"/><circle cx="12" cy="3.5" r="1"/>',
+  bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
+  pen: ICON.pencils,
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+};
+const ui = (k, size) => svg(UI[k], ` class="ic" width="${size || 18}" height="${size || 18}"`);
+function gameCard(g, room) {
+  const inner = `<span class="gico" aria-hidden="true">${svg(ICON[g.id] || ICON.sl)}</span>
+      <span class="gtext"><h3>${esc(g.name)}</h3><span class="tag">${g.ready ? ui('users', 14) + esc(g.players) : 'Coming soon'}</span></span>
+      <p>${esc(g.blurb)}</p>`;
+  const style = `style="--gh:${HUE[g.id] == null ? 260 : HUE[g.id]}"`;
+  if (!room) return `<div class="gcard${g.ready ? '' : ' soon'}" ${style}>${inner}</div>`;
+  const st = room;
+  return `<button type="button" class="gcard" ${style} data-act="select" data-k="${g.id}" aria-pressed="${st.selected === g.id}" ${g.ready && isHost() ? '' : 'disabled'}>${inner}</button>`;
+}
+
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -82,7 +117,7 @@ function avatar(pid, size) {
   const p = player(pid);
   const nm = p ? p.name : '?';
   const initial = (Array.from(nm.trim())[0] || '?').toUpperCase();
-  const crown = S.st && S.st.hostPid === pid ? '<span class="crown" title="Host">👑</span>' : '';
+  const crown = S.st && S.st.hostPid === pid ? '<span class="crown" title="Host"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 8.5l4.5 4L12 5l4.5 7.5 4.5-4-2 11H5z" fill="#FFD84A" stroke="#8A6500" stroke-width="1.4" stroke-linejoin="round"/></svg></span>' : '';
   return `<span class="av${p && !p.connected ? ' off' : ''}" data-avatar="${esc(pid)}" style="--hue:${hueOf(pid)};${size ? `--s:${size}px` : ''}" aria-hidden="true">${esc(initial)}${crown}</span>`;
 }
 
@@ -216,6 +251,11 @@ function fitGame() {
     setH(Math.floor(avail / z));
   }
 }
+/* The room's sticky start bar sits just above the emote bar, whatever height that is. */
+if (window.ResizeObserver) new ResizeObserver(() => {
+  const bar = $('emotebar');
+  document.documentElement.style.setProperty('--emote-h', (bar.hidden ? 0 : bar.offsetHeight) + 'px');
+}).observe($('emotebar'));
 let fitT = null;
 window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitGame, 120); });
 function renderNotice() {
@@ -233,43 +273,45 @@ function renderHome(main) {
   if (S.built !== key) {
     S.built = key;
     main.innerHTML = `
-    <section class="panel">
-      <div class="hero">
-        <h1>Game Night</h1>
-        <p>Start a room, send your friends the link, and play party games together. No accounts, just a name.</p>
+    <section class="hero">
+      <div class="herocopy">
+        <p class="kicker">Live party games in your browser</p>
+        <h1>Gather the group. <span>Pick a game.</span> Play.</h1>
+        <p class="lede">Start a room, send your friends the link, and play together on any phone or laptop. No accounts, just a name.</p>
+        <ul class="perks">
+          <li>${ui('check', 16)}No sign-ups</li>
+          <li>${ui('check', 16)}${GAME_LIST.filter(g => g.ready).length} games</li>
+          <li>${ui('check', 16)}Practice bots</li>
+        </ul>
       </div>
-      <div class="homeforms">
+      <div class="entry">
         <form id="nameForm" class="field">
           <label for="homeName">Your name</label>
-          <input id="homeName" maxlength="20" autocomplete="nickname" placeholder="e.g. Mei" value="${esc(S.name)}">
+          <input id="homeName" maxlength="20" autocomplete="nickname" enterkeyhint="go" placeholder="e.g. Mei" value="${esc(S.name)}" aria-describedby="homeError">
         </form>
         ${S.code ? `
-          <div class="choices">
-            <button type="submit" form="nameForm" class="btn primary big" id="goBtn">Join room ${esc(S.code)}</button>
-            <button type="button" class="linkbtn" data-act="forget-code">Start a different room instead</button>
-          </div>` : `
-          <div class="choices">
-            <button type="submit" form="nameForm" class="btn primary big" id="goBtn">Start a new room</button>
-            <span class="or">or join a friend’s</span>
-            <form id="codeForm" class="coderow">
-              <input id="homeCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code">
-              <button type="submit" class="btn big">Join</button>
-            </form>
-          </div>`}
+          <button type="submit" form="nameForm" class="btn primary big block" id="goBtn">Join room <b class="codefont">${esc(S.code)}</b>${ui('arrow')}</button>
+          <button type="button" class="linkbtn center" data-act="forget-code">Start a different room instead</button>` : `
+          <button type="submit" form="nameForm" class="btn primary big block" id="goBtn">Start a new room${ui('arrow')}</button>
+          <div class="divider"><span>or join a friend’s room</span></div>
+          <form id="codeForm" class="coderow">
+            <input id="homeCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Four-letter room code" enterkeyhint="go">
+            <button type="submit" class="btn big">Join</button>
+          </form>`}
         <p class="formerror" id="homeError" role="alert"></p>
       </div>
     </section>
-    <section class="panel">
-      <header class="panel-head"><h2>The games</h2><span class="muted">Start a room, then the host picks one</span></header>
-      <div class="games">${GAME_LIST.map(g => `<div class="gcard${g.ready ? '' : ' soon'}"><span class="tag">${g.ready ? esc(g.players) : 'Coming soon'}</span><h3>${esc(g.name)}</h3><p>${esc(g.blurb)}</p></div>`).join('')}</div>
+    <section class="section">
+      <header class="sechead"><h2>The games</h2><p class="muted">Start a room, then the host picks one.</p></header>
+      <div class="games">${GAME_LIST.map(g => gameCard(g)).join('')}</div>
     </section>
-    <section class="panel pad howto">
-      <h2>How it works</h2>
-      <ol>
-        <li>One person starts a room and sends the link. Everyone else opens it and types a name. No accounts.</li>
-        <li>Tap the emotes at the bottom of the screen to react. They float up above your avatar for everyone.</li>
-        <li>The host picks a game, sets the house rules and starts it for the whole room.</li>
-        <li>When a game ends, play again or go back to the room and pick another one.</li>
+    <section class="section">
+      <header class="sechead"><h2>How it works</h2></header>
+      <ol class="steps">
+        <li><b>Start a room</b><span>One person starts it and shares the link or QR code. Everyone else types a name. No accounts.</span></li>
+        <li><b>React</b><span>Tap the emotes at the bottom of the screen. They float up above your avatar for everyone.</span></li>
+        <li><b>Pick and play</b><span>The host picks a game, sets the house rules and starts it for the whole room.</span></li>
+        <li><b>Go again</b><span>When a game ends, play again or head back to the room and pick another one.</span></li>
       </ol>
     </section>`;
   }
@@ -301,12 +343,12 @@ function reactionBoard(st) {
   if (groups.length === 1) {
     const g = groups[0];
     return `<section class="panel">
-    <header class="panel-head"><h2>⚡ Fastest reactions tonight</h2><span class="muted">${esc(g.name)} · ${esc(REACTION_WHAT[g.game] || 'each player’s best')}</span></header>
+    <header class="panel-head"><h2 class="withic">${ui('bolt', 20)}Fastest reactions tonight</h2><span class="muted">${esc(g.name)} · ${esc(REACTION_WHAT[g.game] || 'each player’s best')}</span></header>
     ${list(g.list)}
   </section>`;
   }
   return `<section class="panel">
-    <header class="panel-head"><h2>⚡ Fastest reactions tonight</h2><span class="muted">Each player’s best, game by game</span></header>
+    <header class="panel-head"><h2 class="withic">${ui('bolt', 20)}Fastest reactions tonight</h2><span class="muted">Each player’s best, game by game</span></header>
     <div class="board">${groups.map(g => `<div><h3 class="boardh">${esc(g.name)} <small class="muted">· ${esc(REACTION_WHAT[g.game] || 'best')}</small></h3>${list(g.list)}</div>`).join('')}</div>
   </section>`;
 }
@@ -397,10 +439,9 @@ function renderRoom(main, st) {
     const promote = host && p.pid !== st.you && p.connected && !p.bot
       ? `<button type="button" class="linkbtn${armed('make-host', p.pid) ? ' armed' : ''}" data-act="make-host" data-k="${esc(p.pid)}">${armed('make-host', p.pid) ? 'make host?' : 'make host'}</button>` : '';
     const mine = p.pid === st.you;
-    return `<li>${mine ? `<button type="button" class="avbtn" data-act="edit-me" title="Change your name or colour">${avatar(p.pid)}<span class="pen" aria-hidden="true">✎</span></button>` : avatar(p.pid)}<span class="nm">${esc(p.name)}</span><span class="sub">${mine ? '<button type="button" class="linkbtn" data-act="edit-me">you · edit</button>' : (p.bot ? '🤖 bot' : (p.connected ? '' : 'away'))}${promote}${kick}</span></li>`;
+    return `<li>${mine ? `<button type="button" class="avbtn" data-act="edit-me" title="Change your name or colour" aria-label="Change your name or colour">${avatar(p.pid)}<span class="pen" aria-hidden="true">${ui('pen', 12)}</span></button>` : avatar(p.pid)}<span class="nm">${esc(p.name)}</span><span class="sub">${mine ? '<button type="button" class="linkbtn" data-act="edit-me">you · edit</button>' : (p.bot ? `<span class="pill">${ui('bot', 13)}bot</span>` : (p.connected ? '' : '<span class="pill away">away</span>'))}${promote}${kick}</span></li>`;
   }).join('');
-  const cards = GAME_LIST.map(g => `<button type="button" class="gcard" data-act="select" data-k="${g.id}" aria-pressed="${st.selected === g.id}" ${g.ready && host ? '' : 'disabled'}>
-      <span class="tag">${g.ready ? esc(g.players) : 'Coming soon'}</span><h3>${esc(g.name)}</h3><p>${esc(g.blurb)}</p></button>`).join('');
+  const cards = GAME_LIST.map(g => gameCard(g, st)).join('');
   const sel = GAME_LIST.find(g => g.id === st.selected) || GAME_LIST[0];
   let settings = '';
   if (sel.id === 'pencils') {
@@ -410,8 +451,8 @@ function renderRoom(main, st) {
   }
   const online = st.players.filter(p => p.connected).length;
   const start = host
-    ? `<button type="button" class="btn primary big" data-act="start">Start ${esc(sel.name)}</button><span class="muted">${online} player${online === 1 ? '' : 's'} here</span>`
-    : `<span class="muted">Waiting for ${esc(nameOf(st.hostPid))} to start ${esc(sel.name)}.</span>`;
+    ? `<span class="startsel"><span class="gico" style="--gh:${HUE[sel.id]}" aria-hidden="true">${svg(ICON[sel.id])}</span><span><span class="eyebrow">Up next · ${online} player${online === 1 ? '' : 's'} here</span><b>${esc(sel.name)}</b></span></span><button type="button" class="btn primary big" data-act="start">Start game${ui('arrow')}</button>`
+    : `<span class="startsel"><span class="gico" style="--gh:${HUE[sel.id]}" aria-hidden="true">${svg(ICON[sel.id])}</span><span><span class="eyebrow">Up next</span><b>${esc(sel.name)}</b></span></span><span class="muted waiting"><span class="dotpulse" aria-hidden="true"></span>Waiting for ${esc(nameOf(st.hostPid))} to start</span>`;
   keepFocus(main, () => {
     main.innerHTML = `
     <section class="panel">
@@ -420,7 +461,7 @@ function renderRoom(main, st) {
         <div class="invitetext">
           <div class="eyebrow">Room code</div><div class="code">${esc(st.code)}</div>
           <code id="inviteLink">${esc(link)}</code>
-          <div><button type="button" class="btn" data-act="copy">Copy invite link</button></div>
+          <div><button type="button" class="btn" data-act="copy">${ui('copy')}Copy invite link</button></div>
         </div>
         <figure class="qr"><img src="/qr/${esc(st.code)}.svg" alt="QR code for the invite link" width="132" height="132"><figcaption>Scan to join</figcaption></figure>
       </div>
@@ -428,15 +469,16 @@ function renderRoom(main, st) {
     ${scoreboard(st)}
     ${reactionBoard(st)}
     <section class="panel">
-      <header class="panel-head"><h2>In the room</h2>${host ? `<span class="row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn" data-act="addBot">🤖 Add a bot</button><span class="muted">Bots play by the rules, not well. Good for practice.</span></span>` : '<span class="muted">Tap an emote below to react</span>'}</header>
+      <header class="panel-head"><h2>In the room <span class="count">${st.players.length}</span></h2>${host ? `<span class="row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn" data-act="addBot">${ui('bot')}Add a bot</button><span class="muted">Bots play by the rules, not well. Good for practice.</span></span>` : '<span class="muted">Tap an emote below to react</span>'}</header>
       <ul class="crowd">${crowd}</ul>
     </section>
     <section class="panel">
       <header class="panel-head"><h2>Pick a game</h2><span class="muted">${host ? 'You’re the host, so you choose.' : 'The host chooses.'}</span></header>
       <div class="games">${cards}</div>
       <div class="settings">${settings}</div>
-      <div class="startrow">${start}<span style="margin-left:auto"><button type="button" class="linkbtn" data-act="leave">Leave the room</button></span></div>
-    </section>`;
+      <div class="leaverow"><button type="button" class="linkbtn" data-act="leave">Leave the room</button></div>
+    </section>
+    <div class="startrow" role="region" aria-label="Start the game">${start}</div>`;
   });
 }
 
