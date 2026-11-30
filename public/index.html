@@ -176,18 +176,36 @@ h1,h2,h3{text-wrap:balance;margin:0}
 /* game picker */
 .banner{display:flex;gap:12px 16px;align-items:center;flex-wrap:wrap;padding:16px 20px;background:var(--hilite);border-bottom:1px solid var(--line)}
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:12px;padding:16px 20px}
-.gcard{--gh:260;text-align:left;border:1.5px solid var(--line);border-radius:var(--r);background:var(--panel);padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 12px;align-content:start;align-items:center;position:relative;
+.gcard{--gh:260;text-align:left;border:1.5px solid var(--line);border-radius:var(--r);background:var(--panel);padding:16px;display:grid;gap:12px;align-content:start;position:relative;
   transition:border-color .18s,box-shadow .18s,transform .18s var(--ease)}
 .gcard{box-shadow:none}
 .gico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none;background:hsl(var(--gh) 80% var(--gtile-l));color:hsl(var(--gh) 70% var(--gtile-d))}
 .gico svg{width:24px;height:24px}
+.ghead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.ghead::-webkit-details-marker{display:none}
+summary.ghead{list-style:none;cursor:default}
+.chev{display:none;color:var(--ink-soft);transition:transform .2s var(--ease)}
+details.gcard[open] .chev{transform:rotate(180deg)}
 .gtext{display:grid;gap:4px;min-width:0}
-.gcard h3{overflow-wrap:break-word}
-button.gcard .gtext{padding-right:28px}
-.gcard p{grid-column:1/-1}
+.gtitle{display:block;overflow-wrap:break-word}
+button.gcard .ghead{padding-right:28px}
 button.gcard:not(:disabled):hover{transform:translateY(-2px);box-shadow:var(--shadow-1);border-color:var(--line-strong)}
 @media (prefers-reduced-motion: reduce){button.gcard:not(:disabled):hover{transform:none}}
-.gcard h3{font-size:var(--fs-md);font-weight:700;line-height:1.25}
+/* Phones: slim rows. Home cards open on tap; in the room only the picked game shows its blurb. */
+@media (max-width:620px){
+  .games{gap:8px}
+  .gcard{padding:12px 16px}
+  .gico{width:36px;height:36px;border-radius:10px}
+  .gico svg{width:20px;height:20px}
+  .gtitle{font-size:var(--fs-base)}
+  summary.ghead{cursor:pointer;min-height:44px}
+  details.gcard .chev{display:block}
+  details.gcard:not([open]){gap:0}
+  button.gcard:not([aria-pressed="true"]) p{display:none}
+  button.gcard:not([aria-pressed="true"]){gap:0}
+  button.gcard[aria-pressed="true"]::after{top:18px}
+}
+.gtitle{font-size:var(--fs-md);font-weight:700;line-height:1.25;margin:0}
 .gcard p{margin:0;font-size:var(--fs-sm);color:var(--ink-soft)}
 .gcard .tag{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-xs);font-weight:700;color:var(--ink-soft)}
 .gcard[aria-pressed="true"]{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 25%,transparent)}

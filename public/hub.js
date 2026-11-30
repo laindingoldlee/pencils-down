@@ -55,15 +55,27 @@ const UI = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
 };
 const ui = (k, size) => svg(UI[k], ` class="ic" width="${size || 18}" height="${size || 18}"`);
+/* Phones show the games as slim rows: on the home page tap a row to read about the game,
+   in the room only the selected game shows its description. */
+const compactGames = matchMedia('(max-width: 620px)');
 function gameCard(g, room) {
-  const inner = `<span class="gico" aria-hidden="true">${svg(ICON[g.id] || ICON.sl)}</span>
-      <span class="gtext"><h3>${esc(g.name)}</h3><span class="tag">${g.ready ? ui('users', 14) + esc(g.players) : 'Coming soon'}</span></span>
-      <p>${esc(g.blurb)}</p>`;
   const style = `style="--gh:${HUE[g.id] == null ? 260 : HUE[g.id]}"`;
-  if (!room) return `<div class="gcard${g.ready ? '' : ' soon'}" ${style}>${inner}</div>`;
-  const st = room;
-  return `<button type="button" class="gcard" ${style} data-act="select" data-k="${g.id}" aria-pressed="${st.selected === g.id}" ${g.ready && isHost() ? '' : 'disabled'}>${inner}</button>`;
+  const head = tag => `<span class="gico" aria-hidden="true">${svg(ICON[g.id] || ICON.sl)}</span>
+      <span class="gtext"><${tag} class="gtitle">${esc(g.name)}</${tag}><span class="tag">${g.ready ? ui('users', 14) + esc(g.players) : 'Coming soon'}</span></span>`;
+  const blurb = `<p>${esc(g.blurb)}</p>`;
+  if (!room) {
+    return `<details class="gcard${g.ready ? '' : ' soon'}" ${style}${compactGames.matches ? '' : ' open'}>
+      <summary class="ghead">${head('h3')}<svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>${blurb}</details>`;
+  }
+  return `<button type="button" class="gcard" ${style} data-act="select" data-k="${g.id}" aria-pressed="${room.selected === g.id}" ${g.ready && isHost() ? '' : 'disabled'}><span class="ghead">${head('span')}</span>${blurb}</button>`;
 }
+// On a wide screen every home-page card stays open; going narrow folds them up again.
+document.addEventListener('toggle', e => {
+  if (e.target.matches && e.target.matches('details.gcard') && !e.target.open && !compactGames.matches) e.target.open = true;
+}, true);
+compactGames.addEventListener('change', () => {
+  document.querySelectorAll('details.gcard').forEach(d => { d.open = !compactGames.matches; });
+});
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
