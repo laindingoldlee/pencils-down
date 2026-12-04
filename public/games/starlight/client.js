@@ -251,7 +251,7 @@ function trackMine(g, st) {
     L.holdTimer = setTimeout(() => {
       L.holdUntil = 0;
       const st2 = H.st;
-      if (st2 && st2.game && st2.game.id === 'sl') render(document.getElementById('main'), st2);
+      if (st2 && st2.game && st2.game.id === 'sl') H.render();
     }, (g.awayMs || HOLD_MS) + 10);
   }
   L.mine = { id: top ? top.id : null, card: top };
@@ -354,8 +354,7 @@ function midHTML(g, st) {
       </button>
       <span class="sl-slot">${slot}</span>
     </div>
-    ${totals}
-    <div class="sl-status" role="status">${status}</div>
+    <div class="sl-under">${totals}<div class="sl-status" role="status">${status}</div></div>
   </div>`;
 }
 

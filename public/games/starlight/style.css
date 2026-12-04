@@ -105,11 +105,14 @@
 .sl-outtag img{width:calc(var(--cw)*.9);height:auto}
 
 /* the middle: bell, comet slot, status */
-.sl-mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:min(46%,340px);text-align:center;pointer-events:none}
-.n2 .sl-mid,.n4 .sl-mid{top:50%}
-.n3 .sl-mid{top:54%}
-.n5 .sl-mid,.n6 .sl-mid{top:51%}
-.sl-mid > *{pointer-events:auto}
+/* Only the bell row is centred; the totals and the status hang below it, so the bell never moves when they change. */
+.sl-mid{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;width:min(46%,340px);text-align:center;pointer-events:none}
+.sl-under{position:absolute;top:calc(100% + 6px);left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.n2 .sl-mid,.n4 .sl-mid{top:46%}
+.n3 .sl-mid{top:49%}
+.n5 .sl-mid,.n6 .sl-mid{top:46%}
+.sl-mid > *,.sl-under > *{pointer-events:auto}
+.sl-under{pointer-events:none}
 .sl-bellrow{display:flex;align-items:center;gap:10px}
 .sl-bell{--bs:clamp(72px,17cqw,160px);width:var(--bs);height:calc(var(--bs)*.84);padding:0;border:0;background:none;cursor:pointer;position:relative;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55)) drop-shadow(0 0 18px rgba(245,197,66,.25));transition:transform .08s}
 .sl-bell svg,.sl-bell img{width:100%;height:100%;display:block;object-fit:contain}
@@ -182,7 +185,7 @@
   .sl{padding:10px 8px 12px;border-radius:14px}
   .sl-table{aspect-ratio:1/1.1;min-height:360px}
   .sl-table.n5,.sl-table.n6{aspect-ratio:3/4}
-  .n5 .sl-mid,.n6 .sl-mid{top:47%}
+  .n5 .sl-mid,.n6 .sl-mid{top:42%;width:min(46%,200px)}
   .sl-top{gap:4px 10px}
   .sl-top .dd summary{padding:3px 10px;font-size:.85rem}
   .sl-status{font-size:.8rem;padding:3px 8px}
