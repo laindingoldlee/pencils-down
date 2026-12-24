@@ -2,6 +2,10 @@
 
 This unofficial personal-room adaptation includes the base game, The Silk Road and The Sun Never Sets. The original game is by Marc André, published by Space Cowboys. The shop, animal merchants, gilded pieces and illustrated scenes are new artwork. No photographs, scanned card faces or rulebook pages are distributed in this project.
 
+## Choose your artwork
+
+Select **Illuminated Manuscript** or **Medieval Tapestry** in the room after choosing Splendor. Each player can choose independently. **Art** changes your view during a game without sending any moves. Your browser remembers your choice if storage is enabled.
+
 ## Playing at the table
 
 1. Start a room and share the existing invite link. Choose **Splendor**, add practice bots if needed and select the youngest player to go first. If the saved choice is absent, the first connected player starts. Play proceeds in room order.
@@ -31,10 +35,10 @@ The 2025 English booklets provided for this project govern the effects and their
 ## Implementation and checks
 
 - The server owns the shuffled decks, turn, player holdings, eligibility, payments, bank and score. It checks match ID and revision before acting. Only the owner sees the faces of held cards. Other seats see tiers. An exposed card taken from the market is a public event.
-- Printed prices use white, blue, green, red, black order. Gold is always last in chip arrays. The browser draws numerals over the printed artwork for readability. All 90 development values and ten noble requirements are data, independent of the art.
+- Printed prices use white, blue, green, red, black order. Gold is always last in chip arrays. The client overlays the matching price, gem and prestige symbols for each of the 120 developments. The 12 noble images include their requirements in noble ID order. Keep them in sync with the deck and the two bonus nobles.
 - The host can select the first player without collecting birth dates. In the exceptional case with no available legal action the server allows a pass, so a table cannot be blocked by a player without a move.
 - Run `node --test test/splendor*.test.js` with Node 18 or later. Start the unchanged app with `npm ci` and `npm start`. No new runtime dependency is needed.
-- To rebuild the WebP components from the project root, use Blender 4.3 with Cycles and the bundled studio lighting environment. Run `blender -b -P tools/splendor/chips.py` followed by `blender -b -P tools/splendor/cards.py`. Use `-- --developments` or `-- --accessories` after the cards script to rebuild a subset. The two original print sheets are in `prints/`. The shop is a separate environment plate. The browser animates the rendered components using DOM geometry and the Web Animations API. Blender is not needed on the server or the players' devices.
+- To rebuild the original WebP components from the project root, use Blender 4.3 with Cycles and the bundled studio lighting environment. Run `blender -b -P tools/splendor/chips.py` followed by `blender -b -P tools/splendor/cards.py`. Use `-- --developments` or `-- --accessories` after the cards script to rebuild a subset. For the current editions, the Blender renders live in `public/games/splendor/art/medieval/`. Each edition has development faces (5 × 3), decks (3 × 1), nobles (4 × 3) and locations (3 × 4). Both share a sheet of marks (7 × 7) and player portraits (3 × 4, two rows per edition). The two original print sheets are in `prints/`. The shop is a separate environment plate. The browser animates the rendered components using DOM geometry and the Web Animations API. Blender is not needed on the server or the players' devices.
 
 ## References
 
