@@ -6,6 +6,8 @@ In the room, everyone can tap emotes that float up above their avatar. The host 
 
 ## Games
 
+- **Splendor** for 2–4 players, including practice bots. Choose the youngest player in the lobby and start. Tap three different gem stacks or tap one stack of four or more twice, then confirm. Tap a face-up card to buy or reserve it, or a deck for a private draw. Select a reserved card to buy it. The purchase panel lets you substitute gold even when you have the matching gem. Finish the round at 15 prestige. Fewest developments breaks ties, then the remaining players share the win. See [the table notes](tools/splendor/README.md) for details.
+
 - **Pencils Down**: a letter-and-categories word game. Starting it takes everyone from the room to the Pencils Down page; "Back to the party room" brings them back.
 - **The Fifth Element**: five items, each with its own color. Each card shows two items. If one is in its own color, click it. If both are in the wrong color, cross out the items and colors on the card and click the one item left. Fastest correct click wins the card; a wrong click burns one of your cards. Between cards a ring fills up to show when the next one lands. Cards nobody wins carry over. Most cards wins, and a tie goes to sudden death. The host picks the deck size (30, 60, 90 or 120 cards) and the item set: Magic (the default), Space, Pirate treasure, Enchanted forest, Bakery, Underwater, Weather, Music, Camping, Dinosaurs, Garden insects or Medieval fantasy.
 - **Black, White & Eleven**: tiles numbered 0 to 11 in black and white (plus blue, red, green and yellow for bigger groups). Everyone sees the color of every tile but only the numbers of their own. Draw a tile, point at someone's hidden tile and name it. They answer Yes or No, and a No can be a lie. Accept it and a chip goes on that player's own pile (everyone starts at 0, capped at 3 by default), or call the bluff and their pile is at stake: whoever was wrong flips the tile in question plus one per chip, and the pile goes back to 0. Right guesses let you keep going; wrong ones flip the tile you drew. Lose all your hidden tiles and you're out, with a kill-streak announcer. The host picks the number of colors (recommended: one per two players, at least two) turns wildcards on or off, sets the most chips a pile can hold (1–5), the number of starting tiles (1–6) and the time to answer a guess (15–60 seconds).
@@ -37,6 +39,7 @@ To practise or learn a game, the host can tap **Add a bot** in the room (up to 8
   | Game | Server | Screen |
   |---|---|---|
   | Pencils Down | `games/pencils-down.js` | `public/pencils-down/index.html` (its own page) |
+  | Splendor | `games/splendor.js`, `games/splendor-deck.js` | `public/games/splendor/` |
   | The Fifth Element | `games/fifth-element.js` | `public/games/fifth-element/` (plus item sets in `themes/`) |
   | Black, White & Eleven | `games/black-white-eleven.js` | `public/games/bw11/` (plus announcer `sounds/`) |
   | Spellbound Mayhem | `games/spellbound.js` | `public/games/spellbound/` |
@@ -115,7 +118,7 @@ If Pencils Down is already running on Render from this repository, you don't nee
 - The free server goes to sleep after 15 minutes with nobody playing. The first person to open the link after that waits about a minute while it wakes up. Open it a minute before game night.
 - Rooms live only in the server's memory. If Render restarts the server (it does on every update), each page reconnects and the room comes back with the same code. A Pencils Down game carries on where it was; any other game in progress ends and everyone is back in the room. Avoid updating the site during game night.
 - Up to 20 people per room, and 12 per Pencils Down game.
-- If someone's phone drops out mid-game, the game waits a little, then plays or skips their turn for them, so nobody is stuck waiting.
+- In Splendor, a disconnected player keeps their seat. The host can cover one decision at a time with a bot. Most other games play or skip a missing player’s turn automatically.
 - On a computer, every game in the room fits the browser window without scrolling: the table stretches to fit, and with a big group the whole game shrinks a little if needed. "What happened" and "How to play" are drop-downs in each game's top bar.
 - Old Pencils Down links (`/ABCD`) now open a party room. Pencils Down itself lives at `/pencils-down/`.
 - To change something later, upload the edited file to the same GitHub repository and Render redeploys on its own.
