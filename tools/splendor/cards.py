@@ -46,7 +46,7 @@ def material(name,rgb,metal=0,rough=.55):
     return m
 
 
-def print_ink(atlas, cols, rows, index):
+def print_ink(atlas, cols, rows, index, frame=None):
     m=material('Printed linen', (.8,.8,.8))
     node=m.node_tree.nodes
     link=m.node_tree.links.new
@@ -58,13 +58,36 @@ def print_ink(atlas, cols, rows, index):
     pos=node.new('ShaderNodeTexCoord')
     mapping=node.new('ShaderNodeMapping')
     margin=.015
-    mapping.inputs['Location'].default_value=((index%cols+margin)/cols,
-        (rows-1-index//cols+margin)/rows,0)
-    mapping.inputs['Scale'].default_value=((1-margin*2)/cols,(1-margin*2)/rows,1)
+    width=height=1-margin*2
+    x=y=margin
+    color=img.outputs['Color']
+    if frame:
+        # Fill the inset with an undistorted crop, accounting for the camera tilt.
+        # Anchors run from the bottom (0) to the top (1) of each print.
+        anchor=[.38,.49,.43,.35,.49, .35,.55,.61,.58,.46, .64,.91,.61,.56,.85][index]
+        w,h=img.image.size
+        source=(w/cols)/(h/rows)
+        target=frame[0]/(frame[1]*cos(cam.rotation_euler.x))
+        width*=min(1,target/source)
+        height*=min(1,source/target)
+        x=(1-width)/2
+        y+=anchor*(1-margin*2-height)
+        # Mute the printed scene alone, preserving paper, foil and gem colours.
+        grey=node.new('ShaderNodeRGBToBW')
+        mix=node.new('ShaderNodeMixRGB')
+        mix.inputs[0].default_value=.37
+        link(color,grey.inputs[0])
+        link(color,mix.inputs[1])
+        link(grey.outputs[0],mix.inputs[2])
+        color=mix.outputs[0]
+        surface.inputs['Emission Strength'].default_value=.24
+    mapping.inputs['Location'].default_value=((index%cols+x)/cols,
+        (rows-1-index//cols+y)/rows,0)
+    mapping.inputs['Scale'].default_value=(width/cols,height/rows,1)
     link(pos.outputs['Generated'],mapping.inputs[0])
     link(mapping.outputs[0],img.inputs[0])
-    link(img.outputs[0],surface.inputs['Base Color'])
-    link(img.outputs[0],surface.inputs['Emission Color'])
+    link(color,surface.inputs['Base Color'])
+    link(color,surface.inputs['Emission Color'])
     grain=node.new('ShaderNodeTexNoise')
     grain.inputs['Scale'].default_value=130
     bump=node.new('ShaderNodeBump')
@@ -179,7 +202,8 @@ def development(i):
         o.location.y = -.333
     window(.912,.940,.035,umber)
     window(.886,.909,.042,burnish)
-    window(.865,.888,.051,print_ink('worlds',5,3,i))
+    frame=(.865,.888)
+    window(*frame,.051,print_ink('worlds',5,3,i,frame))
     for sign in [-1,1]:
         # Engraved flourishes on the header. Keep corners free for the numbers.
         rule = tablet(.096,.009,.038,.01,brass,.004)
