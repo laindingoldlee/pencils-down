@@ -35,7 +35,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 
 const GAMES = { fifth, bw11, spell, t7, ember, cc, tide, ss, sl, splendor };                       // games played inside the room
-const ALL_GAMES = ['pencils', 'fifth', 'bw11', 'spell', 't7', 'ember', 'cc', 'tide', 'ss', 'sl', 'splendor']; // everything the host can pick
+const ALL_GAMES = ['pencils', 'fifth', 'bw11', 'spell', 't7', 'ember', 'cc', 'tide', 'ss', 'sl', 'splendor', 'splendor3d']; // everything the host can pick
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O, they look like 1 and 0
 const MAX_PLAYERS = 20;
 const MAX_ROOMS = 500;
@@ -106,6 +106,12 @@ const CATALOG = {
 /* ---------- web server ---------- */
 const app = express();
 app.disable('x-powered-by');
+// Serve just the four shared art resources. Keep source projects outside public.
+for (const file of ['inn.png','fox.glb','owl.glb','raccoon.glb']) {
+  const dir = file === 'inn.png' ? 'art' : 'lamp';
+  const asset = path.join(__dirname, 'rooms/lantern-bay/bay', dir, file);
+  app.get('/games/splendor/room/' + file, (req,res) => res.sendFile(asset, {maxAge:'1h'}));
+}
 app.get('/lantern/health', (req, res) => res.json({ voice: 1, seats: 4 }));
 app.get('/healthz', (req, res) => res.type('text').send('ok'));
 app.get('/catalog.json', (req, res) => { res.set('Cache-Control', 'no-cache'); res.json(CATALOG); });
@@ -311,7 +317,7 @@ function removePlayer(room, pid) {
   if (!p) return;
   for (const sid of p.sockets) {
     const s = io.sockets.sockets.get(sid);
-    if (s) { s.leave(room.code); s.data.code = null; s.data.pid = null; }
+    if (s) { s.leave(room.code); s.data.code = null; s.data.pid = null; s.data.listening = null; }
   }
   room.players.delete(pid);
   if (room.hostPid === pid) { room.hostPid = null; ensureHost(room); }
@@ -322,6 +328,7 @@ function detachSocket(socket) {
   if (!code) return;
   socket.data.code = null;
   socket.data.pid = null;
+  socket.data.listening = null;
   socket.leave(code);
   const room = rooms.get(code);
   if (!room) return;
@@ -396,6 +403,8 @@ io.on('connection', socket => {
     reply({ ok: true, code: room.code });
     broadcast(room);
   }
+
+  require('./voice/table')(socket, ctx, io);
 
   on('create', (p, reply) => {
     if (rooms.size >= MAX_ROOMS) return reply({ ok: false, error: 'The server is busy. Try again in a few minutes.' });
@@ -474,14 +483,16 @@ io.on('connection', socket => {
       broadcast(room);
       return;
     }
-    const G = GAMES[room.selected];
+    // The lobby choice changes the renderer. Both use the same server and saved options.
+    const gameId = room.selected === 'splendor3d' ? 'splendor' : room.selected;
+    const G = GAMES[gameId];
     if (!G) return reply({ ok: false });
     const online = [...room.players.values()].filter(isOn).length;
     if (online < G.minPlayers) return reply({ ok: false, error: `${G.name} needs at least ${G.minPlayers} players.` });
-    const why = G.canStart && G.canStart(room.settings[room.selected], online);
+    const why = G.canStart && G.canStart(room.settings[gameId], online);
     if (why) return reply({ ok: false, error: why });
     if (room.pencils) { pd.returnToParty(room.code); room.pencils = false; }
-    room.game = G.start(gameCtx(room), room.settings[room.selected]);
+    room.game = G.start(gameCtx(room), room.settings[gameId]);
     reply({ ok: true });
     broadcast(room);
     driveBots(room);
