@@ -284,6 +284,8 @@ function addBot(room) {
 function gameCtx(room) {
   return {
     broadcast: () => { broadcast(room); driveBots(room); },
+    isBot: pid => !!room.players.get(pid)?.bot,
+    cancelBotMoves: () => stopBots(room),
     fx: data => io.to(room.code).emit('fx', data),
     isHost: pid => pid === room.hostPid,
     playerIds: () => [...room.players.keys()],

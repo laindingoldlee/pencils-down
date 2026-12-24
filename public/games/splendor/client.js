@@ -8,7 +8,7 @@ const { sum,zero,owed,payment,canBuy,qualifies,takes }=R;
 const gems=['Diamond','Sapphire','Emerald','Ruby','Onyx','Gold'];
 const tiers=['I','II','III'];
 const tier=i=>(i>2?'Orient ':'')+tiers[i%3];
-const path = key => '/games/splendor/art/' + key + '.webp' + (key.startsWith('card-')?'?v=merchant-2':'');
+const path = key => '/games/splendor/art/' + key + '.webp' + (key.startsWith('card-')?'?v=linen-1':'');
 const img=(key,cls='')=>`<img class="${cls}" alt="" draggable="false" src="${path(key)}">`;
 const chip=(i,cls='')=>`<span class="sj-coin sj-c${i} ${cls}">${img(gems[i].toLowerCase())}</span>`;
 const playerName=pid=>esc(nameOf(pid));
@@ -34,6 +34,7 @@ const myTurn=g=>g.phase!=='final' && g.players[g.turn].pid===api.st.you;
 const active=g=>myTurn(g) && g.phase==='play';
 const available=(g,p)=>g.market.flat().filter(Boolean).concat(p?.hand||[]);
 const choices=g=>takes(g.bank);
+const selectedColors=()=>selection.slice().sort();
 const canAdd=(opts,i)=>{
   const added=selection.concat(i);
   return opts.some(row=>added.every(color=>added.filter(x=>x===color).length<=row.filter(x=>x===color).length));
@@ -100,13 +101,16 @@ function deck(level,count) {
 }
 function player(p,i,g) {
   const self = p.pid === api.st.you, turn = i === g.turn && g.phase !== 'final';
+  const count=total(p);
   return `<button class="sj-player ${turn?'sj-lit':''}" data-act="sj-player" data-k="${i}" data-seat="${p.pid}">
     <span class="sj-head"><span data-avatar="${p.pid}">${img('seat-'+p.portrait)}</span>
     <span class="sj-who"><strong>${playerName(p.pid)}${self?' · you':''}</strong>
     <small>${!api.player(p.pid)?.connected?'Away':i===0?'First player':turn?'Playing':'Seat '+(i+1)} · ${p.hand.length} held</small></span>
     ${g.mods.forts?tower(g,p.pid,R.towersLeft(g,p)):''}<strong class="sj-score" aria-label="${p.score} prestige">${p.score}</strong></span>
     <span class="sj-ledger">${p.chips.map((n,j) => `<span title="${gems[j]} · ${n} chips${j===5?'':' · '+p.bonus[j]+' bonuses'}">
-      ${chip(j)}<b>${n}</b><small class="${p.bonus[j]?'sj-plus':''}">${j===5?'◆':'+'+p.bonus[j]}</small></span>`).join('')}</span>
+      ${chip(j)}<b>${n}</b><small class="${p.bonus[j]?'sj-plus':''}">${j===5?'◆':'+'+p.bonus[j]}</small></span>`).join('')}
+      <span class="sj-tally ${count>10?'sj-over':''}" title="Total chips including gold · limit 10">
+        <b>${count}</b><small>${count===1?'chip':'chips'}</small></span></span>
   </button>`;
 }
 function treasury(g, p) {
@@ -158,10 +162,16 @@ const prompts={
   fort:['Stronghold','Place or move a tower, or remove a lone rival tower.'],
   conquest:['Conquest','Make another purchase or finish your turn.']
 };
+const undoNames={take:'take',gem:'extra chip',return:'return',fort:'tower move',noble:'noble choice',
+  post:'post choice',decline:'decline',pass:'pass',buy:'purchase',gift:'free card'};
+function undoButton(g) {
+  return g.undoAction?btn('undo','Undo '+undoNames[g.undoAction],'sj-undo'):'';
+}
 function record(e) {
   const who=playerName(e.pid);
   let text='';
   if(e.action==='take') text='took '+fmt(e.amounts);
+  if(e.action==='undo') text='undid the '+undoNames[e.undone]+(e.amounts && sum(e.amounts)?' · '+fmt(e.amounts):'');
   if(e.action==='reserve') text='reserved '+(e.card?type(e.card):'from deck '+tier(e.level))+(e.gold?' and took gold':'');
   if(e.action==='look') text='is choosing from deck '+tier(e.deck);
   if(e.action==='buy') text=(e.conquest?'used Conquest for ':'bought ')+type(e.card)+' · '+(e.card.effect==='trade'?priceText(e.card):fmt(e.amounts)+(e.removed?.length?' + virtual gold':''));
@@ -205,13 +215,13 @@ function dock(g,p) {
     if (selection.length) {
       const count = zero();
       selection.forEach(i=>count[i]++);
-      const legal = choices(g).some(row=>row.join()===selection.join());
+      const legal = choices(g).some(row=>row.join()===selectedColors().join());
       hint = fmt(count)+(selection.length===1 && g.bank[selection[0]]>=4?' · tap again for a pair':'');
-      actions = btn('reset','Clear')+btn('take','Take '+selection.length,'sj-main',!legal);
+      actions = (selection.length>1?btn('reset','Clear'):'')+btn('unselect','Undo')+btn('take','Take '+selection.length,'sj-main',!legal);
     }
   }
   return `<footer class="sj-dock"><div aria-live="polite"><strong>${line}</strong><span>${hint}</span></div>
-    <div class="sj-actions">${actions}</div></footer>`;
+    <div class="sj-actions">${undoButton(g)}${actions}</div></footer>`;
 }
 
 function prepareCard(p,c) {
@@ -378,7 +388,8 @@ function modalContent(g,p) {
     ${g.mods.posts?'<h3>Trading Posts</h3><p>After a noble and before the city check, claim one newly eligible power. Tap a post to see the requirements. Earned posts remain yours after discards.</p>'+R.posts.map(t=>`<p><b>${t.name} · ${requirements(t)}</b> · ${t.power}</p>`).join(''):''}
     ${g.mods.orient?'<h3>Orient</h3><p>The three extra decks share your three reservation slots. The rainbow copies a bonus. Two gold coins can be spent once. Pairs of gems double discounts. A violet + I or + II grants a free card of that level. A crossed price means discard two cards of the marked colour. Only payments, never card requirements, use doubled discounts.</p>':''}
     ${g.mods.forts?'<h3>Strongholds</h3><p>Each purchase requires one placement, move or removal of a lone enemy tower. Only the owner can take a guarded card. Three towers together allow one additional paid purchase after your main action and before returning chips. Free cards do not grant tower moves.</p>':''}
-    <p>Highest eligible score wins, then fewest cards in play, then shared victory. Tap a portrait to inspect a player. On each ledger the top number shows chips and the lower number shows bonuses.</p>`;
+    <p><b>Undo.</b> Before confirming, Undo removes your last selected chip. After a move, use Undo while it is available to step back through your choices. A reservation, private peek, newly revealed card, another player's move or the end of the game locks earlier choices. Bots wait five seconds after a reversible turn.</p>
+    <p>Highest eligible score wins, then fewest cards in play, then shared victory. Tap a portrait to inspect a player. The chip total includes gold. Permanent bonuses and virtual gold do not count.</p>`;
     case 'history': return '<h2>Table history</h2>'+ (g.history.map(e=>`<p>Round ${e.round} · ${record(e)}</p>`).join('')||'<p>The first turn has just begun.</p>');
     case 'free': case 'conquer': case 'card': return actionsForCard(g,p,available(g,p).find(c=>c.id===key));
     case 'deck': return actionsForCard(g,p,null);
@@ -430,7 +441,9 @@ function showPanel(g,p,repeat) {
   const scroll=dialog.scrollTop;
   dialog.classList.toggle('sj-wide',panel.kind==='player'||(panel.kind==='step'&&g.phase==='fort'));
   api.keepFocus(dialog, () => {
-    dialog.innerHTML = `<button class="sj-x" data-act="sj-close" aria-label="Close">×</button>${modalContent(g,p)}`;
+    const decision=['step','choose','excess','conquer','free','noble'].includes(panel.kind);
+    dialog.innerHTML = `<button class="sj-x" data-act="sj-close" aria-label="Close">×</button>${modalContent(g,p)}
+      ${decision && myTurn(g) ? undoButton(g) : ''}`;
   });
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop=repeat?scroll:0;
@@ -548,7 +561,8 @@ function animate(g, old) {
     const bank=rect(find('chip:'+i)?.querySelector('.sj-stack'));
     const slot=rect(who.querySelectorAll('.sj-ledger .sj-coin')[i]);
     for (let j=0;j<n;j++) {
-      const taking=e.action==='take'||e.action==='reserve'||e.action==='gem';
+      const taking=e.action==='take'||e.action==='reserve'||e.action==='gem'||
+        (e.action==='undo' && (e.undone==='return'||e.undone==='buy'));
       const src=taking?bank:slot;
       if (!src || !bank) continue;
       const start=taking?src:{left:src.left-bank.width*.3,top:src.top-bank.width*.3,width:bank.width,height:bank.height};
@@ -562,6 +576,7 @@ function animate(g, old) {
   }
   if (e.post!=null) fly(rect(find('postinfo:'+e.post)),chair,img('place-'+(7+e.post)),240);
   if (e.city) document.querySelectorAll('.sj-court .sj-place').forEach(el=>el.animate([{filter:'brightness(2)'},{filter:'none'}],{duration:850}));
+  if (e.action==='undo') who.animate([{filter:'brightness(1.65)'},{filter:'none'}],{duration:600});
   if (e.level!=null && !R.marketReservation(e)) {
     const origin=old.rects[e.fromHand?'hand'+e.card.id:e.slot!=null?'market'+e.card.id:'deck'+e.level];
     const from=origin?.width?origin:rect(document.querySelector('.sj-tabs'))||chair;
@@ -723,12 +738,14 @@ on('visit',()=>move('noble',{id:panel.key}));
 on('claim',(_,id)=>move('noble',{id}));
 on('close',close);
 on('chip',(g,k)=>{
-  if (canAdd(choices(g),k)) selection=selection.concat(k).sort();
+  if (canAdd(choices(g),k)) selection=selection.concat(k);
   else selection=selection.filter(x=>x!==k);
   draw();
 });
 on('reset',()=>{clear();draw();});
-on('take',()=>move('take',{colors:selection}));
+on('unselect',()=>{selection.pop();draw();});
+on('undo',()=>move('undo'));
+on('take',()=>move('take',{colors:selectedColors()}));
 on('reserve',()=>move('reserve',panel.kind==='deck'?{level:panel.key}:{id:panel.key}));
 on('buy',()=>move('buy',{id:panel.key,pay:actualPayment(),copy,discard:discards,virtual}));
 on('pass',()=>move('pass'));
