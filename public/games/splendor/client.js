@@ -12,16 +12,28 @@ const tier=i=>(i>2?'Orient ':'')+tiers[i%3];
 const artKey='gn.splendor.art.v1';
 const editions={
   A:{name:'Illuminated Manuscript',subtitle:'Painted vellum, lapis blue and gold leaf'},
-  C:{name:'Medieval Tapestry',subtitle:'Woven flowers, forest green and silk'}
+  C:{name:'Medieval Tapestry',subtitle:'Woven flowers, forest green and silk'},
+  original:{name:'Original Metalwork',subtitle:'Gilt frames, painted scenes and inset gems'}
 };
 let edition='A';
-try { if (localStorage.getItem(artKey)==='C') edition='C'; } catch {}
+try {
+  const saved=localStorage.getItem(artKey);
+  if (Object.hasOwn(editions,saved)) edition=saved;
+} catch {}
 document.documentElement.dataset.splendorArt=edition;
 function chooseArt(id) {
-  if (!Object.hasOwn(editions,id)) return;
+  if (!Object.hasOwn(editions,id) || edition===id) return;
+  const layoutChanged=edition==='original'||id==='original';
   edition=id;
   document.documentElement.dataset.splendorArt=id;
   try { localStorage.setItem(artKey,id); } catch {}
+  // Only the original edition uses separate prints, numerals and metal chip badges.
+  // Redraw from the current seat's existing view without submitting an action.
+  if (layoutChanged && current()) {
+    draw();
+    document.querySelector('#sj-dialog [data-act="sj-edition"][aria-pressed="true"]')?.focus({preventScroll:true});
+    return;
+  }
   for (const el of document.querySelectorAll('[data-act="sj-edition"]')) {
     el.setAttribute('aria-pressed',String(el.dataset.k===id));
   }
@@ -45,13 +57,15 @@ function artPicker(){
       <span class="mt-caption">${e.subtitle}</span>
     </button>`).join('')+'</div>';
 }
-const path = key => '/games/splendor/art/' + key + '.webp';
+const path = key => '/games/splendor/art/' + key + '.webp' + (key.startsWith('card-')?'?v=linen-1':'');
 const img=(key,cls='')=>{
- const i=Number(key.split('-')[1]);
- if(key.startsWith('seat-'))return artCell('seats',i,cls);
- if(key.startsWith('place-'))return artCell('places',i,cls);
- if(key.startsWith('back-'))return artCell('backs',i,cls);
- return '<img class="'+cls+'" alt="" draggable="false" src="'+path(key)+'">';
+  if(edition!=='original'){
+    const i=Number(key.split('-')[1]);
+    if(key.startsWith('seat-'))return artCell('seats',i,cls);
+    if(key.startsWith('place-'))return artCell('places',i,cls);
+    if(key.startsWith('back-'))return artCell('backs',i,cls);
+  }
+  return '<img class="'+cls+'" alt="" draggable="false" src="'+path(key)+'">';
 };
 const chip=(i,cls='')=>`<span class="sj-coin sj-c${i} ${cls}">${img(gems[i].toLowerCase())}</span>`;
 const playerName=pid=>esc(nameOf(pid));
@@ -116,13 +130,18 @@ function costs(cost,bonus) {
   return cost.map((n,i)=>n?`<b title="${gems[i]} × ${n}" class="sj-pip sj-c${i} ${bonus && bonus[i]>=n?'sj-met':''}">${n}</b>`:'').join('');
 }
 function face(c){
- const art=c.level%3*5+(c.color??(c.effect==='gold'?3:1));
- const badge=c.effect==='gold'?gemArt(5)+gemArt(5):c.color==null?'<span class="sj-prism"></span>':gemArt(c.color).repeat(c.mult||1);
- const mark=c.effect==='pair'?'＋ I':c.effect==='gift'?'＋ II':c.effect==='copy'?'✧':'';
- const price=c.effect==='trade'?'<b class="sj-pip sj-trade sj-c'+c.discard+'">×2</b>':c.cost.map((n,i)=>n?costArt(i,n):'').join('');
- return '<span class="sj-face mt-card '+(c.effect?'sj-eastern':'')+'" role="img" aria-label="'+esc(label(c))+'">'+
-  artCell('faces',art,'mt-under')+scoreArt(c.points)+'<span class="mt-bonus">'+badge+'</span>'+
-  (mark?'<span class="sj-power">'+mark+'</span>':'')+'<span class="mt-prices">'+price+'</span></span>';
+  const original=edition==='original', gem=original?chip:gemArt;
+  const art=c.level%3*5+(c.color??(c.effect==='gold'?3:1));
+  const badge=c.effect==='gold'?gem(5)+gem(5):c.color==null?'<span class="sj-prism"></span>':gem(c.color).repeat(c.mult||1);
+  const mark=c.effect==='pair'?'＋ I':c.effect==='gift'?'＋ II':c.effect==='copy'?'✧':'';
+  const price=c.effect==='trade'?`<b class="sj-pip sj-trade sj-c${c.discard}">×2</b>`:
+    original?costs(c.cost):c.cost.map((n,i)=>n?costArt(i,n):'').join('');
+  const print=original?img('card-'+art,'sj-print'):artCell('faces',art,'mt-under');
+  const score=original && c.points?`<span class="sj-points">${c.points}</span>`:scoreArt(c.points);
+  return `<span class="sj-face ${original?'sj-original':'mt-card'} ${c.effect?'sj-eastern':''}" role="img" aria-label="${esc(label(c))}">
+    ${print}${score}<span class="${original?'sj-bonus':'mt-bonus'}">${badge}</span>
+    ${mark?`<span class="sj-power">${mark}</span>`:''}
+    <span class="${original?'sj-price':'mt-prices'}">${price}</span></span>`;
 }
 const tower=(g,pid,n=1)=>`<span class="sj-tower">${img('fort-'+g.players.findIndex(q=>q.pid===pid))}<b>${n}</b></span>`;
 function card(c,p,extra='') {
@@ -134,6 +153,12 @@ function card(c,p,extra='') {
     aria-label="${tag}" title="${tag}">${face(c)}${f?tower(g,f.pid,f.n):''}</button>`;
 }
 function tile(n,p){
+ if(edition==='original'){
+   // The two expansion nobles reuse portraits, but always show their own requirements.
+   return `<span class="sj-tile" role="img" aria-label="Noble · 3 prestige · ${esc(fmt(n.cost))}">
+     ${img('noble-'+(n.id%10),'sj-print')}<span class="sj-points">${n.points||3}</span>
+     <span class="sj-price">${costs(n.cost,p?R.counts(p):null)}</span></span>`;
+ }
  const owned=p?R.counts(p):[],req=n.cost.map((q,c)=>({q,c})).filter(v=>v.q>0);
  const met=req.map(({q,c},i)=>owned[c]>=q?'<i aria-hidden="true" class="mt-met" style="left:'+(50+(i-(req.length-1)/2)*24.44)+'%">✓</i>':'').join('');
  return '<span class="sj-tile mt-tile" role="img" aria-label="Noble · 3 prestige · '+esc(fmt(n.cost))+'">'+artCell('court',n.id,'mt-under')+met+'</span>';
