@@ -14,11 +14,16 @@ module.exports = function attach(server, { maxRooms = 12 } = {}) {
   let admissions = 50, last = Date.now();
   function upgrade(req, socket, head) {
     if (req.url !== PATH) return;
-    // This route is strictly for the native client. Don't let a website open rooms.
+    // Native clients omit Origin. Only the hosted diagnostic and loopback
+    // development pages can use this endpoint from a browser.
+    const origin = req.headers.origin;
+    const allowed = origin === undefined || origin === 'https://pencils-down.onrender.com' ||
+      (req.socket.localAddress === '127.0.0.1' && origin === 'http://127.0.0.1:' + req.socket.localPort) ||
+      (req.socket.localAddress === '::ffff:127.0.0.1' && origin === 'http://127.0.0.1:' + req.socket.localPort);
     const now = Date.now();
     admissions = Math.min(50, admissions + (now - last) / 500);
     last = now;
-    if (req.headers.origin || wss.clients.size >= maxRooms * 4 + 8 || admissions < 1) {
+    if (!allowed || wss.clients.size >= maxRooms * 4 + 8 || admissions < 1) {
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
       return;
     }

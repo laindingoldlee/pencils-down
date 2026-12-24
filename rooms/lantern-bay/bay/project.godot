@@ -1,0 +1,23 @@
+config_version=5
+
+[application]
+config/name="Lantern Bay"
+run/main_scene="res://room.tscn"
+config/features=PackedStringArray("4.5", "GL Compatibility")
+config/icon="res://art/anchor.svg"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/resizable=true
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+environment/defaults/default_clear_color=Color(0.079,0.066,0.087,1)
+
+[audio]
+driver/enable_input=true

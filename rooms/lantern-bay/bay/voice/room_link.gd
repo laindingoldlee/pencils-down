@@ -1,0 +1,102 @@
+extends Node
+# A small transport interface independent of the table, camera and mic.
+signal received(slot:int,frame:PackedByteArray)
+signal changed
+const URL="wss://pencils-down.onrender.com/lantern/voice/v1"
+const Codec=preload("res://voice/adpcm.gd")
+var endpoint=URL
+var sock:WebSocketPeer
+var seat=-1
+var names=["","",""]
+var invite=""
+var state="Offline"
+var hello=""
+var started=0
+var samples_sent=0
+var samples_received=0
+
+static func relative_slot(my_seat:int,other:int)->int:
+ return posmod(other-my_seat,4)-1
+
+func open(nick:String,code:String=""):
+ if sock:return
+ var who=nick.strip_edges()
+ if who.is_empty() or who.length()>20:
+  state="Choose a display name first."
+  changed.emit()
+  return
+ var key=code.strip_edges().to_upper().replace("-","").replace(" ","")
+ if code!="" and key.length()!=16:
+  state="Paste all 16 characters of the invite."
+  changed.emit()
+  return
+ if endpoint!=URL and not endpoint.begins_with("ws://127.0.0.1:"):
+  leave("Unsupported voice server.")
+  return
+ sock=WebSocketPeer.new()
+ sock.inbound_buffer_size=65536
+ sock.outbound_buffer_size=8192
+ sock.heartbeat_interval=10.
+ started=Time.get_ticks_msec()
+ state="Waking the voice service…"
+ hello=JSON.stringify({"op":"create" if key=="" else "join","name":who,"code":key})
+ if sock.connect_to_url(endpoint)!=OK:
+  leave("Could not reach voice. Try again.")
+  return
+ changed.emit()
+
+func leave(message="Offline"):
+ if sock:
+  sock.close()
+  sock=null
+ seat=-1
+ names=["","",""]
+ state=message
+ invite=""
+ hello=""
+ changed.emit()
+
+func _process(_dt):
+ if sock==null:return
+ sock.poll()
+ if seat<0 and Time.get_ticks_msec()-started>85000:
+  leave("Connection timed out. Try again.")
+  return
+ if sock.get_ready_state()==WebSocketPeer.STATE_OPEN and hello!="":
+  sock.set_no_delay(true)
+  sock.send_text(hello)
+  hello=""
+  state="Taking a seat…"
+  changed.emit()
+ for k in mini(128,sock.get_available_packet_count()):
+  var packet=sock.get_packet()
+  if sock.was_string_packet():
+   var msg=JSON.parse_string(packet.get_string_from_utf8())
+   if not msg is Dictionary:continue
+   if msg.get("op")=="error":
+    leave(str(msg.get("message","Join failed.")).left(70))
+    return
+   if msg.get("op")!="room" or not msg.get("names") is Array or msg.names.size()!=4:continue
+   var mine=int(msg.get("seat",-1))
+   if mine<0 or mine>3:continue
+   seat=mine
+   invite=msg.get("code","")
+   for remote in 4:
+    if remote!=mine:names[relative_slot(mine,remote)]=str(msg.names[remote]).left(20)
+   state="Connected"
+   changed.emit()
+  elif seat>=0 and packet.size()==Codec.BYTES and packet[0]<4 and packet[0]!=seat and packet[3]<=88:
+   var slot=relative_slot(seat,packet[0])
+   if names[slot]!="":
+    samples_received+=1
+    received.emit(slot,packet)
+ if sock and sock.get_ready_state()==WebSocketPeer.STATE_CLOSED:
+  leave("Disconnected. Check the service and rejoin.")
+
+func publish(frame:PackedByteArray):
+ if seat<0 or not sock or frame.size()!=Codec.BYTES:return
+ if sock.get_ready_state()==WebSocketPeer.STATE_OPEN and sock.get_current_outbound_buffered_amount()<Codec.BYTES*5:
+  if sock.put_packet(frame)==OK:samples_sent+=1
+
+func _exit_tree():
+ if sock:sock.close()

@@ -17,8 +17,11 @@ test('four seats, isolated rooms, valid frames, release on disconnect', { timeou
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const url = 'ws://127.0.0.1:' + server.address().port + '/lantern/voice/v1';
-  async function join(name, code) {
-    const ws = new WebSocket(url);
+  const blocked = new WebSocket(url, {origin:'https://unrelated.invalid'});
+  const [err] = await once(blocked, 'error');
+  assert.match(err.message, /403/);
+  async function join(name, code, options = {}) {
+    const ws = new WebSocket(url, options);
     sockets.push(ws);
     await once(ws, 'open');
     const res = once(ws, 'message');
@@ -28,7 +31,7 @@ test('four seats, isolated rooms, valid frames, release on disconnect', { timeou
   }
   const owner = await join('Room host');
   assert.equal(owner.seat, 0);
-  const other = await join('Other room');
+  const other = await join('Other room', undefined, {origin:'https://pencils-down.onrender.com'});
   const guest = await join('小海', owner.code);
   assert.equal((await join('小海', owner.code)).op, 'error');
   assert.equal((await join('Ghost', 'NO SUCH ROOM')).op, 'error');
