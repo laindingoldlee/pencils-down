@@ -686,6 +686,8 @@ function capture(g) {
 }
 function render(main,st) {
   const g=st.game, p=seat(g), old=capture(g);
+  const salon=st.selected==='splendor3d' && window.LanternTable;
+  if(salon && g.match!==last?.match) overhead=false;
   const changed=g.match!==last?.match || g.rev!==last?.rev;
   const panelScroll=document.getElementById('sj-dialog')?.scrollTop||0;
   if (changed) {
@@ -700,8 +702,8 @@ function render(main,st) {
   }
   const final=g.phase==='final';
   api.keepFocus(main,()=> {
-    main.innerHTML=`<section class="sj-table ${g.mods.orient?'sj-east-table':''} ${g.mods.posts?'sj-has-posts':''} ${overhead?'sj-flat':''}">
-      <header class="sj-header"><h1>Splendor</h1>
+    main.innerHTML=`<section class="sj-table ${salon?'lb-room':''} ${g.mods.orient?'sj-east-table':''} ${g.mods.posts?'sj-has-posts':''} ${overhead?'sj-flat':''}">
+      <header class="sj-header"><h1>${salon?'3D Splendor':'Splendor'}</h1>
         <div class="sj-round">${final?'Game over':g.finalRound?'Final round':'Round '+g.round} <span>· ${esc(st.code)}</span></div>
         <div class="sj-menu">${btn('view',overhead?'Seated':'Overhead','sj-view')+btn('art','Art','mt-style-btn')+btn('history','Log')+btn('rules','Rules')+
         (api.isHost()?btn(final?'room':'exit','Room'):'')}</div>
@@ -714,6 +716,7 @@ function render(main,st) {
       <dialog id="sj-dialog" class="sj-panel" aria-label="Splendor details"></dialog>
     </section>`;
   });
+  if(salon) salon.mount(main.firstElementChild,st,api);
   const dialog=document.getElementById('sj-dialog');
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
   dialog.addEventListener('click',event=>{
@@ -846,5 +849,7 @@ on('view',()=>{
   document.querySelector('.sj-table').classList.toggle('sj-flat',overhead);
   document.querySelector('.sj-view').textContent=overhead?'Seated':'Overhead';
 });
+Hub.registerGame('splendor3d',{title:'3D Splendor',settings:st=>
+  '<div class="lb-invite"><strong>Lantern Bay</strong><span>Use Look to turn in your seat or Overhead for a closer view. Voice is optional and starts off.</span></div>'+settings(st)});
 Hub.registerGame('splendor',{title:'Splendor',settings,render,myMove:st=>myTurn(st.game)?'Your turn · Splendor':''});
 })();
