@@ -8,7 +8,7 @@ const { sum,zero,owed,payment,canBuy,qualifies,takes }=R;
 const gems=['Diamond','Sapphire','Emerald','Ruby','Onyx','Gold'];
 const tiers=['I','II','III'];
 const tier=i=>(i>2?'Orient ':'')+tiers[i%3];
-const path = key => '/games/splendor/art/' + key + '.webp';
+const path = key => '/games/splendor/art/' + key + '.webp' + (key.startsWith('card-')?'?v=merchant-2':'');
 const img=(key,cls='')=>`<img class="${cls}" alt="" draggable="false" src="${path(key)}">`;
 const chip=(i,cls='')=>`<span class="sj-coin sj-c${i} ${cls}">${img(gems[i].toLowerCase())}</span>`;
 const playerName=pid=>esc(nameOf(pid));
