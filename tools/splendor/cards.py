@@ -12,7 +12,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s = bpy.context.scene
 s.render.engine = 'CYCLES'
-s.cycles.samples = 12
+s.cycles.samples = 18
 s.cycles.use_denoising = False
 s.cycles.max_bounces = 3
 s.cycles.use_adaptive_sampling = True
@@ -123,7 +123,7 @@ def circle(rad,z,t,mat,wire=False):
 
 
 def render(name,height,width=288):
-    cam.data.ortho_scale=height/width*2.045
+    cam.data.ortho_scale=max(1,height/width)*2.045
     s.render.resolution_x=width
     s.render.resolution_y=height
     s.render.filepath=str(OUT/(name+'.webp'))
@@ -133,12 +133,150 @@ def render(name,height,width=288):
             bpy.data.objects.remove(ob,do_unlink=True)
 
 
+# All printed developments share a raised gilt rule and recessed window.
+# Y coordinates are half-card widths. The browser typesets the values
+# on the blank cartouche, so the same physical stock works in every tier.
+def vellum():
+    m = material('Mottled vellum', (.80,.60,.33), 0, .81)
+    tree = m.node_tree
+    new = tree.nodes.new
+    surface = tree.nodes.get('Principled BSDF')
+    grain = new('ShaderNodeTexNoise')
+    grain.inputs['Scale'].default_value = 9
+    grain.inputs['Detail'].default_value = 6
+    grain.inputs['Roughness'].default_value = .72
+    pigment = new('ShaderNodeValToRGB')
+    lo, hi = pigment.color_ramp.elements
+    lo.position, lo.color = .23, (.43,.21,.075,1)
+    hi.position, hi.color = .73, (1,.86,.61,1)
+    tree.links.new(grain.outputs['Fac'], pigment.inputs[0])
+    tree.links.new(pigment.outputs[0], surface.inputs['Base Color'])
+    bump = new('ShaderNodeBump')
+    bump.inputs['Strength'].default_value = .17
+    bump.inputs['Distance'].default_value = .009
+    tree.links.new(grain.outputs['Fac'], bump.inputs['Height'])
+    tree.links.new(bump.outputs[0], surface.inputs['Normal'])
+    return m
+
+parchment = vellum()
+umber = material('Walnut ink', (.12,.036,.009), .09, .6)
+burnish = material('Burnished leaf', (.98,.60,.18), .44,.29)
+
+def ornament(x,y,size,z,mat):
+    o = tablet(size,size,z,.012,mat,.002)
+    o.rotation_euler.z = pi/4
+    o.location.xy = x,y
+
+def development(i):
+    tablet(1,1.35,-.018,.065,paper)
+    tablet(.996,1.346,0,.02,umber)
+    tablet(.98,1.33,.01,.012,parchment,.097)
+    tablet(.942,1.292,.016,.008,umber,.076)
+    tablet(.919,1.269,.022,.008,burnish,.066)
+    tablet(.895,1.245,.028,.008,parchment,.055)
+    def window(x,y,z,m):
+        o = tablet(x,y,z,.011,m,.033)
+        o.location.y = -.333
+    window(.912,.940,.035,umber)
+    window(.886,.909,.042,burnish)
+    window(.865,.888,.051,print_ink('worlds',5,3,i))
+    for sign in [-1,1]:
+        # Engraved flourishes on the header. Keep corners free for the numbers.
+        rule = tablet(.096,.009,.038,.01,brass,.004)
+        rule.location.xy = sign*.232,.927
+        ornament(sign*.297,.927,.024,.054,umber)
+        ornament(sign*.895,.580,.075,.059,umber)
+        ornament(sign*.895,.580,.05,.065,burnish)
+        for yy in (-1.20,.535):
+            ornament(sign*.825,yy,.072,.065,brass)
+            ornament(sign*.825,yy,.05,.075,burnish)
+            ornament(sign*.825,yy,.023,.081,umber)
+    for j in range(4):
+        blade = tablet(.144 if j%2==0 else .098,.024,.042,.011,brass,.017)
+        blade.location.y = .927
+        blade.rotation_euler.z = j*pi/4
+    ornament(0,.927,.06,.057,burnish)
+    ornament(0,.927,.033,.065,umber)
+    render('card-'+str(i),520,384)
+
+def fortress(index, color):
+    # Three flared roofs, gold ridge caps, lacquered shutters and a carved foot.
+    enamel=material('Vitreous lacquer',color,.26,.25)
+    side=material('Glazed eaves',tuple(v*.47 for v in color),.16,.33)
+    def block(x,y,z,w,d,h,m):
+        o=tablet(w,d,z+h*.5,h,m,min(.027,d*.35,w*.35))
+        o.location.xy=x,y
+    def roof(z,r):
+        # Join four concentric squares with gently swept-up corners.
+        verts=[]
+        for k,h in [(1,0),(1,.044),(.77,.09),(.57,.18)]:
+            for j in range(4):
+                a=j*pi/2
+                for i in range(12):
+                    v=i/6-1
+                    verts.append((r*k*(cos(a)-v*sin(a)),r*k*(sin(a)+v*cos(a)),z+h+.096*k**4*v**4))
+        faces=[]
+        for layer in range(3):
+            lo=layer*48
+            for i in range(48):
+                j=(i+1)%48
+                faces.append((lo+i,lo+j,lo+j+48,lo+i+48))
+        faces.extend([tuple(range(144,192)),tuple(reversed(range(48)))])
+        mesh=bpy.data.meshes.new('Swept roof')
+        mesh.from_pydata(verts,[],faces)
+        obj=bpy.data.objects.new('Gold-edged roof',mesh)
+        s.collection.objects.link(obj)
+        for m in [burnish,side,enamel]:
+            mesh.materials.append(m)
+        for p in mesh.polygons:
+            p.material_index=min(p.index//48,2)
+        b=obj.modifiers.new('Trim','BEVEL')
+        b.width=.009
+        b.segments=3
+    block(0,0,-.926,.69,.69,.1,brass)
+    block(0,0,-.847,.68,.68,.062,burnish)
+    for j,(z,r) in enumerate([(-.82,.754),(-.252,.608),(.213,.467)]):
+        h=.415-j*.043
+        block(0,0,z+h/2,r*.69,r*.69,h,enamel)
+        for col in [-1,0,1]:
+            for wall in [-1,1]:
+                d=r*.688*wall
+                u=col*.39*r
+                for w,y,mat in [(.103,.014,burnish),(.072,.025,edge)]:
+                    block(u,d+y*wall,z+h*.5,w*r,.013,h*(.72 if mat==burnish else .61),mat)
+                    block(d+y*wall,u,z+h*.5,.013,w*r,h*(.72 if mat==burnish else .61),mat)
+        roof(z+h-.02,r)
+    block(0,0,.746,.258,.258,.067,burnish)
+    block(0,0,.804,.223,.223,.08,enamel)
+    block(0,0,.872,.206,.055,.068,burnish)
+    cam.location=(4.5,-14,3.2)
+    cam.rotation_euler=(-cam.location).to_track_quat('-Z','Y').to_euler()
+    render('fort-'+str(index),236,196)
+
+def special_pieces():
+    # Landscapes on thick tablets and engraved, enamelled towers.
+    for i in range(0 if "--towers" in sys.argv else 12):
+        tablet(1,.46,.00,.09,umber,.08)
+        tablet(.98,.44,.018,.02,burnish,.07)
+        tablet(.951,.409,.035,.02,edge,.06)
+        ink=print_ink('worlds',5,3,[10,12,11,14,13,6,9,3,7,5,1,2][i])
+        transform=next(n for n in ink.node_tree.nodes if n.type=='MAPPING')
+        transform.inputs['Scale'].default_value.y*=.365
+        transform.inputs['Location'].default_value.y+=.118
+        tablet(.94,.398,.045,.012,ink,.048)
+        render('place-'+str(i),138,300)
+    for j,mat in enumerate([(.76,.065,.032),(.025,.37,.86),(.017,.54,.24),(1.0,.38,.033)]):
+        fortress(j,mat)
+
+import sys
+if '--accessories' in sys.argv:
+    special_pieces()
+    sys.exit(0)
+only = '--developments' in sys.argv
 for i in range(15):
-    tablet(1,1.35,-.018,.042,paper)
-    tablet(.996,1.346,0,.02,edge)
-    tablet(.968,1.318,.012,.014,foil,.09)
-    tablet(.947,1.297,.022,.011,print_ink('worlds',5,3,i),.077)
-    render('card-'+str(i),390)
+    development(i)
+if only:
+    sys.exit(0)
 for i in range(16):
     ink=print_ink('court',4,4,i)
     if i<10:
@@ -172,3 +310,5 @@ for i,m in enumerate(backs):
         o.location.x=(j-i/2)*.187
         o.location.y=.952
     render('back-'+str(i),390)
+
+special_pieces()
