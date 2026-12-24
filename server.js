@@ -106,6 +106,7 @@ const CATALOG = {
 /* ---------- web server ---------- */
 const app = express();
 app.disable('x-powered-by');
+app.get('/lantern/health', (req, res) => res.json({ voice: 1, seats: 4 }));
 app.get('/healthz', (req, res) => res.type('text').send('ok'));
 app.get('/catalog.json', (req, res) => { res.set('Cache-Control', 'no-cache'); res.json(CATALOG); });
 /* A QR code for a room's invite link, so friends in the same room can scan it. */
@@ -138,6 +139,7 @@ const io = new Server(server, {
   pingInterval: 20000,
   pingTimeout: 25000
 });
+require('./voice/relay')(server);
 
 /* ---------- helpers ---------- */
 const rooms = new Map();
