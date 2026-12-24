@@ -372,7 +372,7 @@ function modalContent(g,p) {
     <p><b>Choose one action each turn.</b> Play in seat order, starting with the youngest. A card’s corner shows its prestige and permanent bonus. Its coloured numbers are the price. The gold outline marks a card you can afford.</p>
     <ol><li>Take three different colours. If fewer remain, take one of each available colour.</li>
     <li>Or tap the same stack twice to take a pair when at least four remain.</li>
-    <li>Or reserve one market card or the unseen top of a deck. Take a gold if available. Keep up to three cards, which only leave your hand when bought.</li>
+    <li>Or reserve one market card or the unseen top of a deck. Everyone sees a market reservation for three seconds. A deck draw stays private. Take a gold if available. Keep up to three cards, which only leave your hand when bought.</li>
     <li>Or buy one visible card or one of your reservations. Bonuses reduce each matching cost by one. Pay the rest with chips, substituting gold as you choose.</li></ol>
     <p>Return any excess above ten chips, counting gold. ${g.mods.cities?'Three cities replace the nobles. Fulfil a city’s prestige and colour requirements to start the final round. Only qualifying players can win. Grey numbers require cards of a single additional colour.':'One eligible noble visits you for three prestige. Choose one if several qualify. At 15 prestige, finish the round.'}</p>
     ${g.mods.posts?'<h3>Trading Posts</h3><p>After a noble and before the city check, claim one newly eligible power. Tap a post to see the requirements. Earned posts remain yours after discards.</p>'+R.posts.map(t=>`<p><b>${t.name} · ${requirements(t)}</b> · ${t.power}</p>`).join(''):''}
@@ -446,6 +446,67 @@ function close() {
   showPanel(current());
 }
 
+// Keep one clock across room updates. Never replay reservations from the log
+// when joining a match or catching up after a disconnect.
+let reveal;
+function showReservation(g,old) {
+  const e=g.history[0];
+  if (old?.match!==g.match || old.rev!==g.rev) {
+    reveal=null;
+    if (old?.match===g.match && old.rev+1===g.rev && R.marketReservation(e)) {
+      reveal={start:performance.now(),source:old.rects['market'+e.card.id]};
+    }
+  }
+  if (!reveal) return;
+  const motion=!reduce() && !!Element.prototype.animate;
+  const {enter,hold,exit}=R.revealTime;
+  const elapsed=performance.now()-reveal.start;
+  const total=motion?enter+hold+exit:hold;
+  if (elapsed>=total) return;
+  const c=e.card, q=g.players.find(p=>p.pid===e.pid);
+  const dialog=document.createElement('dialog');
+  dialog.className='sj-reveal';
+  dialog.setAttribute('aria-label',nameOf(q.pid)+' reserved '+label(c));
+  dialog.addEventListener('cancel',ev=>ev.preventDefault());
+  dialog.innerHTML=`<div class="sj-veil"></div>
+    <div class="sj-reveal-title">${img('seat-'+q.portrait)}
+      <div><strong>${playerName(q.pid)} reserved</strong>
+      <span>Level ${tier(c.level)} · ${type(c)}</span></div>
+    </div>
+    <div class="sj-turn-card">${face(c)}
+      <span class="sj-reverse ${c.level>=3?'sj-orient':''}">${back(c.level)}</span>
+    </div>
+    <div class="sj-reveal-time"><i></i></div>`;
+  document.querySelector('.sj-table').append(dialog);
+  dialog.showModal();
+  setTimeout(()=>{dialog.close();dialog.remove();},total-elapsed);
+  if (!motion) return;
+
+  const piece=dialog.querySelector('.sj-turn-card');
+  const here=piece.getBoundingClientRect();
+  const target=(api.st.you===q.pid
+    ?document.querySelector('.sj-reserves [data-k="'+c.id+'"]')
+    :document.querySelector('[data-seat="'+q.pid+'"] [data-avatar]'))?.getBoundingClientRect();
+  // On a phone the reserved card may be on the other market tab.
+  const at=r=>r?.width
+    ?`translate(${r.left-here.left+(r.width-here.width)/2}px,${r.top-here.top+(r.height-here.height)/2}px) scale(${r.width/here.width})`
+    :'translateY(12%) scale(.78)';
+  const start=enter/total,end=(enter+hold)/total;
+  const clock={duration:total,delay:-elapsed,fill:'both'};
+  piece.animate([
+    {transform:at(reveal.source)+' rotateZ(-5deg)',easing:'ease-out'},
+    {transform:'none',offset:start},
+    {transform:'none',offset:end,easing:'ease-in-out'},
+    {transform:'rotateY(180deg)',opacity:1,offset:end+.55*exit/total,easing:'ease-in'},
+    {transform:at(target)+' rotateY(180deg)',opacity:0}
+  ],clock);
+  for (const el of dialog.querySelectorAll('.sj-veil,.sj-reveal-title,.sj-reveal-time')) {
+    el.animate([{opacity:0},{opacity:1,offset:start},{opacity:1,offset:end},{opacity:0}],clock);
+  }
+  dialog.querySelector('i').animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],
+    {duration:hold,delay:enter-elapsed,fill:'both'});
+}
+
 // Capture the old geometry before updating the board. Travel is based on the
 // actual endpoints on each device, including when the phone layout reflows.
 function animate(g, old) {
@@ -501,7 +562,7 @@ function animate(g, old) {
   }
   if (e.post!=null) fly(rect(find('postinfo:'+e.post)),chair,img('place-'+(7+e.post)),240);
   if (e.city) document.querySelectorAll('.sj-court .sj-place').forEach(el=>el.animate([{filter:'brightness(2)'},{filter:'none'}],{duration:850}));
-  if (e.level!=null) {
+  if (e.level!=null && !R.marketReservation(e)) {
     const origin=old.rects[e.fromHand?'hand'+e.card.id:e.slot!=null?'market'+e.card.id:'deck'+e.level];
     const from=origin?.width?origin:rect(document.querySelector('.sj-tabs'))||chair;
     const to=e.action==='reserve' && q===seat(g)?rect(find('card:'+q.hand.at(-1).id)):chair;
@@ -574,12 +635,13 @@ function render(main,st) {
   });
   last={match:g.match,rev:g.rev};
   if (changed) animate(g,old);
-  if (changed && final && !reduce()) {
+  if (changed && final && !reduce() && !R.marketReservation(g.history[0])) {
     setTimeout(()=>{ if (dialog.isConnected && panel?.kind==='result') showPanel(g,p); },1000);
   } else {
     showPanel(g,p);
     if(panel?.kind==='player') dialog.scrollTop=panelScroll;
   }
+  showReservation(g,old);
 }
 
 async function move(action, fields={}) {

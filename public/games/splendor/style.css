@@ -146,6 +146,27 @@ body:has(.sj-table) .emotebar.open .in{display:grid;grid-template-columns:repeat
 .sj-flight{position:fixed;pointer-events:none;z-index:60;filter:drop-shadow(0 8px 5px #100703b0)}
 .sj-flight .sj-coin{width:100%}
 .sj-flight .sj-face,.sj-flight .sj-tile{height:100%}
+/* A public reservation takes the top layer, even above an open collection. */
+.sj-reveal[open]{
+  --show-width:min(54vw,41svh,278px);
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  display:grid;align-content:center;justify-items:center;gap:clamp(9px,2.6svh,22px);
+  margin:0;padding:0;background:none;border:none;color:var(--sj-silk);overflow:hidden;
+  outline:none;perspective:1200px;user-select:none;
+}
+.sj-reveal::backdrop{background:transparent}
+.sj-veil{position:absolute;inset:0;background:radial-gradient(ellipse at center,#3119078c,#0d0705cc 82%);backdrop-filter:blur(4px)}
+.sj-reveal-title{position:relative;display:flex;align-items:center;gap:.6em;max-width:92vw;
+  font:400 clamp(17px,min(5.6vw,4svh),32px)/1.16 var(--sj-serif);text-shadow:0 2px 5px #060200}
+.sj-reveal-title img{width:2em;height:2em;border:1px solid #efce8a;border-radius:50%;box-shadow:0 3px 10px #110902}
+.sj-reveal-title strong{overflow-wrap:anywhere}
+.sj-reveal-title span{display:block;font-size:.74em;color:var(--sj-gold)}
+.sj-turn-card{position:relative;width:var(--show-width);aspect-ratio:288/390;transform-style:preserve-3d}
+.sj-turn-card>.sj-face,.sj-reverse{position:absolute;inset:0;backface-visibility:hidden;box-shadow:0 2px 0 #c8a574,0 15px 34px #080401bc}
+.sj-reverse{transform:rotateY(180deg);container-type:inline-size;border-radius:7%/5.2%;overflow:hidden}
+.sj-reveal-time{position:relative;width:var(--show-width);height:3px;background:#281607;border-radius:4px;overflow:hidden}
+.sj-reveal-time i{display:block;height:100%;transform-origin:left;background:linear-gradient(90deg,#b88338,#ffeda9)}
+@media(prefers-reduced-motion:reduce){.sj-reveal-time{visibility:hidden}}
 @keyframes sj-open{from{transform:translateY(14px) scale(.98);opacity:0}}
 @keyframes sj-glint{0%,78%{transform:translateX(-98%) rotate(14deg)}95%,100%{transform:translateX(105%) rotate(14deg)}}
 .sj-stack .sj-coin,.sj-flight .sj-coin{overflow:hidden;border-radius:50%}

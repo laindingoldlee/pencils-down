@@ -318,8 +318,10 @@ function pick(g,pid,m) {
 function bot(game,pid) {
   if(game.phase==='final' || game.players[game.turn].pid!==pid) return null;
   const g=view(game,pid),p=g.players[g.turn],owned=R.counts(p);
+  const {enter,hold,exit}=R.revealTime;
+  const delay=R.marketReservation(g.history[0])?enter+hold+exit+300:g.phase==='play'?null:630;
   const plan=(action,fields={})=>({move:{action,...fields,rev:g.rev,match:g.match},
-    ...(g.phase==='play'?{}:{delay:630})});
+    ...(delay==null?{}:{delay})});
   const targets=g.mods.cities?g.cities:g.nobles;
   const weight=i=>sum(targets.map(t=>Number(t.cost[i]>owned[i] || (t.other && !t.cost[i] && owned[i]<t.other))))+
     (g.mods.posts?R.posts.filter(t=>!has(p,t.id) && t.cost[i]>owned[i]).length*.45:0);
