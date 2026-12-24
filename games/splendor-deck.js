@@ -39,4 +39,39 @@ const nobles = Array.from({length: 10}, (_, id) => ({
   id, points: 3, cost: Array.from({length: 5}, (_, color) =>
     (color - id % 5 + 5) % 5 < (id < 5 ? 2 : 3) ? (id < 5 ? 4 : 3) : 0)
 }));
-module.exports = { cards, nobles };
+
+// The Sun Never Sets (2025 printing). Six independent piles, indexed 0–2
+// for the base decks and 3–5 for Orient. % 3 always gives the physical row.
+// Keep the costs explicit so a printing can be checked one card at a time.
+const orient = [[],[],[]];
+function series(row, effect, values, points=0) {
+  values.forEach((digits,i) => {
+    const color = ['gold','copy','pair'].includes(effect) ? null : i;
+    const card = { id: 400 + row*100 + orient[row].length, level:row+3,
+      color, effect, points, cost: Array.from(digits,Number) };
+    if (effect === 'double') card.mult = 2;
+    if (effect === 'trade') card.discard = (i+2)%5;
+    orient[row].push(card);
+  });
+}
+series(0,'gold',['30000','03000','00300','00030','00003']);
+series(0,'copy',['30020','03200','00302','02030','20003']);
+series(1,'double',['00340','00034','40003','34000','03400'],1);
+series(1,'pair',['43001','04013','31400','10340','00134'],1);
+series(2,'gift',['06310','00631','10063','31006','63100'],1);
+series(2,'trade',Array(5).fill('00000'),3);
+
+// Two faces on each physical tile. The final digit is the number of cards
+// in one additional colour not already named. See the printing notes.
+const cities = [
+  ['Amboise',    '17000000','16111110'],
+  ['Delhi',      '13034000','11303330'],
+  ['Krakow',     '13000430','13222220'],
+  ['Madrid',     '13003040','11033330'],
+  ['Samarkand',  '14400004','14211220'],
+  ['Seoul',      '15000005','12000006'],
+  ['Timbuktu',   '13400300','13340000']
+].map(([name,front,back],pair)=>[front,back].map((s,side)=>({
+  id:pair*2+side,name,points:+s.slice(0,2),cost:Array.from(s.slice(2,7),Number),other:+s[7]
+})));
+module.exports = { cards, nobles, orient, cities };

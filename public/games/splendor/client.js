@@ -3,66 +3,100 @@
 'use strict';
 const api = Hub.api;
 const { esc, nameOf } = api;
-const { sum, zero, owed, payment, canBuy, qualifies, takes } = SplendorRules;
-const gems = ['Diamond','Sapphire','Emerald','Ruby','Onyx','Gold'];
-const tiers = ['I','II','III'];
+const R=SplendorRules;
+const { sum,zero,owed,payment,canBuy,qualifies,takes }=R;
+const gems=['Diamond','Sapphire','Emerald','Ruby','Onyx','Gold'];
+const tiers=['I','II','III'];
+const tier=i=>(i>2?'Orient ':'')+tiers[i%3];
 const path = key => '/games/splendor/art/' + key + '.webp';
-const img = (key, cls='') => `<img class="${cls}" alt="" draggable="false" src="${path(key)}">`;
-const chip = (i, cls='') => `<span class="sj-coin sj-c${i} ${cls}">${img(gems[i].toLowerCase())}</span>`;
-const playerName = pid => esc(nameOf(pid));
-const fmt = amounts => amounts.map((n,i) => n ? n+' '+gems[i] : '').filter(Boolean).join(', ') || 'free';
-const label = c => `Level ${tiers[c.level]} · ${gems[c.color]} bonus · ${c.points} prestige · costs ${fmt(c.cost)}`;
-const btn = (act, title, extra='', disabled=false) =>
-  `<button type="button" data-act="sj-${act}" class="sj-btn ${extra}" ${disabled?'disabled':''}>${title}</button>`;
-const current = () => api.st?.game?.id === 'splendor' ? api.st.game : null;
-const seat = g => g.players.find(p => p.pid === api.st.you);
-const myTurn = g => g.phase !== 'final' && g.players[g.turn].pid === api.st.you;
-const active = g => myTurn(g) && g.phase === 'play';
-const available = (g,p) => g.market.flat().filter(Boolean).concat(p?.hand || []);
-const choices = g => takes(g.bank);
-const canAdd = (opts, i) => {
-  const added=selection.concat(i);
-  return opts.some(row=>added.every(color =>
-    added.filter(x=>x===color).length <= row.filter(x=>x===color).length));
+const img=(key,cls='')=>`<img class="${cls}" alt="" draggable="false" src="${path(key)}">`;
+const chip=(i,cls='')=>`<span class="sj-coin sj-c${i} ${cls}">${img(gems[i].toLowerCase())}</span>`;
+const playerName=pid=>esc(nameOf(pid));
+const fmt=amounts=>amounts.map((n,i)=>n?n+' '+gems[i]:'').filter(Boolean).join(', ')||'free';
+const type=c=>c.effect==='gold'?'Two virtual gold':c.color==null?'Copy a bonus':gems[c.color]+(c.mult===2?' ×2':'')+' bonus';
+const priceText=c=>c.effect==='trade'?'discard 2 '+gems[c.discard]+' cards':fmt(c.cost);
+const label=c=>`Level ${tier(c.level)} · ${type(c)} · ${c.points} prestige · costs ${priceText(c)}${c.effect==='gift'?' · free level II':c.effect==='pair'?' · free level I':''}`;
+const effects={
+  gold:'Discard this card on a later purchase to spend up to two wild gold. Unused value is lost.',
+  copy:'Copy one bonus you already own. The copy keeps that colour.',
+  pair:'Copy an owned bonus, then take a free face-up level I card, including its effect.',
+  double:'Gives two discounts of its colour. Counts as one card for objectives.',
+  gift:'Take a free face-up level II card and apply its effect.',
+  trade:'Discard two cards of the marked colour. Discard copied cards first. Their bonuses and prestige are lost.'
 };
-const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-let last, panel, selection = [], returned = zero(), pay, busy = false, overhead = false;
-let restoreFocus = null;
-const total = p => sum(p.chips);
-const clear = () => { selection = []; returned = zero(); panel = null; pay = null; };
-const draw = () => api.render();
+const btn=(act,title,extra='',disabled=false)=>
+  `<button type="button" data-act="sj-${act}" class="sj-btn ${extra}" ${disabled?'disabled':''}>${title}</button>`;
+const option=(act,k,title,pressed=false,disabled=false,cls='')=>
+  `<button type="button" data-act="sj-${act}" data-k="${k}" class="sj-btn ${pressed?'sj-main':''} ${cls}" aria-pressed="${pressed}" ${disabled?'disabled':''}>${title}</button>`;
+const current=()=>api.st?.game?.id==='splendor'?api.st.game:null;
+const seat=g=>g.players.find(p=>p.pid===api.st.you);
+const myTurn=g=>g.phase!=='final' && g.players[g.turn].pid===api.st.you;
+const active=g=>myTurn(g) && g.phase==='play';
+const available=(g,p)=>g.market.flat().filter(Boolean).concat(p?.hand||[]);
+const choices=g=>takes(g.bank);
+const canAdd=(opts,i)=>{
+  const added=selection.concat(i);
+  return opts.some(row=>added.every(color=>added.filter(x=>x===color).length<=row.filter(x=>x===color).length));
+};
+const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+let last,panel,selection=[],returned=zero(),pay,busy=false,overhead=false;
+let restoreFocus=null,copy,discards=[],virtual=0,expanded=false,east=false;
+const total=p=>sum(p.chips);
+const clear=()=>{selection=[];returned=zero();panel=null;pay=null;copy=null;discards=[];virtual=0;};
+const draw=()=>api.render();
 function settings(st) {
-  const ids = st.players.filter(p => p.connected);
-  const id = st.settings.splendor?.first;
-  const first = ids.find(p => p.pid === id) || ids[0];
+  const ids=st.players.filter(p=>p.connected);
+  const opts=st.settings.splendor||{};
+  const first=ids.find(p=>p.pid===opts.first)||ids[0];
+  const any=Object.keys(R.modules).some(k=>opts[k]);
+  const group=(title,keys)=>`<div class="sj-box"><h3>${title}</h3>${keys.map(k=>{
+    const [name,help]=R.modules[k];
+    return `<button type="button" role="switch" aria-checked="${!!opts[k]}" aria-label="${name}" data-act="sj-mod" data-k="${k}" ${api.isHost()?'':'disabled'}>
+      <span><strong>${name}</strong><small>${help}</small></span><i>${opts[k]?'On':'Off'}</i></button>`;
+  }).join('')}</div>`;
   return `<div class="setting stack">
     <strong>First player · choose the youngest</strong>
-    <div class="sj-first">${ids.map(p => `<button class="btn ${first === p?'primary':''}" data-act="sj-first"
-      data-k="${esc(p.pid)}" aria-pressed="${first === p}" ${api.isHost()?'':'disabled'}>${esc(p.name)}</button>`).join('')}</div>
-    <span class="muted">2–4 players including bots. Play follows the room order from the first player. Finish the round at 15 prestige.</span>
-  </div>`;
+    <div class="sj-first">${ids.map(p=>`<button class="btn ${first===p?'primary':''}" data-act="sj-first"
+      data-k="${esc(p.pid)}" aria-pressed="${first===p}" ${api.isHost()?'':'disabled'}>${esc(p.name)}</button>`).join('')}</div>
+    <span class="muted">2–4 players including bots. ${opts.cities?'Complete a city to start the final round.':'Finish the round at 15 prestige.'}</span>
+  </div><section class="setting stack sj-settings">
+    <div class="sj-switch-head"><strong>Expansions</strong>
+      ${any?`<button class="linkbtn" data-act="sj-base" ${api.isHost()?'':'disabled'}>Base game only</button>`:'<span>Base game only</span>'}</div>
+    <div class="sj-switches">${group('The Silk Road',['cities','posts'])}${group('The Sun Never Sets',['orient','forts'])}</div>
+  </section>`;
 }
-function costs(cost, bonus) {
-  return cost.map((n,i) => n ? `<b title="${gems[i]} × ${n}" class="sj-pip sj-c${i} ${bonus && bonus[i]>=n?'sj-met':''}">${n}</b>` : '').join('');
+function costs(cost,bonus) {
+  return cost.map((n,i)=>n?`<b title="${gems[i]} × ${n}" class="sj-pip sj-c${i} ${bonus && bonus[i]>=n?'sj-met':''}">${n}</b>`:'').join('');
 }
 function face(c) {
-  return `<span class="sj-face">${img('card-'+(c.level*5+c.color),'sj-print')}
-    ${c.points ? `<span class="sj-points">${c.points}</span>` : ''}
-    ${chip(c.color,'sj-bonus')}<span class="sj-price">${costs(c.cost)}</span></span>`;
+  const art=c.level%3*5+(c.color??(c.effect==='gold'?3:1));
+  const badge=c.effect==='gold'?chip(5)+chip(5):c.color==null?'<span class="sj-prism"></span>':chip(c.color).repeat(c.mult||1);
+  const mark=c.effect==='pair'?'＋ I':c.effect==='gift'?'＋ II':c.effect==='copy'?'✧':'';
+  const price=c.effect==='trade'?`<b class="sj-pip sj-trade sj-c${c.discard}">×2</b>`:costs(c.cost);
+  return `<span class="sj-face ${c.effect?'sj-eastern':''}">${img('card-'+art,'sj-print')}
+    ${c.points?`<span class="sj-points">${c.points}</span>`:''}
+    <span class="sj-bonus">${badge}</span>${mark?`<span class="sj-power">${mark}</span>`:''}
+    <span class="sj-price">${price}</span></span>`;
 }
+const tower=(g,pid,n=1)=>`<span class="sj-tower">${img('fort-'+g.players.findIndex(q=>q.pid===pid))}<b>${n}</b></span>`;
 function card(c,p,extra='') {
-  if (!c) return '<span class="sj-empty"></span>';
-  const afford = p && canBuy(p,c);
+  if(!c) return '<span class="sj-empty"></span>';
+  const g=current(),f=g.forts[c.id];
+  const afford=p && R.accessible(g,p,c) && canBuy(p,c);
+  const tag=label(c)+(afford?' · affordable':'')+(f?' · '+f.n+' towers of '+playerName(f.pid):'');
   return `<button class="sj-card sj-piece ${afford?'sj-afford':''} ${extra}" data-act="sj-card" data-k="${c.id}"
-    aria-label="${label(c)}${afford?' · affordable':''}" title="${label(c)}">${face(c)}</button>`;
+    aria-label="${tag}" title="${tag}">${face(c)}${f?tower(g,f.pid,f.n):''}</button>`;
 }
 function tile(n,p) {
-  return `<span class="sj-tile">${img('noble-'+n.id,'sj-print')}<span class="sj-points">3</span>
-    <span class="sj-price">${costs(n.cost,p?.bonus)}</span></span>`;
+  return `<span class="sj-tile">${img('noble-'+(n.id%10),'sj-print')}<span class="sj-points">${n.points||3}</span>
+    <span class="sj-price">${costs(n.cost,p?R.counts(p):null)}</span></span>`;
 }
-function deck(level, count) {
-  return `<button data-act="sj-deck" data-k="${level}" class="sj-card sj-piece sj-deck" aria-label="Reserve from level ${tiers[level]} · ${count} left" ${count?'':'disabled'}>
-    ${count ? `${img('back-'+level,'sj-print')}<span class="sj-numeral">${tiers[level]}</span><span class="sj-stack-count">${count}</span>`:'—'}</button>`;
+function back(level) {
+  return `${img('back-'+(level%3),'sj-print')}<span class="sj-numeral">${tiers[level%3]}</span>${level>=3?'<span class="sj-east">Orient</span>':''}`;
+}
+function deck(level,count) {
+  return `<button data-act="sj-deck" data-k="${level}" class="sj-card sj-piece sj-deck ${level>=3?'sj-orient':''}" aria-label="Reserve from level ${tier(level)} · ${count} left" ${count?'':'disabled'}>
+    ${count?back(level)+`<span class="sj-stack-count">${count}</span>`:'—'}</button>`;
 }
 function player(p,i,g) {
   const self = p.pid === api.st.you, turn = i === g.turn && g.phase !== 'final';
@@ -70,7 +104,7 @@ function player(p,i,g) {
     <span class="sj-head"><span data-avatar="${p.pid}">${img('seat-'+p.portrait)}</span>
     <span class="sj-who"><strong>${playerName(p.pid)}${self?' · you':''}</strong>
     <small>${!api.player(p.pid)?.connected?'Away':i===0?'First player':turn?'Playing':'Seat '+(i+1)} · ${p.hand.length} held</small></span>
-    <strong class="sj-score" aria-label="${p.score} prestige">${p.score}</strong></span>
+    ${g.mods.forts?tower(g,p.pid,R.towersLeft(g,p)):''}<strong class="sj-score" aria-label="${p.score} prestige">${p.score}</strong></span>
     <span class="sj-ledger">${p.chips.map((n,j) => `<span title="${gems[j]} · ${n} chips${j===5?'':' · '+p.bonus[j]+' bonuses'}">
       ${chip(j)}<b>${n}</b><small class="${p.bonus[j]?'sj-plus':''}">${j===5?'◆':'+'+p.bonus[j]}</small></span>`).join('')}</span>
   </button>`;
@@ -92,30 +126,60 @@ function treasury(g, p) {
       p.hand[i]?card(p.hand[i],p):'<span class="sj-empty">◇</span>').join('')}</div></div>`:''}
     </aside>`;
 }
+function requirements(t) {
+  return [sum(t.cost)?fmt(t.cost):'',t.other?t.other+' of one '+(sum(t.cost)?'other ':'')+'colour':''].filter(Boolean).join(', ') || 'No card requirement';
+}
+function locationTile(t,p,isCity) {
+  const earned=p && (isCity?R.meets(p,t):R.has(p,t.id));
+  const desc=(isCity?t.name+' · '+t.points+' prestige':t.name+' · '+t.power)+' · '+requirements(t);
+  const idx=isCity?Math.floor(t.id/2):7+t.id;
+  return `<button class="sj-place ${earned?'sj-earned':''}" title="${desc}" aria-label="${desc}" data-act="sj-${isCity?'city':'postinfo'}" data-k="${t.id}">
+    ${img('place-'+idx,'sj-print')}<span>${t.name} ${earned?'✓':''}</span>
+    <span class="sj-condition">${isCity?`<strong>${t.points}</strong>`:''}${costs(t.cost,p?R.counts(p):null)}
+    ${t.other?`<b class="sj-pip sj-other">${t.other}</b>`:''}</span></button>`;
+}
 function market(g,p) {
+  const row=i=>g.market[i].map(c=>card(c,p)).join('');
   return `<section class="sj-market" aria-label="Market">
-    <div class="sj-court">${g.nobles.map(n =>
+    <div class="sj-court">${g.mods.cities?g.cities.map(t=>locationTile(t,p,true)).join(''):g.nobles.map(n=>
       `<button class="sj-noble sj-piece ${p && qualifies(p,n)?'sj-afford':''}" data-act="sj-noble" data-k="${n.id}"
-        aria-label="Noble · 3 prestige · requires ${fmt(n.cost)} bonuses">${tile(n,p)}</button>`).join('')}</div>
-    <div class="sj-grid">${[2,1,0].map(level => deck(level,g.remaining[level]) +
-      g.market[level].map(c=>card(c,p)).join('')).join('')}</div>
+        aria-label="Noble · 3 prestige · requires ${fmt(n.cost)} cards">${tile(n,p)}</button>`).join('')}</div>
+    ${g.mods.posts?`<div class="sj-posts">${R.posts.map(t=>locationTile(t,p,false)).join('')}</div>`:''}
+    ${g.mods.orient?`<div class="sj-tabs">${option('page',0,'Base market',!east)}${option('page',1,'Orient',east)}</div>`:''}
+    <div class="sj-grid ${east && g.mods.orient?'sj-eastern-view':''}">${[0,1,2].map(i=>deck(i,g.remaining[i])+row(i)+
+      (g.mods.orient?row(i+3)+deck(i+3,g.remaining[i+3]):'')).join('')}</div>
   </section>`;
 }
+const prompts={
+  gem:['Choose a gem','Take your extra chip from the treasury.'],
+  gift:['Choose a free card','Take a face-up development and apply its effect.'],
+  post:['Trading post','Claim one of the powers you earned.'],
+  peek:['Private draw','Reserve one and put the other under its deck.'],
+  fort:['Stronghold','Place or move a tower, or remove a lone rival tower.'],
+  conquest:['Conquest','Make another purchase or finish your turn.']
+};
 function record(e) {
-  const who = playerName(e.pid);
-  let text = '';
-  if (e.action === 'take') text = 'took '+fmt(e.amounts);
-  if (e.action === 'reserve') text = 'reserved '+(e.card ? 'a '+gems[e.card.color]+' card' : 'from deck '+tiers[e.level])+(e.gold?' and took gold':'');
-  if (e.action === 'buy') text = `bought ${gems[e.card.color]} (+${e.card.points} prestige) · ${fmt(e.amounts)}`;
-  if (e.action === 'return') text = 'returned '+fmt(e.amounts);
-  if (e.action === 'pass') text = 'had no available move';
-  if (e.visit != null) text += (text?' · ':'')+'attracted a noble (+3)';
+  const who=playerName(e.pid);
+  let text='';
+  if(e.action==='take') text='took '+fmt(e.amounts);
+  if(e.action==='reserve') text='reserved '+(e.card?type(e.card):'from deck '+tier(e.level))+(e.gold?' and took gold':'');
+  if(e.action==='look') text='is choosing from deck '+tier(e.deck);
+  if(e.action==='buy') text=(e.conquest?'used Conquest for ':'bought ')+type(e.card)+' · '+(e.card.effect==='trade'?priceText(e.card):fmt(e.amounts)+(e.removed?.length?' + virtual gold':''));
+  if(e.action==='return') text='returned '+fmt(e.amounts);
+  if(e.action==='pass') text='had no available move';
+  if(e.action==='decline') text='passed on Conquest';
+  if(e.action==='gem') text='took '+fmt(e.amounts)+' from a trading post';
+  if(e.action==='fort') text=e.fort.remove?'removed a tower belonging to '+playerName(e.owner):'placed a stronghold · '+e.towers+' on the card';
+  if(e.action==='gift') text='took '+type(e.card)+' for free';
+  if(e.visit!=null) text+=(text?' · ':'')+'welcomed a noble (+3)';
+  if(e.post!=null) text+=(text?' · ':'')+'claimed '+R.posts[e.post].name+(e.tribute?' (+'+e.tribute+')':'');
+  if(e.city) text+=' · reached '+e.city;
   return `<b>${who}</b> ${text}`;
 }
 function dock(g,p) {
   const turn = g.players[g.turn], own = myTurn(g);
   let line = own?'Your turn':playerName(turn.pid)+'’s turn';
-  let hint = g.history.length ? record(g.history[0]) : 'First to 15 triggers the final round.';
+  let hint = g.history.length ? record(g.history[0]) : g.mods.cities?'Meet a city goal to trigger the final round.':'First to 15 triggers the final round.';
   let actions = '';
   if (g.phase==='final') {
     line = 'Game over';
@@ -126,6 +190,8 @@ function dock(g,p) {
     if (api.isHost()) actions = btn('cover','Cover move');
   } else if (!p) {
     hint = 'Spectating · join the next game from the room.';
+  } else if (own && prompts[g.phase]) {
+    [line,hint]=prompts[g.phase];actions=btn('step','Choose','sj-main');
   } else if (own && g.phase==='noble') {
     line = 'Choose a noble'; hint = 'Pick one highlighted portrait for 3 prestige.';
     actions = btn('choose','Choose','sj-main');
@@ -148,53 +214,178 @@ function dock(g,p) {
     <div class="sj-actions">${actions}</div></footer>`;
 }
 
-function actionsForCard(g, p, c) {
-  const held = p?.hand.includes(c);
-  const canReserve = active(g) && p.hand.length < 3 && !held;
-  const reserve = btn('reserve',g.bank[5]?'Reserve & take gold':'Reserve','',!canReserve);
-  let message = 'You can hold a maximum of three cards.';
-  if (!p) message = 'You are watching this game.';
-  else if (held) message = 'This card is in your hand.';
-  else if (p.hand.length < 3) message = g.bank[5]?'Reserving also gives you one gold.':'The gold supply is empty. You can still reserve.';
-  if (!c) return `<h2>Reserve from deck ${tiers[panel.key]}</h2>
-    <div class="sj-mystery">${img('back-'+panel.key)}</div><p>Only you will see the card. ${message}</p>${reserve}`;
-  let details = '';
-  if (p) {
-    const price = owed(p,c), affordable = canBuy(p,c);
-    const missing = payment(p,c)[5]-p.chips[5];
-    const values = pay || payment(p,c);
-    const adjust = affordable && p.chips[5] && sum(price) && price.some((n,i)=>n && p.chips[i]);
-    details = `<p>After discounts · <b>${fmt(price)}</b></p>${affordable?
-      `<p>You pay · <b>${fmt(values)}</b></p>
-      ${adjust?`<div class="sj-pay"><small>Use gold in place of a coloured chip</small>
-        ${price.map((n,i) => n && p.chips[i] ? `<div>${chip(i)} ${gems[i]}
-          <button data-act="sj-gold" data-k="${i}" ${!values[i] || values[5]>=p.chips[5]?'disabled':''}>Use gold</button>
-          <button data-act="sj-gem" data-k="${i}" ${values[i]>=Math.min(n,p.chips[i])?'disabled':''}>Undo</button></div>`:'').join('')}</div>`:''}`
-      : `<p>Short by ${missing} chip${missing===1?'':'s'} after gold.</p>`}
-      <p>${message}</p>`;
+function prepareCard(p,c) {
+  pay=p?payment(p,c):zero();
+  virtual=p?Math.ceil(Math.max(0,pay[5]-p.chips[5])/2):0;
+  const options=p && R.isCopy(c)?R.playableCopies(p):[];
+  copy=options.length===1?options[0].id:null;
+  discards=[];
+  if(p && c.effect==='trade') {
+    const pool=R.tradeCards(p,c);
+    if(pool.length===2) discards=pool.map(b=>b.id);
+    else if(pool.filter(R.isCopy).length===1) discards=[pool.find(R.isCopy).id];
   }
-  return `<h2>${gems[c.color]} · Level ${tiers[c.level]}</h2><div class="sj-inspect">
-    ${face(c)}<div><b>+1 ${gems[c.color]} bonus · ${c.points} prestige</b>${details}</div></div>
-    <div class="sj-actions">${held?'':reserve}${btn('buy','Buy card','sj-main',!active(g)||!canBuy(p,c))}</div>`;
+}
+const caption=c=>`${type(c)} · ${c.points} prestige`;
+function copyPicker(p,c) {
+  if(!R.isCopy(c)) return '';
+  const choices=R.playableCopies(p).filter((b,j,all)=>all.findIndex(a=>a.color===b.color && (a.mult||1)===(b.mult||1))===j);
+  if(!choices.length) return '<p>Own a coloured card before taking this card.</p>';
+  if(choices.length===1) copy=choices[0].id;
+  return `<p>Choose a bonus to copy</p><div class="sj-small-row">${choices.map(b=>option('copy',b.id,chip(b.color)+' ×'+(b.mult||1),b.id===copy)).join('')}</div>`;
+}
+function tradePicker(p,c) {
+  const pool=R.tradeCards(p,c), required=Math.min(2,pool.filter(R.isCopy).length);
+  if(pool.length<2) return `<p>You need ${2-pool.length} more ${gems[c.discard]} card(s).</p>`;
+  const picked=pool.filter(b=>discards.includes(b.id));
+  return `<p>Discard ${discards.length} / 2 · lose ${sum(picked.map(b=>b.points))} prestige</p>
+    <div class="sj-small-row">${pool.map(b=>option('discard',b.id,
+      `${R.isCopy(b)?'Copy':'Level '+tier(b.level)} · ${b.points} pts · +${b.mult||1}`,discards.includes(b.id),
+      !discards.includes(b.id) && (discards.length===2 || (!R.isCopy(b) && picked.filter(R.isCopy).length<required)))).join('')}</div>`;
+}
+function actualPayment() {
+  const chips=pay.slice();
+  chips[5]=Math.max(0,pay[5]-2*virtual);
+  return chips;
+}
+function checkout(p,c) {
+  if(c.effect==='trade') return tradePicker(p,c);
+  const price=owed(p,c),wild=R.vouchers(p).length;
+  let text=`<p>After discounts · <b>${fmt(price)}</b></p>`;
+  if(!canBuy(p,c)) {
+    const missing=payment(p,c)[5]-R.wealth(p);
+    return text+(missing>0?`<p>Short by ${missing} chip${missing===1?'':'s'} after gold.</p>`:'');
+  }
+  const chips=actualPayment();
+  text+=`<p>You pay · <b>${sum(chips)||!virtual?fmt(chips):''}${virtual?(sum(chips)?' + ':'')+virtual+' gold card(s)':''}</b></p>`;
+  if(R.wealth(p) && sum(price)) {
+    const lines=price.map((n,i)=>n && p.chips[i]?`<div>${chip(i)} ${gems[i]}
+      <button data-act="sj-gold" data-k="${i}" ${!pay[i] || R.goldDue(p,c,pay.map((v,j)=>i===j?v-1:v))>R.wealth(p)?'disabled':''}>Use gold</button>
+      <button data-act="sj-gem" data-k="${i}" ${pay[i]>=Math.min(n,p.chips[i])?'disabled':''}>Undo</button></div>`:'').join('');
+    if(lines) text+=`<div class="sj-pay"><small>Substitute gold${R.has(p,3)?' · up to two of one colour':''}</small>${lines}</div>`;
+    if(wild && pay[5]) {
+      text+=`<p>Gold cards to spend</p><div class="sj-small-row">${Array.from({length:Math.min(wild,Math.ceil(pay[5]/2))+1},(_,i)=>
+        option('use-wild',i,String(i),i===virtual,pay[5]-2*i>p.chips[5])).join('')}</div>`;
+    }
+  }
+  return text;
+}
+function actionsForCard(g,p,c) {
+  const held=p?.hand.includes(c);
+  const locked=c && !R.accessible(g,p,c);
+  const canReserve=active(g) && p.hand.length<3 && !held && !locked;
+  const reserve=btn('reserve',g.bank[5]?'Reserve & take gold':'Reserve','',!canReserve);
+  let message='You can hold a maximum of three cards.';
+  if(!p) message='You are watching this game.';
+  else if(held) message='This card is in your hand.';
+  else if(locked) message='Guarded by '+playerName(g.forts[c.id].pid)+'.';
+  else if(p.hand.length<3) message=g.bank[5]?'Reserving also gives you one gold.':'No gold is left. You can still reserve.';
+  if(!c) return `<h2>Reserve from deck ${tier(panel.key)}</h2>
+    <div class="sj-mystery sj-piece ${panel.key>=3?'sj-orient':''}">${back(panel.key)}</div>
+    <p>${p && R.has(p,1) && g.remaining[panel.key]>=2?'Choose one of two cards privately.':'Only you will see the card.'} ${message}</p>${reserve}`;
+  const isFree=panel.kind==='free', isConquest=panel.kind==='conquer';
+  const desc=c.effect?`<p>${effects[c.effect]}</p>`:'';
+  const details=p && !locked?copyPicker(p,c)+(isFree?'':checkout(p,c)):'';
+  const allowed=p && !locked && (isFree || canBuy(p,c)) && (!R.isCopy(c)||copy!=null) &&
+    (c.effect!=='trade'||discards.length===2) && (active(g)||isConquest||isFree);
+  return `<h2>${isFree?'Free card · ':isConquest?'Conquest · ':''}Level ${tier(c.level)}</h2>
+    <div class="sj-inspect">${face(c)}<div><b>${caption(c)}</b>${desc}${details}${isFree||isConquest?'':'<p>'+message+'</p>'}</div></div>
+    <div class="sj-actions">${isFree?btn('step','Back'):isConquest?btn('decline','Decline'):held?'':reserve}
+    ${btn(isFree?'free':'buy',isFree?'Take free card':isConquest?'Buy by conquest':'Buy card','sj-main',!allowed)}</div>`;
+}
+function collection(g,q,p) {
+  const group=(i,contents)=>`<section class="sj-suit sj-suit-${i}">
+    <div class="sj-suit-head">${chip(i)}<div><h3>${gems[i]}</h3><strong>${q.chips[i]}</strong>
+    ${i===5?'<small> chips</small>':`<small title="Permanent discount"> +${q.bonus[i]}</small>`}</div></div>${contents}</section>`;
+  const stack=i=>{
+    const set=q.bought.filter(c=>(c.color??5)===i);
+    return `<div class="sj-fan">${set.map(c=>`<button class="sj-owned" data-act="sj-owned" data-k="${c.id}" aria-label="${label(c)}" title="${label(c)}">${face(c)}</button>`).join('')||
+      '<span class="sj-empty"></span>'}</div>`;
+  };
+  const owner=q.pid===p?.pid;
+  return `<div class="sj-owner">${img('seat-'+q.portrait)}
+    <div><h2>${playerName(q.pid)} · ${q.score} prestige</h2>
+    <span>${total(q)} chips · ${q.bought.length} developments · ${sum(q.bonus)} discounts · ${q.visits.length} nobles</span></div>
+    ${btn('spread',expanded?'Stack cards':'Spread cards')}</div>
+    <div class="sj-portfolio ${expanded?'sj-spread':''}">
+      <section class="sj-held"><div class="sj-suit-head"><h3>Reserved <small>${q.hand.length}/3</small></h3></div>
+        <div>${q.hand.map(c=>owner?card(c,p):`<span class="sj-piece sj-hidden ${c.level>=3?'sj-orient':''}" aria-label="Private reservation, level ${tier(c.level)}">${back(c.level)}</span>`).join('')||'<span class="sj-empty"></span>'}</div>
+      </section>
+      ${[0,1,2,3,4,5].map(i=>group(i,stack(i))).join('')}
+    </div>
+    ${g.mods.forts?`<h3>Strongholds · ${R.towersLeft(g,q)} of 3 in supply</h3><div class="sj-sentry">${g.market.flat().filter(c=>c && g.forts[c.id]?.pid===q.pid).map(c=>card(c,p)).join('')}</div>`:''}
+    ${g.mods.posts?`<h3>Trading posts · ${q.posts.length}/5</h3><div class="sj-posts">${q.posts.map(i=>locationTile(R.posts[i],q,false)).join('')}</div>`:''}
+    ${g.mods.cities?`<h3>City progress</h3><div class="sj-court">${g.cities.map(t=>locationTile(t,q,true)).join('')}</div>`:
+      `<h3>Nobles · ${q.visits.length}</h3><div class="sj-sentry">${q.visits.map(n=>`<button class="sj-own-tile" data-act="sj-guest" data-k="${n.id}" aria-label="Noble · ${fmt(n.cost)}">${tile(n,q)}</button>`).join('')}</div>`}
+    <small>${owner?'Tap a reserved card to buy it.':'Only the holder can see reserved faces.'} Select any purchased card to inspect it.</small>`;
+}
+function objective(g,p) {
+  const city=panel.kind==='city';
+  const t=(city?g.cities:R.posts).find(b=>b.id===panel.key);
+  const owned=p?R.counts(p):null;
+  const missing=p?t.cost.map((n,i)=>Math.max(0,n-owned[i])):[];
+  let status='';
+  if(p) {
+    if(city && R.meets(p,t)) status='City requirements met.';
+    else if(!city && R.has(p,t.id)) status='Trading post acquired.';
+    else {
+      const other=t.other?Math.max(0,t.other-Math.max(...owned.filter((_,i)=>!t.cost[i]))):0;
+      status=[city && p.score<t.points?(t.points-p.score)+' prestige':'',sum(missing)?fmt(missing):'',other?other+' more in a different colour':''].filter(Boolean).join(', ');
+      status=status?'Still needed · '+status:'Eligible at the end of the turn.';
+    }
+  }
+  return `<h2>${t.name} · ${city?'City':'Trading post'}</h2><div class="sj-demo">${locationTile(t,p,city)}</div>
+    <p>${city?t.points+' prestige · ':''}${requirements(t)}</p><p>${city?'Reach the target with purchased cards to trigger the final round.':t.power}</p>
+    ${p?`<p>${playerName(p.pid)} · ${status}</p>`:''}${panel.owner!=null?btn('back','Back to collection'):''}`;
+}
+function stepPanel(g,p) {
+  const [title,hint]=prompts[g.phase];
+  let body='';
+  if(g.phase==='gem') body=`<div class="sj-small-row">${R.extraGems(g,g.step.except).map(i=>option('take-extra',i,chip(i)+gems[i])).join('')}</div>`;
+  if(g.phase==='peek' || g.phase==='gift') {
+    const peek=g.phase==='peek', cards=peek?g.peek:R.freeCards(g,p,g.step.row);
+    body=`<div class="sj-pick">${cards.map((c,i)=>`<button class="sj-piece" data-act="sj-${peek?'peek':'gift'}" data-k="${peek?i:c.id}" aria-label="${label(c)}" title="${label(c)}">${face(c)}</button>`).join('')}</div>`;
+  }
+  if(g.phase==='post') body=R.eligiblePosts(p).map(t=>option('post',t.id,t.name+' · '+t.power)).join('');
+  if(g.phase==='fort') {
+    const moves=R.fortMoves(g,p),visible=g.market.flat().filter(Boolean);
+    const sources=[...new Set(moves.filter(o=>!o.remove).map(o=>o.from))];
+    if(!sources.includes(panel.from)) panel.from=sources[0];
+    const eligible=moves.filter(o=>o.remove || o.from===panel.from);
+    const towerCard=(c,action,caption,selected)=>`<button class="sj-target ${selected?'sj-chosen':''}" data-act="sj-${action}" data-k="${c.id}" title="${label(c)}">
+        ${face(c)}${g.forts[c.id]?tower(g,g.forts[c.id].pid,g.forts[c.id].n):''}<span>${caption}</span></button>`;
+    body=`<div class="sj-tower-choices">
+      ${sources.length?`<h3>From</h3><div class="sj-line">${sources.map(id=>id==null?
+        option('source',0,tower(g,p.pid,R.towersLeft(g,p))+'Supply',panel.from==null):
+        towerCard(visible.find(c=>c.id===id),'source','Move',panel.from===id)).join('')}</div>`:''}
+      <h3>Choose a card</h3><div class="sj-targets">${eligible.map(o=>towerCard(visible.find(c=>c.id===o.id),'target',o.remove?'Remove':'Place',false)).join('')}</div></div>`;
+  }
+  return `<h2>${title}</h2><p>${hint}</p>${body}`;
 }
 function modalContent(g,p) {
   const key=panel.key;
   switch (panel.kind) {
+    case 'step': return stepPanel(g,p);
+    case 'city':case 'postinfo': return objective(g,panel.owner!=null?g.players[panel.owner]:p);
+    case 'purchase': return actionsForCard(g,p,available(g,p).find(c=>c.id===key))+btn('back','Back to collection');
     case 'rules': return `<h2>How to play</h2>
     <p><b>Choose one action each turn.</b> Play in seat order, starting with the youngest. A card’s corner shows its prestige and permanent bonus. Its coloured numbers are the price. The gold outline marks a card you can afford.</p>
     <ol><li>Take three different colours. If fewer remain, take one of each available colour.</li>
     <li>Or tap the same stack twice to take a pair when at least four remain.</li>
     <li>Or reserve one market card or the unseen top of a deck. Take a gold if available. Keep up to three cards, which only leave your hand when bought.</li>
     <li>Or buy one visible card or one of your reservations. Bonuses reduce each matching cost by one. Pay the rest with chips, substituting gold as you choose.</li></ol>
-    <p>Return any excess above ten chips, counting gold. Qualifying bonuses automatically attract one noble worth three points. If several qualify, choose one. The remaining nobles can visit on later turns.</p>
-    <p>At 15 prestige, finish the round. Highest score wins, then fewest cards bought, then shared victory. Tap a portrait to inspect a player. On each ledger the top number shows chips and the lower number shows bonuses.</p>`;
+    <p>Return any excess above ten chips, counting gold. ${g.mods.cities?'Three cities replace the nobles. Fulfil a city’s prestige and colour requirements to start the final round. Only qualifying players can win. Grey numbers require cards of a single additional colour.':'One eligible noble visits you for three prestige. Choose one if several qualify. At 15 prestige, finish the round.'}</p>
+    ${g.mods.posts?'<h3>Trading Posts</h3><p>After a noble and before the city check, claim one newly eligible power. Tap a post to see the requirements. Earned posts remain yours after discards.</p>'+R.posts.map(t=>`<p><b>${t.name} · ${requirements(t)}</b> · ${t.power}</p>`).join(''):''}
+    ${g.mods.orient?'<h3>Orient</h3><p>The three extra decks share your three reservation slots. The rainbow copies a bonus. Two gold coins can be spent once. Pairs of gems double discounts. A violet + I or + II grants a free card of that level. A crossed price means discard two cards of the marked colour. Only payments, never card requirements, use doubled discounts.</p>':''}
+    ${g.mods.forts?'<h3>Strongholds</h3><p>Each purchase requires one placement, move or removal of a lone enemy tower. Only the owner can take a guarded card. Three towers together allow one additional paid purchase after your main action and before returning chips. Free cards do not grant tower moves.</p>':''}
+    <p>Highest eligible score wins, then fewest cards in play, then shared victory. Tap a portrait to inspect a player. On each ledger the top number shows chips and the lower number shows bonuses.</p>`;
     case 'history': return '<h2>Table history</h2>'+ (g.history.map(e=>`<p>Round ${e.round} · ${record(e)}</p>`).join('')||'<p>The first turn has just begun.</p>');
-    case 'card': return actionsForCard(g,p,available(g,p).find(c=>c.id===key));
+    case 'free': case 'conquer': case 'card': return actionsForCard(g,p,available(g,p).find(c=>c.id===key));
     case 'deck': return actionsForCard(g,p,null);
     case 'noble': {
       const n = g.nobles.find(n=>n.id===key);
       return `<h2>Noble · 3 prestige</h2><div class="sj-inspect">${tile(n,p)}
-        <div><b>Required bonuses</b><p>${fmt(n.cost)}</p>${p?`<p>Still needed · ${sum(owed(p,n))?fmt(owed(p,n)):'All requirements met'}</p>`:''}
+        <div><b>Required cards</b><p>${fmt(n.cost)}</p>${p?`<p>Still needed · ${sum(owed({bonus:R.counts(p)},n))?fmt(owed({bonus:R.counts(p)},n)):'All requirements met'}</p>`:''}
         <p>Chips do not count. A visit happens at the end of your turn.</p></div></div>
         ${myTurn(g) && g.phase==='noble' && qualifies(p,n)?btn('visit','Welcome noble','sj-main'):''}`;
     }
@@ -208,19 +399,20 @@ function modalContent(g,p) {
         <b>${returned[i]}</b><button data-act="sj-plus" data-k="${i}" aria-label="Return one more ${gems[i]}" ${left && n>returned[i]?'':'disabled'}>+</button></div>`:'').join('')}</div>
         ${btn('return','Return chips','sj-main',!!left)}`;
     }
-    case 'player': {
-      const q=g.players[key];
-      return `<h2>${playerName(q.pid)} · ${q.score} prestige</h2><p>Chips · ${fmt(q.chips)}</p>
-        <p>Bonuses · ${sum(q.bonus)?fmt(q.bonus):'None yet'}</p>
-        <p>Reserved · ${q.hand.length} of 3</p>
-        <div class="sj-collection">${q.hand.map(c=>q===p?card(c,p):img('back-'+c.level)).join('')}</div>
-        <p>Developments · ${q.bought.length} &nbsp; Nobles · ${q.visits.length}</p>
-        <div class="sj-collection">${q.visits.map(n=>tile(n)).join('')}${q.bought.map(face).join('')}</div>`;
+    case 'player': return collection(g,g.players[key],p);
+    case 'owned': case 'guest': {
+      const q=g.players[panel.owner],isCard=panel.kind==='owned';
+      const piece=(isCard?q.bought:q.visits).find(x=>x.id===key);
+      if(!piece) return btn('back','Back to collection');
+      return `<h2>${playerName(q.pid)} · ${isCard?'Development':'Noble'}</h2>
+        <div class="sj-inspect">${isCard?face(piece):tile(piece,q)}
+        <div>${isCard?`<b>${caption(piece)}</b><p>Level ${tier(piece.level)} · ${priceText(piece)}</p>${effects[piece.effect]||''}`:`3 prestige · ${fmt(piece.cost)}`}</div>
+        </div>${btn('back','Back to collection')}`;
     }
     case 'result': return `<h2>${g.winners.map(playerName).join(' & ')} ${g.winners.length===1?'wins':'share victory'}</h2>
-      <p>Highest prestige, then fewest developments.</p>
-      ${[...g.players].sort((a,b)=>b.score-a.score||a.bought.length-b.bought.length).map(q=>
-        `<div class="sj-standing">${img('seat-'+q.portrait)}<strong>${playerName(q.pid)}</strong><span>${q.bought.length} cards · ${q.visits.length} nobles</span><b>${q.score}</b></div>`).join('')}
+      <p>${g.mods.cities?'Only merchants who reached a city qualify. ':''}Highest prestige, then fewest developments.</p>
+      ${[...g.players].sort((a,b)=>Number(g.winners.includes(b.pid))-Number(g.winners.includes(a.pid)) || b.score-a.score||a.bought.length-b.bought.length).map(q=>
+        `<div class="sj-standing">${img('seat-'+q.portrait)}<strong>${playerName(q.pid)}</strong><span>${q.bought.length} cards · ${g.mods.cities?g.cities.filter(c=>R.meets(q,c)).map(c=>c.name).join(' · ')||'No city':q.visits.length+' nobles'}</span><b>${q.score}</b></div>`).join('')}
       ${api.isHost()?`<div class="sj-actions">${btn('room','Party room')}${btn('again','Play again','sj-main')}</div>`:'<p>Waiting for the host.</p>'}`;
     case 'exit': return `<h2>Return to the room?</h2><p>The current game will end for everyone without recording a win.</p>${btn('room','End game','sj-main')}`;
     case 'cover': return `<h2>Cover this action?</h2><p>A bot will make one decision for the disconnected player. Their seat stays saved.</p>${btn('substitute','Play this move','sj-main')}`;
@@ -235,7 +427,8 @@ function showPanel(g,p,repeat) {
     restoreFocus=null;
     return;
   }
-  const scroll = dialog.scrollTop;
+  const scroll=dialog.scrollTop;
+  dialog.classList.toggle('sj-wide',panel.kind==='player'||(panel.kind==='step'&&g.phase==='fort'));
   api.keepFocus(dialog, () => {
     dialog.innerHTML = `<button class="sj-x" data-act="sj-close" aria-label="Close">×</button>${modalContent(g,p)}`;
   });
@@ -294,22 +487,32 @@ function animate(g, old) {
     const bank=rect(find('chip:'+i)?.querySelector('.sj-stack'));
     const slot=rect(who.querySelectorAll('.sj-ledger .sj-coin')[i]);
     for (let j=0;j<n;j++) {
-      const taking=e.action==='take'||e.action==='reserve';
+      const taking=e.action==='take'||e.action==='reserve'||e.action==='gem';
       const src=taking?bank:slot;
       if (!src || !bank) continue;
       const start=taking?src:{left:src.left-bank.width*.3,top:src.top-bank.width*.3,width:bank.width,height:bank.height};
       fly(start,taking?slot:bank,chip(i),stagger++*45);
     }
   });
+  if (e.fort) {
+    const source=e.fort.remove?e.fort.id:e.fort.from;
+    const end=e.fort.remove?rect(document.querySelector('[data-seat="'+e.owner+'"] [data-avatar]')):rect(find('card:'+e.fort.id));
+    fly(source?old.rects['market'+source]:chair,end,img('fort-'+g.players.findIndex(b=>b.pid===(e.owner||e.pid))));
+  }
+  if (e.post!=null) fly(rect(find('postinfo:'+e.post)),chair,img('place-'+(7+e.post)),240);
+  if (e.city) document.querySelectorAll('.sj-court .sj-place').forEach(el=>el.animate([{filter:'brightness(2)'},{filter:'none'}],{duration:850}));
   if (e.level!=null) {
-    const from=old.rects[e.fromHand?'hand'+e.card.id:e.slot!=null?'market'+e.card.id:'deck'+e.level] || chair;
+    const origin=old.rects[e.fromHand?'hand'+e.card.id:e.slot!=null?'market'+e.card.id:'deck'+e.level];
+    const from=origin?.width?origin:rect(document.querySelector('.sj-tabs'))||chair;
     const to=e.action==='reserve' && q===seat(g)?rect(find('card:'+q.hand.at(-1).id)):chair;
-    fly(from,to,e.card?face(e.card):img('back-'+e.level,'sj-print'),e.action==='buy'?180:0,true);
-    const next=g.market[e.level][e.slot];
+    fly(from,to,e.card?face(e.card):img('back-'+(e.level%3),'sj-print'),e.action==='buy'?180:0,true);
+  }
+  for(const [level,slot] of e.refill||[]) {
+    const next=g.market[level][slot];
     if (next) {
-      const el=find('card:'+next.id), fromDeck=old.rects['deck'+e.level];
+      const el=find('card:'+next.id), fromDeck=old.rects['deck'+level];
       const target=rect(el);
-      if (fromDeck && target) el.animate([
+      if (fromDeck?.width && target?.width) el.animate([
         {transform:`translateX(${fromDeck.left-target.left}px) rotateY(85deg)`,opacity:0},
         {transform:'none',opacity:1}
       ],{delay:300,duration:450,easing:'ease-out',fill:'backwards'});
@@ -335,16 +538,20 @@ function capture(g) {
 function render(main,st) {
   const g=st.game, p=seat(g), old=capture(g);
   const changed=g.match!==last?.match || g.rev!==last?.rev;
+  const panelScroll=document.getElementById('sj-dialog')?.scrollTop||0;
   if (changed) {
+    if(!old||g.match!==old.match) east=false;
     const stable=panel && g.match===last?.match && ['history','rules','player'].includes(panel.kind);
     if (!stable) { clear(); restoreFocus=null; }
     if (g.phase==='final') panel={kind:'result'};
     if (myTurn(g) && g.phase==='noble') panel={kind:'choose'};
     if (myTurn(g) && g.phase==='return') panel={kind:'excess'};
+    if (myTurn(g) && prompts[g.phase]) pendingDecision(g,p);
+    if(g.rev) selection=[];
   }
   const final=g.phase==='final';
   api.keepFocus(main,()=> {
-    main.innerHTML=`<section class="sj-table ${overhead?'sj-flat':''}">
+    main.innerHTML=`<section class="sj-table ${g.mods.orient?'sj-east-table':''} ${g.mods.posts?'sj-has-posts':''} ${overhead?'sj-flat':''}">
       <header class="sj-header"><h1>Splendor</h1>
         <div class="sj-round">${final?'Game over':g.finalRound?'Final round':'Round '+g.round} <span>· ${esc(st.code)}</span></div>
         <div class="sj-menu">${btn('view',overhead?'Seated':'Overhead','sj-view')+btn('history','Log')+btn('rules','Rules')+
@@ -369,7 +576,10 @@ function render(main,st) {
   if (changed) animate(g,old);
   if (changed && final && !reduce()) {
     setTimeout(()=>{ if (dialog.isConnected && panel?.kind==='result') showPanel(g,p); },1000);
-  } else showPanel(g,p);
+  } else {
+    showPanel(g,p);
+    if(panel?.kind==='player') dialog.scrollTop=panelScroll;
+  }
 }
 
 async function move(action, fields={}) {
@@ -384,13 +594,67 @@ async function move(action, fields={}) {
 function on(action,fn) {
   api.on('sj-'+action,(el,k)=>{const g=current();if(g)fn(g,Number(k),el);});
 }
-api.on('sj-first',(_,k)=>api.emit('settings',{game:'splendor',patch:{first:k}}));
-for (const kind of ['rules','history','deck','player','choose','excess','exit','result','cover']) {
+const configure=patch=>api.emit('settings',{game:'splendor',patch});
+api.on('sj-first',(_,k)=>configure({first:k}));
+api.on('sj-mod',(el,k)=>configure({[k]:el.getAttribute('aria-checked')!=='true'}));
+api.on('sj-base',()=>configure(Object.fromEntries(Object.keys(R.modules).map(k=>[k,false]))));
+for(const kind of ['rules','history','deck','choose','excess','exit','result','cover']) {
   on(kind,(_,k,b)=>open(kind,k,b));
 }
+function pendingDecision(g,p) {
+  if(g.phase==='conquest') {
+    const c=R.conquest(g,p);
+    prepareCard(p,c);panel={kind:'conquer',key:c.id};
+  } else panel={kind:'step'};
+}
+on('page',(_,k)=>{east=!!k;draw();});
+on('step',g=>{pendingDecision(g,seat(g));showPanel(g,seat(g));});
+on('take-extra',(_,color)=>move('gem',{color}));
+on('peek',(_,index)=>move('peek',{index}));
+on('post',(_,id)=>move('post',{id}));
+on('source',(g,k)=>{panel.from=k||null;showPanel(g,seat(g),true);});
+on('target',(g,id)=>{
+  const f=g.forts[id];
+  move('fort',f && f.pid!==api.st.you?{id,remove:true}:{id,from:panel.from});
+});
+on('gift',(g,id)=>{
+  const p=seat(g),c=R.freeCards(g,p,g.step.row).find(x=>x.id===id);
+  if(c) {prepareCard(p,c);open('free',id);}
+});
+on('free',()=>move('gift',{id:panel.key,copy}));
+on('decline',()=>move('decline'));
+on('copy',(g,id)=>{copy=id;showPanel(g,seat(g),true);});
+on('use-wild',(g,k)=>{virtual=k;showPanel(g,seat(g),true);});
+on('discard',(g,k)=>{
+  const p=seat(g),c=available(g,p).find(b=>b.id===panel.key);
+  discards=discards.includes(k)?discards.filter(id=>id!==k):discards.concat(k);
+  const pool=R.tradeCards(p,c);
+  const copies=pool.filter(R.isCopy).map(b=>b.id);
+  if(discards.filter(id=>copies.includes(id)).length<Math.min(2,copies.length)) discards=discards.filter(id=>copies.includes(id));
+  showPanel(g,p,true);
+});
+on('player',(_,k,b)=>{expanded=false;open('player',k,b);});
+on('spread',g=>{expanded=!expanded;showPanel(g,seat(g),true);});
+function fromBook(g,kind,key,b) {
+  if(panel?.kind!=='player') return open(kind,key,b);
+  const scroll=document.getElementById('sj-dialog').scrollTop;
+  panel={kind,key,owner:panel.key,scroll};
+  showPanel(g,seat(g));
+}
+for(const kind of ['city','postinfo','guest','owned']) on(kind,(g,k,b)=>fromBook(g,kind,k,b));
+on('back',g=>{
+  const {owner,scroll}=panel;
+  open('player',owner);
+  document.getElementById('sj-dialog').scrollTop=scroll;
+});
 on('card',(g,k,b)=>{
-  const p=seat(g), c=available(g,p).find(card=>card.id===k);
-  if (c) {pay=p?payment(p,c):null;open('card',k,b);}
+  const p=seat(g),c=available(g,p).find(card=>card.id===k);
+  if(!c) return;
+  prepareCard(p,c);
+  if(myTurn(g) && g.phase==='conquest' && R.conquest(g,p)?.id===k) return open('conquer',k,b);
+  if(myTurn(g) && g.phase==='gift' && R.freeCards(g,p,g.step.row).includes(c)) return open('free',k,b);
+  if(panel?.kind==='player') return fromBook(g,'purchase',k,b);
+  open('card',k,b);
 });
 on('noble',(g,k,b)=>open('noble',k,b));
 on('visit',()=>move('noble',{id:panel.key}));
@@ -404,13 +668,18 @@ on('chip',(g,k)=>{
 on('reset',()=>{clear();draw();});
 on('take',()=>move('take',{colors:selection}));
 on('reserve',()=>move('reserve',panel.kind==='deck'?{level:panel.key}:{id:panel.key}));
-on('buy',()=>move('buy',{id:panel.key,pay}));
+on('buy',()=>move('buy',{id:panel.key,pay:actualPayment(),copy,discard:discards,virtual}));
 on('pass',()=>move('pass'));
 on('substitute',()=>move('cover'));
 on('return',()=>move('return',{amounts:returned}));
 for (const [name,delta] of [['gold',1],['gem',-1],['plus',1],['minus',-1]]) {
   on(name,(g,i)=>{
-    if (name==='gold' || name==='gem') {pay[i]-=delta;pay[5]+=delta;}
+    if (name==='gold' || name==='gem') {
+      pay[i]-=delta;
+      const p=seat(g),c=available(g,p).find(b=>b.id===panel.key);
+      pay[5]=R.goldDue(p,c,pay);
+      virtual=Math.max(Math.min(virtual,Math.ceil(pay[5]/2)),Math.ceil(Math.max(0,pay[5]-p.chips[5])/2));
+    }
     else returned[i]+=delta;
     showPanel(g,seat(g),true);
   });

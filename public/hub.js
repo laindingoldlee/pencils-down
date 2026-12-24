@@ -13,7 +13,7 @@ const GAME_LIST = [
   { id: 'fifth', name: 'The Fifth Element', players: '2+ players', ready: true,
     blurb: 'Five magic items, one card. Grab the right one before anyone else does.' },
   { id: 'splendor', name: 'Splendor', players: '2–4 players', ready: true,
-    blurb: 'Collect gems, reserve developments and win the favour of nobles. At 15 prestige, finish the round.' },
+    blurb: 'Build a collection of gems. Play the base game or mix in Cities, Trading Posts, Orient and Strongholds.' },
   { id: 't7', name: 'The Triple Seven', players: '2+ players', ready: true,
     blurb: 'Keep your face-down cards low. Swap, peek, lock and steal. Three 7s is a perfect zero.' },
   { id: 'cc', name: 'Countercurrent: The Pelagos Protocol', players: '3–4 players', ready: true,

@@ -1,25 +1,38 @@
 # Splendor on Game Night
 
-This is an unofficial base-game adaptation for a personal game room. The original game is by Marc André, published by Space Cowboys. The shop, animal merchants, gilded pieces and illustrated scenes are new artwork. No photographs, scanned card faces or rulebook pages are distributed in this project.
+This unofficial personal-room adaptation includes the base game, The Silk Road and The Sun Never Sets. The original game is by Marc André, published by Space Cowboys. The shop, animal merchants, gilded pieces and illustrated scenes are new artwork. No photographs, scanned card faces or rulebook pages are distributed in this project.
 
 ## Playing at the table
 
 1. Start a room and share the existing invite link. Choose **Splendor**, add practice bots if needed and select the youngest player to go first. If the saved choice is absent, the first connected player starts. Play proceeds in room order.
 2. Select gem stacks and confirm, inspect a development to buy or reserve it, or select a deck to reserve its unseen top card. A second tap takes a pair from a pile of four or more. Gold comes only from reservations. A player may reserve without receiving gold when the supply is empty.
 3. Keep at most ten chips after each turn. Return any excess, then choose a visitor if you qualify for more than one noble. A single visitor arrives automatically. The next person may act once the turn has been settled.
-4. At 15 prestige, everyone finishes the current round. The winner is the player with highest prestige, then fewest developments, with shared wins if still tied.
+4. In the base game, at 15 prestige, everyone finishes the current round. The winner is the player with highest prestige, then fewest developments, with shared wins if still tied.
 
-Tap a player's portrait to inspect their developments and nobles. The little numbers under the chip counts are permanent bonuses. Gold outlines and stars indicate affordable cards. **Log** lists up to 40 recent actions. **Overhead** removes the table tilt on a desktop. The game honours reduced motion.
+Tap any player's portrait for their entire collection. The chip counts sit above overlapping columns of developments. Use **Spread cards** to reveal every full card or select an individual card to enlarge it. Other players see the tier and back of a reservation. Only its owner sees the face. The gold column holds unspent virtual gold cards as well as the physical gold count. The little numbers under the chip counts are permanent bonuses. Gold outlines and stars indicate affordable cards. **Log** lists up to 40 recent actions. **Overhead** removes the table tilt on a desktop. The game honours reduced motion.
 
 The room supports spectators who arrive after play starts. A disconnected player can reconnect with the same browser identity. The host can cover one absent player's decision at a time. A rematch includes all connected players, so return to the room first to change the group. As with the other in-room games, server restarts discard an unfinished match.
+
+## Optional modules
+
+Choose each switch in the lobby before the deal. A new host starts with the base game. Host preferences persist in the same way as other room options. **Base game only** clears all four switches. Rematches keep the settings. Rows read I, II, III from top to bottom. Phones have separate market tabs when Orient is active.
+
+- **Cities** uses three different double-sided tiles in place of nobles. Meet one goal to start the final round. Only players who meet a city goal can win. The grey number calls for a single additional colour.
+- **Trading Posts** grants at most one permanent power per turn, after nobles and before checking cities. The five powers are named after their illustrations in this version.
+- **Orient** adds a deck and two face-up cards per level. Card effects resolve before refilling. A double discount counts as just one card for objectives. The paired card copies the selected discount. Virtual gold can substitute on a purchase. Unused virtual gold from a discarded card is lost.
+- **Strongholds** grants three towers per player. Select the supply or a tower to move, then its destination. An opponent's lone tower can be removed instead. Conquest is optional and resolved before returning chips. The second purchase grants a new placement, while a free card does not.
+
+### Printing notes
+
+The 2025 English booklets provided for this project govern the effects and their order. The booklets show examples, not complete face inventories. The 30 Orient prices and colours use the visible examples and repeated colour patterns in the newer printing. A few are inferred. City targets use the newer examples supplemented by earlier inventory data. Treat the reverse-side values and front-to-back pairings as provisional. The extra noble from each active box is shuffled into the pool unless Cities is enabled. The supplied rules do not prescribe a separate selection procedure for these bonus tiles. The inventory is in `games/splendor-deck.js`, with bonus nobles in `games/splendor.js`.
 
 ## Implementation and checks
 
 - The server owns the shuffled decks, turn, player holdings, eligibility, payments, bank and score. It checks match ID and revision before acting. Only the owner sees the faces of held cards. Other seats see tiers. An exposed card taken from the market is a public event.
 - Printed prices use white, blue, green, red, black order. Gold is always last in chip arrays. The browser draws numerals over the printed artwork for readability. All 90 development values and ten noble requirements are data, independent of the art.
 - The host can select the first player without collecting birth dates. In the exceptional case with no available legal action the server allows a pass, so a table cannot be blocked by a player without a move.
-- Run `node --test test/splendor.test.js` with Node 18 or later. Start the unchanged app with `npm ci` and `npm start`. No new runtime dependency is needed.
-- To rebuild the WebP components from the project root, use Blender 4.3 with Cycles and the bundled studio lighting environment. Run `blender -b -P tools/splendor/chips.py` followed by `blender -b -P tools/splendor/cards.py`. The two original print sheets are in `prints/`. The shop is a separate environment plate. The browser animates the rendered components using DOM geometry and the Web Animations API. Blender is not needed on the server or the players' devices.
+- Run `node --test test/splendor*.test.js` with Node 18 or later. Start the unchanged app with `npm ci` and `npm start`. No new runtime dependency is needed.
+- To rebuild the WebP components from the project root, use Blender 4.3 with Cycles and the bundled studio lighting environment. Run `blender -b -P tools/splendor/chips.py` followed by `blender -b -P tools/splendor/cards.py`. Use `-- --developments` or `-- --accessories` after the cards script to rebuild a subset. The two original print sheets are in `prints/`. The shop is a separate environment plate. The browser animates the rendered components using DOM geometry and the Web Animations API. Blender is not needed on the server or the players' devices.
 
 ## References
 
@@ -27,3 +40,10 @@ The room supports spectators who arrive after play starts. A disconnected player
 - [Photographically checked development inventory](https://github.com/anicolao/splendor/blob/main/data/verified_card_properties.csv)
 - [Second development inventory](https://github.com/nerdvana-ro/splendor-tools/blob/main/cards.csv)
 - [Noble requirements, page 3](https://themindcafe.sg/wp-content/uploads/2018/05/Splendor.pdf)
+
+- [The Silk Road, publisher and English rules](https://www.spacecowboys-games.com/game/the-silk-road/)
+- [The Sun Never Sets, publisher and English rules](https://www.spacecowboys-games.com/game/the-sun-never-sets/)
+- [Orient physical examples](https://store.asmodee.com/products/splendor-the-sun-never-sets-expansion)
+- [City spread](https://i00.eu/img/602/1024x1024/4eypx0o3/127053.jpg)
+- [Earlier city values for comparison](https://github.com/hexanome-04/splendor/blob/main/server/src/main/resources/citycards.csv)
+- Almendra type by Ana Sanfelippo, distributed with its [SIL Open Font License](../../public/games/splendor/fonts/OFL.txt).
