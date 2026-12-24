@@ -1,0 +1,2326 @@
+{
+  "scope": "Three retail boxes, excluding promos, alternate printings, rulebooks and card backs. The main list covers cards, leaders and tech tiles. The separate accessories list covers boards, references, markers and other pieces. Quantities include all four player colors and unused setup options.",
+  "sets": {
+    "base": "Dune: Imperium",
+    "ix": "Rise of Ix",
+    "immortality": "Immortality"
+  },
+  "decks": {
+    "imperium": "Imperium",
+    "intrigue": "Intrigue",
+    "tleilax": "Tleilaxu",
+    "reserve": "Reserve",
+    "starter": "Starter",
+    "conflict": "Conflict",
+    "tech": "Technology",
+    "leader": "Leader",
+    "hagal": "House Hagal"
+  },
+  "variantGuide": "Each main entry groups one design. Variants separate cards that share a title. Starter colors are pooled. A Skirmish variant identifies the first reward, with a second reward clue where necessary.",
+  "notes": [
+    "Reclaimed Forces is a permanent offer in the Tleilaxu Row. Its single copy is listed under Reserve, separate from the 18 shuffled cards.",
+    "Starter copies include four sets. Immortality replaces both copies of Dune, the Desert Planet per player with Experimentation. In Epic without Immortality, Control the Spice replaces one Dune. With both options it starts in the discard pile.",
+    "House Hagal entries list supported player counts. With Ix, remove both copies each of Hall of Oratory and Rally Troops. In solo with Immortality, replace the three original Carthag cards with the four solo additions.",
+    "Choose ten Conflicts from the pool. Standard uses one I, five II and four III. Epic uses five II and five III.",
+    "The rulebooks give totals by deck. Individual quantities and House Hagal variants come from community indexes. Check different printings against your copy."
+  ],
+  "sources": [
+    {
+      "label": "DuneBlend card inventory",
+      "url": "https://github.com/anttttti/DuneBlend/blob/b84c35e0fdae4f21036e8411b9f2c840fde1660c/resources.json"
+    },
+    {
+      "label": "Second count index and House Hagal",
+      "url": "https://github.com/Chatanga/DuneImmorality/blob/56fcf7f58cb44698c56123deb646a4c1f7ba6b31/scripts/modules/Deck.lua"
+    },
+    {
+      "label": "House Hagal variants",
+      "url": "https://github.com/Chatanga/DuneImmorality/blob/56fcf7f58cb44698c56123deb646a4c1f7ba6b31/scripts/modules/HagalCard.lua"
+    },
+    {
+      "label": "Dune Cards Hub • base",
+      "url": "https://dunecardshub.com/dune-imperium"
+    },
+    {
+      "label": "Dune Cards Hub • expansions",
+      "url": "https://dunecardshub.com/rise-of-ix-immortality"
+    },
+    {
+      "label": "Base rules • pp. 3, 19–20",
+      "url": "https://officialgamerules.org/wp-content/uploads/2025/03/DUNE_IMPERIUM_Rules_2020_10_26.pdf"
+    },
+    {
+      "label": "Rise of Ix • pp. 2–3, 8, 10",
+      "url": "https://www.direwolfdigital.com/assets/dune/DUNE_IMPERIUM_RISE_OF_IX_Rulebook_21_11_8.pdf"
+    },
+    {
+      "label": "Immortality • pp. 3–5, 12–13",
+      "url": "https://cdn.1j1ju.com/medias/aa/6e/73-dune-imperium-immortality-rulebook.pdf"
+    }
+  ],
+  "items": [
+    {
+      "id": "base-imperium-arrakis-recruiter",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Arrakis Recruiter",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-assassination-mission",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Assassination Mission",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-bene-gesserit-initiate",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Bene Gesserit Initiate",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-bene-gesserit-sister",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Bene Gesserit Sister",
+      "copies": 3
+    },
+    {
+      "id": "base-imperium-carryall",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Carryall",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-chani",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Chani",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-choam-directorship",
+      "set": "base",
+      "deck": "imperium",
+      "title": "CHOAM Directorship",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-crysknife",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Crysknife",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-dr-yueh",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Dr. Yueh",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-duncan-idaho",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Duncan Idaho",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-fedaykin-death-commando",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Fedaykin Death Commando",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-firm-grip",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Firm Grip",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-fremen-camp",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Fremen Camp",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-gene-manipulation",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Gene Manipulation",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-guild-administrator",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Guild Administrator",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-guild-ambassador",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Guild Ambassador",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-guild-bankers",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Guild Bankers",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-gun-thopter",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Gun Thopter",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-gurney-halleck",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Gurney Halleck",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-imperial-spy",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Imperial Spy",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-kwisatz-haderach",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Kwisatz Haderach",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-lady-jessica",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Lady Jessica",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-liet-kynes",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Liet Kynes",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-missionaria-protectiva",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Missionaria Protectiva",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-opulence",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Opulence",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-other-memory",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Other Memory",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-piter-de-vries",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Piter De Vries",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-power-play",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Power Play",
+      "copies": 3
+    },
+    {
+      "id": "base-imperium-reverend-mother-mohiam",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Reverend Mother Mohiam",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-sardaukar-infantry",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Sardaukar Infantry",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-sardaukar-legion",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Sardaukar Legion",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-scout",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Scout",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-shifting-allegiances",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Shifting Allegiances",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-sietch-reverend-mother",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Sietch Reverend Mother",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-smugglers-thopter",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Smuggler's Thopter",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-space-travel",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Space Travel",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-spice-hunter",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Spice Hunter",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-spice-smugglers",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Spice Smugglers",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-stilgar",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Stilgar",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-test-of-humanity",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Test of Humanity",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-the-voice",
+      "set": "base",
+      "deck": "imperium",
+      "title": "The Voice",
+      "copies": 2
+    },
+    {
+      "id": "base-imperium-thufir-hawat",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Thufir Hawat",
+      "copies": 1
+    },
+    {
+      "id": "base-imperium-worm-riders",
+      "set": "base",
+      "deck": "imperium",
+      "title": "Worm Riders",
+      "copies": 2
+    },
+    {
+      "id": "ix-imperium-appropriate",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Appropriate",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-bounty-hunter",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Bounty Hunter",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-choam-delegate",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "CHOAM Delegate",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-court-intrigue",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Court Intrigue",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-desert-ambush",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Desert Ambush",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-embedded-agent",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Embedded Agent",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-esmar-tuek",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Esmar Tuek",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-freighter-fleet",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Freighter Fleet",
+      "copies": 2
+    },
+    {
+      "id": "ix-imperium-full-scale-assault",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Full-Scale Assault",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-guild-accord",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Guild Accord",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-guild-chief-administrator",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Guild Chief Administrator",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-imperial-bashar",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Imperial Bashar",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-imperial-shock-trooper",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Imperial Shock Trooper",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-in-the-shadows",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "In the Shadows",
+      "copies": 2
+    },
+    {
+      "id": "ix-imperium-ix-guild-compact",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Ix-Guild Compact",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-ixian-engineer",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Ixian Engineer",
+      "copies": 2
+    },
+    {
+      "id": "ix-imperium-jamis",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Jamis",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-landing-rights",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Landing Rights",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-local-fence",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Local Fence",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-negotiated-withdrawal",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Negotiated Withdrawal",
+      "copies": 2
+    },
+    {
+      "id": "ix-imperium-satellite-ban",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Satellite Ban",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-sayyadina",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Sayyadina",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-shai-hulud",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Shai-Hulud",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-spice-trader",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Spice Trader",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-treachery",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Treachery",
+      "copies": 2
+    },
+    {
+      "id": "ix-imperium-truthsayer",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Truthsayer",
+      "copies": 2
+    },
+    {
+      "id": "ix-imperium-water-peddler",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Water Peddler",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-web-of-power",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Web of Power",
+      "copies": 1
+    },
+    {
+      "id": "ix-imperium-weirding-way",
+      "set": "ix",
+      "deck": "imperium",
+      "title": "Weirding Way",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-bene-tleilax-lab",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Bene Tleilax Lab",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-bene-tleilax-researcher",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Bene Tleilax Researcher",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-blank-slate",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Blank Slate",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-clandestine-meeting",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Clandestine Meeting",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-corrupt-smuggler",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Corrupt Smuggler",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-dissecting-kit",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Dissecting Kit",
+      "copies": 2
+    },
+    {
+      "id": "immortality-imperium-for-humanity",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "For Humanity",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-high-priority-travel",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "High Priority Travel",
+      "copies": 2
+    },
+    {
+      "id": "immortality-imperium-imperium-ceremony",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Imperium Ceremony",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-interstellar-conspiracy",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Interstellar Conspiracy",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-keys-to-power",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Keys to Power",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-lisan-al-gaib",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Lisan Al Gaib",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-long-reach",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Long Reach",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-occupation",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Occupation",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-organ-merchants",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Organ Merchants",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-planned-coupling",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Planned Coupling",
+      "copies": 2
+    },
+    {
+      "id": "immortality-imperium-replacement-eyes",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Replacement Eyes",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-sardaukar-quartermaster",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Sardaukar Quartermaster",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-shadout-mapes",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Shadout Mapes",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-show-of-strength",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Show of Strength",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-spiritual-fervor",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Spiritual Fervor",
+      "copies": 2
+    },
+    {
+      "id": "immortality-imperium-stillsuit-manufacturer",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Stillsuit Manufacturer",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-throne-room-politics",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Throne Room Politics",
+      "copies": 1
+    },
+    {
+      "id": "immortality-imperium-tleilaxu-master",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Tleilaxu Master",
+      "copies": 2
+    },
+    {
+      "id": "immortality-imperium-tleilaxu-surgeon",
+      "set": "immortality",
+      "deck": "imperium",
+      "title": "Tleilaxu Surgeon",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-allied-armada",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Allied Armada",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-ambush",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Ambush",
+      "copies": 2
+    },
+    {
+      "id": "base-intrigue-bindu-suspension",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Bindu Suspension",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-bribery",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Bribery",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-bypass-protocol",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Bypass Protocol",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-calculated-hire",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Calculated Hire",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-charisma",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Charisma",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-choam-shares",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "CHOAM Shares",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-corner-the-market",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Corner the Market",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-councilors-dispensation",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Councilor's Dispensation",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-demand-respect",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Demand Respect",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-dispatch-an-envoy",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Dispatch an Envoy",
+      "copies": 2
+    },
+    {
+      "id": "base-intrigue-double-cross",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Double Cross",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-favored-subject",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Favored Subject",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-guild-authorization",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Guild Authorization",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-infiltrate",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Infiltrate",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-know-their-ways",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Know Their Ways",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-master-tactician",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Master Tactician",
+      "copies": 3
+    },
+    {
+      "id": "base-intrigue-plans-within-plans",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Plans Within Plans",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-poison-snooper",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Poison Snooper",
+      "copies": 2
+    },
+    {
+      "id": "base-intrigue-private-army",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Private Army",
+      "copies": 2
+    },
+    {
+      "id": "base-intrigue-rapid-mobilization",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Rapid Mobilization",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-recruitment-mission",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Recruitment Mission",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-refocus",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Refocus",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-reinforcements",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Reinforcements",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-secret-of-the-sisterhood",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Secret of the Sisterhood",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-staged-incident",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Staged Incident",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-the-sleeper-must-awaken",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "The Sleeper Must Awaken",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-tiebreaker",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Tiebreaker",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-to-the-victor",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "To the Victor…",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-urgent-mission",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Urgent Mission",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-water-of-life",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Water of Life",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-water-peddlers-union",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Water Peddlers Union",
+      "copies": 1
+    },
+    {
+      "id": "base-intrigue-windfall",
+      "set": "base",
+      "deck": "intrigue",
+      "title": "Windfall",
+      "copies": 1
+    },
+    {
+      "id": "ix-intrigue-advanced-weaponry",
+      "set": "ix",
+      "deck": "intrigue",
+      "title": "Advanced Weaponry",
+      "copies": 1
+    },
+    {
+      "id": "ix-intrigue-blackmail",
+      "set": "ix",
+      "deck": "intrigue",
+      "title": "Blackmail",
+      "copies": 1
+    },
+    {
+      "id": "ix-intrigue-cannon-turrets",
+      "set": "ix",
+      "deck": "intrigue",
+      "title": "Cannon Turrets",
+      "copies": 1
+    },
+    {
+      "id": "ix-intrigue-cull",
+      "set": "ix",
+      "deck": "intrigue",
+      "title": "Cull",
+      "copies": 1
+    },
+    {
+      "id": "ix-intrigue-diversion",
+      "set": "ix",
+      "deck": "intrigue",
+      "title": "Diversion",
+      "copies": 1
+    },
+    {
+      "id": "ix-intrigue-expedite",
+      "set": "ix",
+      "deck": "intrigue",
+      "title": "Expedite",
+      "copies": 1
+    },
+    {
+      "id": "ix-intrigue-finesse",
+      "set": "ix",
+      "deck": "intrigue",
+      "title": "Finesse",
+      "copies": 1
+    },
+    {
+      "id": "ix-intrigue-glimpse-the-path",
+      "set": "ix",
+      "deck": "intrigue",
+      "title": "Glimpse the Path",
+      "copies": 1
+    },
+    {
+      "id": "ix-intrigue-grand-conspiracy",
+      "set": "ix",
+      "deck": "intrigue",
+      "title": "Grand Conspiracy",
+      "copies": 1
+    },
+    {
+      "id": "ix-intrigue-ixian-probe",
+      "set": "ix",
+      "deck": "intrigue",
+      "title": "Ixian Probe",
+      "copies": 1
+    },
+    {
+      "id": "ix-intrigue-machine-culture",
+      "set": "ix",
+      "deck": "intrigue",
+      "title": "Machine Culture",
+      "copies": 1
+    },
+    {
+      "id": "ix-intrigue-quid-pro-quo",
+      "set": "ix",
+      "deck": "intrigue",
+      "title": "Quid Pro Quo",
+      "copies": 1
+    },
+    {
+      "id": "ix-intrigue-second-wave",
+      "set": "ix",
+      "deck": "intrigue",
+      "title": "Second Wave",
+      "copies": 1
+    },
+    {
+      "id": "ix-intrigue-secret-forces",
+      "set": "ix",
+      "deck": "intrigue",
+      "title": "Secret Forces",
+      "copies": 1
+    },
+    {
+      "id": "ix-intrigue-strategic-push",
+      "set": "ix",
+      "deck": "intrigue",
+      "title": "Strategic Push",
+      "copies": 1
+    },
+    {
+      "id": "ix-intrigue-strongarm",
+      "set": "ix",
+      "deck": "intrigue",
+      "title": "Strongarm",
+      "copies": 1
+    },
+    {
+      "id": "ix-intrigue-war-chest",
+      "set": "ix",
+      "deck": "intrigue",
+      "title": "War Chest",
+      "copies": 1
+    },
+    {
+      "id": "immortality-intrigue-breakthrough",
+      "set": "immortality",
+      "deck": "intrigue",
+      "title": "Breakthrough",
+      "copies": 1
+    },
+    {
+      "id": "immortality-intrigue-counterattack",
+      "set": "immortality",
+      "deck": "intrigue",
+      "title": "Counterattack",
+      "copies": 1
+    },
+    {
+      "id": "immortality-intrigue-disguised-bureaucrat",
+      "set": "immortality",
+      "deck": "intrigue",
+      "title": "Disguised Bureaucrat",
+      "copies": 1
+    },
+    {
+      "id": "immortality-intrigue-economic-positioning",
+      "set": "immortality",
+      "deck": "intrigue",
+      "title": "Economic Positioning",
+      "copies": 1
+    },
+    {
+      "id": "immortality-intrigue-gruesome-sacrifice",
+      "set": "immortality",
+      "deck": "intrigue",
+      "title": "Gruesome Sacrifice",
+      "copies": 2
+    },
+    {
+      "id": "immortality-intrigue-harvest-cells",
+      "set": "immortality",
+      "deck": "intrigue",
+      "title": "Harvest Cells",
+      "copies": 2
+    },
+    {
+      "id": "immortality-intrigue-illicit-dealings",
+      "set": "immortality",
+      "deck": "intrigue",
+      "title": "Illicit Dealings",
+      "copies": 2
+    },
+    {
+      "id": "immortality-intrigue-shadowy-bargain",
+      "set": "immortality",
+      "deck": "intrigue",
+      "title": "Shadowy Bargain",
+      "copies": 1
+    },
+    {
+      "id": "immortality-intrigue-study-melange",
+      "set": "immortality",
+      "deck": "intrigue",
+      "title": "Study Melange",
+      "copies": 1
+    },
+    {
+      "id": "immortality-intrigue-tleilaxu-puppet",
+      "set": "immortality",
+      "deck": "intrigue",
+      "title": "Tleilaxu Puppet",
+      "copies": 1
+    },
+    {
+      "id": "immortality-intrigue-vicious-talents",
+      "set": "immortality",
+      "deck": "intrigue",
+      "title": "Vicious Talents",
+      "copies": 2
+    },
+    {
+      "id": "immortality-tleilax-beguiling-pheromones",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "Beguiling Pheromones",
+      "copies": 1
+    },
+    {
+      "id": "immortality-tleilax-chairdog",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "Chairdog",
+      "copies": 1
+    },
+    {
+      "id": "immortality-tleilax-contaminator",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "Contaminator",
+      "copies": 1
+    },
+    {
+      "id": "immortality-tleilax-corrino-genes",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "Corrino Genes",
+      "copies": 1
+    },
+    {
+      "id": "immortality-tleilax-face-dancer",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "Face Dancer",
+      "copies": 1
+    },
+    {
+      "id": "immortality-tleilax-face-dancer-initiate",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "Face Dancer Initiate",
+      "copies": 1
+    },
+    {
+      "id": "immortality-tleilax-from-the-tanks",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "From the Tanks",
+      "copies": 1
+    },
+    {
+      "id": "immortality-tleilax-ghola",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "Ghola",
+      "copies": 1
+    },
+    {
+      "id": "immortality-tleilax-guild-impersonator",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "Guild Impersonator",
+      "copies": 1
+    },
+    {
+      "id": "immortality-tleilax-industrial-espionage",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "Industrial Espionage",
+      "copies": 1
+    },
+    {
+      "id": "immortality-tleilax-scientific-breakthrough",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "Scientific Breakthrough",
+      "copies": 1
+    },
+    {
+      "id": "immortality-tleilax-slig-farmer",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "Slig Farmer",
+      "copies": 1
+    },
+    {
+      "id": "immortality-tleilax-stitched-horror",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "Stitched Horror",
+      "copies": 1
+    },
+    {
+      "id": "immortality-tleilax-subject-x-137",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "Subject X-137",
+      "copies": 1
+    },
+    {
+      "id": "immortality-tleilax-tleilaxu-infiltrator",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "Tleilaxu Infiltrator",
+      "copies": 1
+    },
+    {
+      "id": "immortality-tleilax-twisted-mentat",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "Twisted Mentat",
+      "copies": 1
+    },
+    {
+      "id": "immortality-tleilax-unnatural-reflexes",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "Unnatural Reflexes",
+      "copies": 1
+    },
+    {
+      "id": "immortality-tleilax-usurp",
+      "set": "immortality",
+      "deck": "tleilax",
+      "title": "Usurp",
+      "copies": 1
+    },
+    {
+      "id": "base-reserve-arrakis-liaison",
+      "set": "base",
+      "deck": "reserve",
+      "title": "Arrakis Liaison",
+      "copies": 8
+    },
+    {
+      "id": "base-reserve-foldspace",
+      "set": "base",
+      "deck": "reserve",
+      "title": "Foldspace",
+      "copies": 6
+    },
+    {
+      "id": "base-reserve-the-spice-must-flow",
+      "set": "base",
+      "deck": "reserve",
+      "title": "The Spice Must Flow",
+      "copies": 10
+    },
+    {
+      "id": "immortality-reserve-reclaimed-forces",
+      "set": "immortality",
+      "deck": "reserve",
+      "title": "Reclaimed Forces",
+      "copies": 1
+    },
+    {
+      "id": "base-starter-convincing-argument",
+      "set": "base",
+      "deck": "starter",
+      "title": "Convincing Argument",
+      "copies": 8,
+      "perPlayer": 2
+    },
+    {
+      "id": "base-starter-dagger",
+      "set": "base",
+      "deck": "starter",
+      "title": "Dagger",
+      "copies": 8,
+      "perPlayer": 2
+    },
+    {
+      "id": "base-starter-diplomacy",
+      "set": "base",
+      "deck": "starter",
+      "title": "Diplomacy",
+      "copies": 4,
+      "perPlayer": 1
+    },
+    {
+      "id": "base-starter-dune-the-desert-planet",
+      "set": "base",
+      "deck": "starter",
+      "title": "Dune, the Desert Planet",
+      "copies": 8,
+      "perPlayer": 2
+    },
+    {
+      "id": "base-starter-reconnaissance",
+      "set": "base",
+      "deck": "starter",
+      "title": "Reconnaissance",
+      "copies": 4,
+      "perPlayer": 1
+    },
+    {
+      "id": "base-starter-seek-allies",
+      "set": "base",
+      "deck": "starter",
+      "title": "Seek Allies",
+      "copies": 4,
+      "perPlayer": 1
+    },
+    {
+      "id": "base-starter-signet-ring",
+      "set": "base",
+      "deck": "starter",
+      "title": "Signet Ring",
+      "copies": 4,
+      "perPlayer": 1
+    },
+    {
+      "id": "ix-starter-control-the-spice",
+      "set": "ix",
+      "deck": "starter",
+      "title": "Control the Spice",
+      "copies": 4,
+      "perPlayer": 1
+    },
+    {
+      "id": "immortality-starter-experimentation",
+      "set": "immortality",
+      "deck": "starter",
+      "title": "Experimentation",
+      "copies": 8,
+      "perPlayer": 2
+    },
+    {
+      "id": "base-conflict-battle-for-arrakeen",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Battle for Arrakeen",
+      "copies": 1,
+      "tier": 3
+    },
+    {
+      "id": "base-conflict-battle-for-carthag",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Battle for Carthag",
+      "copies": 1,
+      "tier": 3
+    },
+    {
+      "id": "base-conflict-battle-for-imperial-basin",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Battle for Imperial Basin",
+      "copies": 1,
+      "tier": 3
+    },
+    {
+      "id": "base-conflict-cloak-and-dagger",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Cloak and Dagger",
+      "copies": 1,
+      "tier": 2
+    },
+    {
+      "id": "base-conflict-desert-power",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Desert Power",
+      "copies": 1,
+      "tier": 2
+    },
+    {
+      "id": "base-conflict-grand-vision",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Grand Vision",
+      "copies": 1,
+      "tier": 3
+    },
+    {
+      "id": "base-conflict-guild-bank-raid",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Guild Bank Raid",
+      "copies": 1,
+      "tier": 2
+    },
+    {
+      "id": "base-conflict-machinations",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Machinations",
+      "copies": 1,
+      "tier": 2
+    },
+    {
+      "id": "base-conflict-raid-stockpiles",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Raid Stockpiles",
+      "copies": 1,
+      "tier": 2
+    },
+    {
+      "id": "base-conflict-secure-imperial-basin",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Secure Imperial Basin",
+      "copies": 1,
+      "tier": 2
+    },
+    {
+      "id": "base-conflict-siege-of-arrakeen",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Siege of Arrakeen",
+      "copies": 1,
+      "tier": 2
+    },
+    {
+      "id": "base-conflict-siege-of-carthag",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Siege of Carthag",
+      "copies": 1,
+      "tier": 2
+    },
+    {
+      "id": "base-conflict-skirmish-influence-and-solari",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Skirmish",
+      "copies": 1,
+      "variant": "Influence and Solari",
+      "tier": 1
+    },
+    {
+      "id": "base-conflict-skirmish-influence-and-spice",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Skirmish",
+      "copies": 1,
+      "variant": "Influence and spice",
+      "tier": 1
+    },
+    {
+      "id": "base-conflict-skirmish-vp-second-gets-intrigue",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Skirmish",
+      "copies": 1,
+      "variant": "VP, second gets intrigue",
+      "tier": 1
+    },
+    {
+      "id": "base-conflict-skirmish-vp-second-gets-water",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Skirmish",
+      "copies": 1,
+      "variant": "VP, second gets water",
+      "tier": 1
+    },
+    {
+      "id": "base-conflict-sort-through-the-chaos",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Sort Through the Chaos",
+      "copies": 1,
+      "tier": 2
+    },
+    {
+      "id": "base-conflict-terrible-purpose",
+      "set": "base",
+      "deck": "conflict",
+      "title": "Terrible Purpose",
+      "copies": 1,
+      "tier": 2
+    },
+    {
+      "id": "ix-conflict-economic-supremacy",
+      "set": "ix",
+      "deck": "conflict",
+      "title": "Economic Supremacy",
+      "copies": 1,
+      "tier": 3
+    },
+    {
+      "id": "ix-conflict-skirmish-freight-and-spice",
+      "set": "ix",
+      "deck": "conflict",
+      "title": "Skirmish",
+      "copies": 1,
+      "variant": "Freight and spice",
+      "tier": 1
+    },
+    {
+      "id": "ix-conflict-skirmish-freight-and-troop",
+      "set": "ix",
+      "deck": "conflict",
+      "title": "Skirmish",
+      "copies": 1,
+      "variant": "Freight and troop",
+      "tier": 1
+    },
+    {
+      "id": "ix-conflict-trade-monopoly",
+      "set": "ix",
+      "deck": "conflict",
+      "title": "Trade Monopoly",
+      "copies": 1,
+      "tier": 2
+    },
+    {
+      "id": "ix-tech-artillery",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Artillery",
+      "copies": 1
+    },
+    {
+      "id": "ix-tech-chaumurky",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Chaumurky",
+      "copies": 1
+    },
+    {
+      "id": "ix-tech-detonation-devices",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Detonation Devices",
+      "copies": 1
+    },
+    {
+      "id": "ix-tech-disposal-facility",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Disposal Facility",
+      "copies": 1
+    },
+    {
+      "id": "ix-tech-flagship",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Flagship",
+      "copies": 1
+    },
+    {
+      "id": "ix-tech-holoprojectors",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Holoprojectors",
+      "copies": 1
+    },
+    {
+      "id": "ix-tech-holtzman-engine",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Holtzman Engine",
+      "copies": 1
+    },
+    {
+      "id": "ix-tech-invasion-ships",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Invasion Ships",
+      "copies": 1
+    },
+    {
+      "id": "ix-tech-memocorders",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Memocorders",
+      "copies": 1
+    },
+    {
+      "id": "ix-tech-minimic-film",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Minimic Film",
+      "copies": 1
+    },
+    {
+      "id": "ix-tech-restricted-ordnance",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Restricted Ordnance",
+      "copies": 1
+    },
+    {
+      "id": "ix-tech-shuttle-fleet",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Shuttle Fleet",
+      "copies": 1
+    },
+    {
+      "id": "ix-tech-sonic-snoopers",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Sonic Snoopers",
+      "copies": 1
+    },
+    {
+      "id": "ix-tech-spaceport",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Spaceport",
+      "copies": 1
+    },
+    {
+      "id": "ix-tech-spy-satellites",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Spy Satellites",
+      "copies": 1
+    },
+    {
+      "id": "ix-tech-training-drones",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Training Drones",
+      "copies": 1
+    },
+    {
+      "id": "ix-tech-troop-transports",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Troop Transports",
+      "copies": 1
+    },
+    {
+      "id": "ix-tech-windtraps",
+      "set": "ix",
+      "deck": "tech",
+      "title": "Windtraps",
+      "copies": 1
+    },
+    {
+      "id": "base-leader-baron-vladimir-harkonnen",
+      "set": "base",
+      "deck": "leader",
+      "title": "Baron Vladimir Harkonnen",
+      "copies": 1
+    },
+    {
+      "id": "base-leader-countess-ariana-thorvald",
+      "set": "base",
+      "deck": "leader",
+      "title": "Countess Ariana Thorvald",
+      "copies": 1
+    },
+    {
+      "id": "base-leader-count-ilban-richese",
+      "set": "base",
+      "deck": "leader",
+      "title": "Count Ilban Richese",
+      "copies": 1
+    },
+    {
+      "id": "base-leader-duke-leto-atreides",
+      "set": "base",
+      "deck": "leader",
+      "title": "Duke Leto Atreides",
+      "copies": 1
+    },
+    {
+      "id": "base-leader-earl-memnon-thorvald",
+      "set": "base",
+      "deck": "leader",
+      "title": "Earl Memnon Thorvald",
+      "copies": 1
+    },
+    {
+      "id": "base-leader-glossu-the-beast-rabban",
+      "set": "base",
+      "deck": "leader",
+      "title": "Glossu “The Beast” Rabban",
+      "copies": 1
+    },
+    {
+      "id": "base-leader-helena-richese",
+      "set": "base",
+      "deck": "leader",
+      "title": "Helena Richese",
+      "copies": 1
+    },
+    {
+      "id": "base-leader-paul-atreides",
+      "set": "base",
+      "deck": "leader",
+      "title": "Paul Atreides",
+      "copies": 1
+    },
+    {
+      "id": "ix-leader-archduke-armand-ecaz",
+      "set": "ix",
+      "deck": "leader",
+      "title": "Archduke Armand Ecaz",
+      "copies": 1
+    },
+    {
+      "id": "ix-leader-ilesa-ecaz",
+      "set": "ix",
+      "deck": "leader",
+      "title": "Ilesa Ecaz",
+      "copies": 1
+    },
+    {
+      "id": "ix-leader-prince-rhombur-vernius",
+      "set": "ix",
+      "deck": "leader",
+      "title": "Prince Rhombur Vernius",
+      "copies": 1
+    },
+    {
+      "id": "ix-leader-princess-yuna-moritani",
+      "set": "ix",
+      "deck": "leader",
+      "title": "“Princess” Yuna Moritani",
+      "copies": 1
+    },
+    {
+      "id": "ix-leader-tessia-vernius",
+      "set": "ix",
+      "deck": "leader",
+      "title": "Tessia Vernius",
+      "copies": 1
+    },
+    {
+      "id": "ix-leader-viscount-hundro-moritani",
+      "set": "ix",
+      "deck": "leader",
+      "title": "Viscount Hundro Moritani",
+      "copies": 1
+    },
+    {
+      "id": "base-hagal-arrakeen-solo",
+      "set": "base",
+      "deck": "hagal",
+      "title": "Arrakeen",
+      "copies": 3,
+      "variant": "Solo",
+      "players": [
+        1
+      ],
+      "swords": 1
+    },
+    {
+      "id": "base-hagal-arrakeen-two-players",
+      "set": "base",
+      "deck": "hagal",
+      "title": "Arrakeen",
+      "copies": 3,
+      "variant": "Two players",
+      "players": [
+        2
+      ],
+      "swords": 1
+    },
+    {
+      "id": "base-hagal-carthag",
+      "set": "base",
+      "deck": "hagal",
+      "title": "Carthag",
+      "copies": 3,
+      "players": [
+        1,
+        2
+      ],
+      "swords": 0,
+      "omitInSoloWith": "immortality"
+    },
+    {
+      "id": "base-hagal-conspire",
+      "set": "base",
+      "deck": "hagal",
+      "title": "Conspire",
+      "copies": 2,
+      "players": [
+        1,
+        2
+      ],
+      "swords": 4
+    },
+    {
+      "id": "base-hagal-foldspace",
+      "set": "base",
+      "deck": "hagal",
+      "title": "Foldspace",
+      "copies": 2,
+      "players": [
+        1,
+        2
+      ],
+      "swords": 1
+    },
+    {
+      "id": "base-hagal-hall-of-oratory",
+      "set": "base",
+      "deck": "hagal",
+      "title": "Hall of Oratory",
+      "copies": 2,
+      "players": [
+        1,
+        2
+      ],
+      "swords": 0,
+      "omitWith": "ix"
+    },
+    {
+      "id": "base-hagal-hardy-warriors",
+      "set": "base",
+      "deck": "hagal",
+      "title": "Hardy Warriors",
+      "copies": 1,
+      "players": [
+        1,
+        2
+      ],
+      "swords": 5
+    },
+    {
+      "id": "base-hagal-harvest-spice",
+      "set": "base",
+      "deck": "hagal",
+      "title": "Harvest Spice",
+      "copies": 5,
+      "players": [
+        1,
+        2
+      ],
+      "swords": 2
+    },
+    {
+      "id": "base-hagal-heighliner",
+      "set": "base",
+      "deck": "hagal",
+      "title": "Heighliner",
+      "copies": 1,
+      "players": [
+        1,
+        2
+      ],
+      "swords": 6
+    },
+    {
+      "id": "base-hagal-rally-troops",
+      "set": "base",
+      "deck": "hagal",
+      "title": "Rally Troops",
+      "copies": 2,
+      "players": [
+        1,
+        2
+      ],
+      "swords": 3,
+      "omitWith": "ix"
+    },
+    {
+      "id": "base-hagal-reshuffle",
+      "set": "base",
+      "deck": "hagal",
+      "title": "Reshuffle",
+      "copies": 1,
+      "players": [
+        2
+      ]
+    },
+    {
+      "id": "base-hagal-secrets",
+      "set": "base",
+      "deck": "hagal",
+      "title": "Secrets",
+      "copies": 1,
+      "players": [
+        1,
+        2
+      ],
+      "swords": 1
+    },
+    {
+      "id": "base-hagal-selective-breeding",
+      "set": "base",
+      "deck": "hagal",
+      "title": "Selective Breeding",
+      "copies": 2,
+      "players": [
+        1,
+        2
+      ],
+      "swords": 2
+    },
+    {
+      "id": "base-hagal-stillsuits",
+      "set": "base",
+      "deck": "hagal",
+      "title": "Stillsuits",
+      "copies": 2,
+      "players": [
+        1,
+        2
+      ],
+      "swords": 4
+    },
+    {
+      "id": "base-hagal-wealth",
+      "set": "base",
+      "deck": "hagal",
+      "title": "Wealth",
+      "copies": 1,
+      "players": [
+        1,
+        2
+      ],
+      "swords": 3
+    },
+    {
+      "id": "ix-hagal-dreadnought-solo",
+      "set": "ix",
+      "deck": "hagal",
+      "title": "Dreadnought",
+      "copies": 2,
+      "variant": "Solo",
+      "players": [
+        1
+      ],
+      "swords": 3
+    },
+    {
+      "id": "ix-hagal-dreadnought-two-players",
+      "set": "ix",
+      "deck": "hagal",
+      "title": "Dreadnought",
+      "copies": 2,
+      "variant": "Two players",
+      "players": [
+        2
+      ],
+      "swords": 3
+    },
+    {
+      "id": "ix-hagal-interstellar-shipping-foldspace-fallback",
+      "set": "ix",
+      "deck": "hagal",
+      "title": "Interstellar Shipping",
+      "copies": 1,
+      "variant": "Foldspace fallback",
+      "players": [
+        1,
+        2
+      ],
+      "swords": 2
+    },
+    {
+      "id": "ix-hagal-interstellar-shipping-skip-fallback",
+      "set": "ix",
+      "deck": "hagal",
+      "title": "Interstellar Shipping",
+      "copies": 1,
+      "variant": "Skip fallback",
+      "players": [
+        1,
+        2
+      ],
+      "swords": 3
+    },
+    {
+      "id": "ix-hagal-interstellar-shipping-smuggling-fallback",
+      "set": "ix",
+      "deck": "hagal",
+      "title": "Interstellar Shipping",
+      "copies": 1,
+      "variant": "Smuggling fallback",
+      "players": [
+        1,
+        2
+      ],
+      "swords": 2
+    },
+    {
+      "id": "ix-hagal-tech-negotiation",
+      "set": "ix",
+      "deck": "hagal",
+      "title": "Tech Negotiation",
+      "copies": 2,
+      "players": [
+        1
+      ],
+      "swords": 0
+    },
+    {
+      "id": "immortality-hagal-carthag-no-removal",
+      "set": "immortality",
+      "deck": "hagal",
+      "title": "Carthag",
+      "copies": 1,
+      "variant": "No removal",
+      "players": [
+        1
+      ],
+      "swords": 0
+    },
+    {
+      "id": "immortality-hagal-carthag-remove-left-card",
+      "set": "immortality",
+      "deck": "hagal",
+      "title": "Carthag",
+      "copies": 1,
+      "variant": "Remove left card",
+      "players": [
+        1
+      ],
+      "swords": 0
+    },
+    {
+      "id": "immortality-hagal-carthag-remove-right-card",
+      "set": "immortality",
+      "deck": "hagal",
+      "title": "Carthag",
+      "copies": 1,
+      "variant": "Remove right card",
+      "players": [
+        1
+      ],
+      "swords": 0
+    },
+    {
+      "id": "immortality-hagal-research-station",
+      "set": "immortality",
+      "deck": "hagal",
+      "title": "Research Station",
+      "copies": 1,
+      "players": [
+        1
+      ],
+      "swords": 0
+    }
+  ],
+  "accessories": [
+    {
+      "id": "base-board-game-board",
+      "set": "base",
+      "group": "board",
+      "title": "Game board",
+      "copies": 1
+    },
+    {
+      "id": "base-reference-board-space-guide",
+      "set": "base",
+      "group": "reference",
+      "title": "Board Space Guide",
+      "copies": 1
+    },
+    {
+      "id": "base-reference-house-hagal-rules-sheet",
+      "set": "base",
+      "group": "reference",
+      "title": "House Hagal rules sheet",
+      "copies": 1
+    },
+    {
+      "id": "base-token-water",
+      "set": "base",
+      "group": "token",
+      "title": "Water",
+      "copies": 15
+    },
+    {
+      "id": "base-token-solari-1",
+      "set": "base",
+      "group": "token",
+      "title": "Solari (1)",
+      "copies": 20
+    },
+    {
+      "id": "base-token-solari-5",
+      "set": "base",
+      "group": "token",
+      "title": "Solari (5)",
+      "copies": 4
+    },
+    {
+      "id": "base-token-spice-1",
+      "set": "base",
+      "group": "token",
+      "title": "Spice (1)",
+      "copies": 20
+    },
+    {
+      "id": "base-token-spice-5",
+      "set": "base",
+      "group": "token",
+      "title": "Spice (5)",
+      "copies": 3
+    },
+    {
+      "id": "base-token-mentat",
+      "set": "base",
+      "group": "token",
+      "title": "Mentat",
+      "copies": 1
+    },
+    {
+      "id": "base-token-alliance-token",
+      "set": "base",
+      "group": "token",
+      "title": "Alliance token",
+      "copies": 4
+    },
+    {
+      "id": "base-token-first-player-marker",
+      "set": "base",
+      "group": "token",
+      "title": "First Player marker",
+      "copies": 1
+    },
+    {
+      "id": "base-token-baron-harkonnen-token",
+      "set": "base",
+      "group": "token",
+      "title": "Baron Harkonnen token",
+      "copies": 4
+    },
+    {
+      "id": "base-player-cube",
+      "set": "base",
+      "group": "player",
+      "title": "Cube",
+      "copies": 64,
+      "perPlayer": 16
+    },
+    {
+      "id": "base-player-score-marker",
+      "set": "base",
+      "group": "player",
+      "title": "Score marker",
+      "copies": 4,
+      "perPlayer": 1
+    },
+    {
+      "id": "base-player-councilor-token",
+      "set": "base",
+      "group": "player",
+      "title": "Councilor token",
+      "copies": 4,
+      "perPlayer": 1
+    },
+    {
+      "id": "base-player-control-marker",
+      "set": "base",
+      "group": "player",
+      "title": "Control marker",
+      "copies": 12,
+      "perPlayer": 3
+    },
+    {
+      "id": "base-player-agent",
+      "set": "base",
+      "group": "player",
+      "title": "Agent",
+      "copies": 12,
+      "perPlayer": 3
+    },
+    {
+      "id": "base-player-combat-marker",
+      "set": "base",
+      "group": "player",
+      "title": "Combat marker",
+      "copies": 4,
+      "perPlayer": 1
+    },
+    {
+      "id": "ix-board-choam-overlay",
+      "set": "ix",
+      "group": "board",
+      "title": "CHOAM overlay",
+      "copies": 1
+    },
+    {
+      "id": "ix-board-ix-board",
+      "set": "ix",
+      "group": "board",
+      "title": "Ix board",
+      "copies": 1
+    },
+    {
+      "id": "ix-token-snooper-token",
+      "set": "ix",
+      "group": "token",
+      "title": "Snooper token",
+      "copies": 4
+    },
+    {
+      "id": "ix-reference-rival-reference-card",
+      "set": "ix",
+      "group": "reference",
+      "title": "Rival reference card",
+      "copies": 2
+    },
+    {
+      "id": "ix-player-dreadnought",
+      "set": "ix",
+      "group": "player",
+      "title": "Dreadnought",
+      "copies": 8,
+      "perPlayer": 2
+    },
+    {
+      "id": "ix-player-freighter",
+      "set": "ix",
+      "group": "player",
+      "title": "Freighter",
+      "copies": 4,
+      "perPlayer": 1
+    },
+    {
+      "id": "immortality-board-bene-tleilax-board",
+      "set": "immortality",
+      "group": "board",
+      "title": "Bene Tleilax board",
+      "copies": 1
+    },
+    {
+      "id": "immortality-board-research-station-overlay",
+      "set": "immortality",
+      "group": "board",
+      "title": "Research Station overlay",
+      "copies": 1
+    },
+    {
+      "id": "immortality-player-family-atomics-token",
+      "set": "immortality",
+      "group": "player",
+      "title": "Family Atomics token",
+      "copies": 4,
+      "perPlayer": 1
+    },
+    {
+      "id": "immortality-player-research-token",
+      "set": "immortality",
+      "group": "player",
+      "title": "Research token",
+      "copies": 4,
+      "perPlayer": 1
+    },
+    {
+      "id": "immortality-player-tleilaxu-token",
+      "set": "immortality",
+      "group": "player",
+      "title": "Tleilaxu token",
+      "copies": 4,
+      "perPlayer": 1
+    }
+  ]
+}
