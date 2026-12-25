@@ -117,7 +117,7 @@ const pacts = [
     '本輪及下輪，一方受到至少 2 肉身傷害，另一方分擔 1 點，不得連鎖。',
     '各恢復 2 肉身，不可復生',
   ],
-].map(([name, text, reward]) => ({ name, text, reward }));
+].map(([name, text, reward], i) => ({ name, text, reward, fate: [0, 4, 5].includes(i) }));
 const events = [
   ['渡船停航', '進入冥河額外支付 1 靈魂。'],
   ['忘川氾濫', '全員立即失去 1 記憶。'],

@@ -49,10 +49,12 @@ function discard(p, c) {
   delete p.sign[c];
   p.bin.push(c);
 }
+// Ordinary contracts still count for Styx and the weaver's passive.
+const redemptionCount = (g, p) => (g.version === '1.1' ? p.done : p.partners.length);
 function qualify(g, p, i) {
   if (!p.art.some((r) => open(g, p, r))) return false;
   return [
-    !p.z && p.b >= 5 && p.m >= 3 && p.marks.includes(4) && p.done >= 2,
+    !p.z && p.b >= 5 && p.m >= 3 && p.marks.includes(4) && redemptionCount(g, p) >= 2,
     p.z >= 7 && p.b >= 1 && p.marks.includes(6),
     p.dead && p.lost && p.b >= 3 && p.m >= 3 && p.marks.includes(2) && p.marks.includes(3),
   ][i];
@@ -161,7 +163,8 @@ function* damage(g, p, n, event = false, split = false) {
       const t = g.P[b.a === p.i ? b.t : b.a];
       if (!t.b || n < 2) continue;
       n--;
-      yield* damage(g, t, 1, event, true);
+      const taken = yield* damage(g, t, 1, event, true);
+      if (g.version === '1.2' && taken > 0) b.shared = true;
     }
   }
   return lose(g, p, 'b', n);
@@ -171,9 +174,15 @@ function finishBond(g, b, offender = null) {
   const a = g.P[b.a],
     t = g.P[b.t],
     pair = [a, t];
+  const title = name(a) + '、' + name(t) + '「' + deal(b.id).name + '」';
+  if (g.version === '1.2' && !offender && g.round < b.due) {
+    // Reaching the river or passing a trial early locks in the objective.
+    if (!b.met) log(g, title + '已達成條件，下輪交涉時履約');
+    b.met = true;
+    return;
+  }
   remove(g.bonds, b);
   g.usedPacts.push(b.id);
-  const title = name(a) + '、' + name(t) + '「' + deal(b.id).name + '」';
   if (offender === 'void') {
     log(g, title + '因第三方干涉失效');
     return;
@@ -185,8 +194,16 @@ function finishBond(g, b, offender = null) {
     log(g, title + '由 ' + name(offender) + ' 違約');
     return;
   }
+  if (g.version === '1.2' && b.type === 5 && !b.shared) {
+    log(g, title + '未實際分擔傷害，到期無獎懲');
+    return;
+  }
   for (const p of pair) {
     p.done++;
+    if (g.version === '1.2' && deal(b.id).fate) {
+      const partner = p === a ? t.i : a.i;
+      if (!p.partners.includes(partner)) p.partners.push(partner);
+    }
     if (!p.r.kept && passive(g, p, 5)) gain(g, p, 's', 2);
     p.r.kept = true;
     switch (b.type) {
@@ -331,7 +348,8 @@ function talk(g, p, m) {
     const b = bonds(g, p).find((b) => b.id === m.id);
     if (!b) return false;
     if (op === 'break') finishBond(g, b, p);
-    else if (b.type === 2 && b.t === p.i && p.s >= 2) repay(g, b);
+    else if (b.type === 2 && b.t === p.i && p.s >= 2 && (g.version === '1.1' || g.round >= b.due))
+      repay(g, b);
     else return false;
     return true;
   }
@@ -404,6 +422,7 @@ function menu(g, p, slot, locked) {
   }
   for (const x of ['b', 's', 'm']) add('rest', '休整・' + stat[x] + ' +' + (x === 'm' ? 1 : 2), 2, { x });
   add('draw', '冥想・抽 2 牌', 2);
+  if (g.version === '1.2' && !p.final) add('pact', '尋求契約・抽 2 留 1', 2);
   if (!p.final) {
     walk('go', 4);
     add('home', '返回冥界入口', 4);
@@ -956,6 +975,40 @@ function* effect(g, p, a, id) {
   }
   return true;
 }
+function* drawPact(g, p) {
+  const hand = [];
+  for (let i = 0; i < 2; i++) {
+    if (!g.contracts.length) g.contracts = shuffle(g.usedPacts.splice(0));
+    if (g.contracts.length) hand.push(g.contracts.pop());
+  }
+  if (!hand.length) return false;
+  const modern = g.version === '1.2';
+  const option = (c) => {
+    const d = deal(c);
+    return [
+      c,
+      modern
+        ? (d.fate ? '命運・' : '普通・') +
+          d.name +
+          '　' +
+          d.text +
+          (c % 6 === 5 ? '須實際分擔才履約。' : '')
+        : d.name,
+    ];
+  };
+  const keep = yield* ask(p, '選擇一份契約', hand.map(option));
+  p.pacts.push(remove(hand, keep));
+  g.contracts.unshift(...hand);
+  if (p.pacts.length > (modern ? 2 : 3)) {
+    const drop = yield* ask(
+      p,
+      modern ? '契約上限兩張・放棄一份' : '契約上限三張・放棄一份',
+      p.pacts.map(option)
+    );
+    g.usedPacts.push(remove(p.pacts, drop));
+  }
+  return true;
+}
 function* role(g, p, a) {
   switch (p.role) {
     case 0:
@@ -995,33 +1048,8 @@ function* role(g, p, a) {
       break;
     case 4:
       return yield* convert(g, p, 3);
-    case 5: {
-      const hand = [];
-      for (let i = 0; i < 2; i++) {
-        if (!g.contracts.length) g.contracts = shuffle(g.usedPacts.splice(0));
-        if (g.contracts.length) hand.push(g.contracts.pop());
-      }
-      if (!hand.length) return false;
-      const keep = yield* ask(
-        p,
-        '選擇一份契約',
-        hand.map((c) => [c, deal(c).name])
-      );
-      p.pacts.push(remove(hand, keep));
-      g.contracts.unshift(...hand);
-      if (p.pacts.length > 3)
-        g.usedPacts.push(
-          remove(
-            p.pacts,
-            yield* ask(
-              p,
-              '契約上限三張・放棄一份',
-              p.pacts.map((c) => [c, deal(c).name])
-            )
-          )
-        );
-      break;
-    }
+    case 5:
+      return yield* drawPact(g, p);
     case 6:
       return yield* explore(g, p, a.x, true);
     case 7:
@@ -1100,6 +1128,8 @@ function* resolve(g, p, a) {
     case 'rest':
       if (x !== 'm' || p.m) gain(g, p, x, x === 'm' ? 1 : 2);
       return true;
+    case 'pact':
+      return g.version === '1.2' && !p.final && (yield* drawPact(g, p));
     case 'draw':
       draw(g, p, 2);
       return true;
@@ -1207,7 +1237,7 @@ function* dusk(g) {
   for (const b of [...g.bonds])
     if (b.due <= g.round) {
       const t = g.P[b.t];
-      if ([0, 5].includes(b.type)) finishBond(g, b);
+      if (b.met || [0, 5].includes(b.type)) finishBond(g, b);
       else if (
         b.type === 2 &&
         t.s >= 2 &&
@@ -1229,7 +1259,16 @@ function* dusk(g) {
     round: g.round,
     event: g.event,
     ms: Date.now() - g.started,
-    seats: g.P.map((p) => [p.b, p.s, p.m, p.z, p.marks.length, p.done, p.final?.path ?? -1]),
+    seats: g.P.map((p) => [
+      p.b,
+      p.s,
+      p.m,
+      p.z,
+      p.marks.length,
+      p.done,
+      p.final?.path ?? -1,
+      redemptionCount(g, p),
+    ]),
   });
   const winners = order
     .filter((p) => p.final && p.final.start < g.round)
@@ -1257,6 +1296,7 @@ function* play(g) {
   while (g.phase !== 'over') {
     yield* dawn(g);
     g.phase = 'talk';
+    for (const b of [...g.bonds]) if (b.met && b.due <= g.round) finishBond(g, b);
     for (const b of [...g.bonds]) if (b.type === 3 && b.due === g.round) yield* exchange(g, b);
     g.until = Date.now() + 90000;
     yield { kind: 'talk', requests: [] };
@@ -1332,36 +1372,40 @@ function advance(g) {
     ).unref();
   }
 }
-function start(ctx) {
+function cleanSettings(patch, base) {
+  const valid = (v) => ['1.1', '1.2'].includes(v);
+  return { version: valid(patch?.version) ? patch.version : valid(base?.version) ? base.version : '1.2' };
+}
+function start(ctx, settings) {
   const roles = shuffle(series(8));
-  const P = ctx
-    .onlineIds()
-    .map((pid, i) => ({
-      pid,
-      i,
-      role: roles.pop(),
-      loc: -1,
-      b: 10,
-      s: 5,
-      m: 5,
-      z: 0,
-      done: 0,
-      ban: 0,
-      hand: [],
-      fate: [],
-      art: [],
-      marks: [],
-      bin: [],
-      pacts: [],
-      plan: [],
-      sign: {},
-      hex: {},
-      visited: [],
-      sh: {},
-      r: {},
-    }));
+  const P = ctx.onlineIds().map((pid, i) => ({
+    pid,
+    i,
+    role: roles.pop(),
+    loc: -1,
+    b: 10,
+    s: 5,
+    m: 5,
+    z: 0,
+    done: 0,
+    partners: [],
+    ban: 0,
+    hand: [],
+    fate: [],
+    art: [],
+    marks: [],
+    bin: [],
+    pacts: [],
+    plan: [],
+    sign: {},
+    hex: {},
+    visited: [],
+    sh: {},
+    r: {},
+  }));
   const g = {
     id: 'moira',
+    version: cleanSettings(settings).version,
     ctx,
     P,
     deck: shuffle(series(80)),
@@ -1383,7 +1427,7 @@ function start(ctx) {
   };
   for (const p of P) {
     draw(g, p, 5);
-    p.pacts.push(g.contracts.pop());
+    if (g.version === '1.1') p.pacts.push(g.contracts.pop());
   }
   g.flow = play(g);
   advance(g);
@@ -1397,6 +1441,7 @@ function view(g, pid) {
   const pending = !!q && !(i in g.answers);
   const v = {
     id: g.id,
+    version: g.version,
     phase: g.phase,
     kind,
     rev: g.rev,
@@ -1433,6 +1478,7 @@ function view(g, pid) {
       sign: p.sign,
       hex: p.hex,
       done: p.done,
+      partners: p.partners,
       final: p.final,
       ban: p.ban,
       stayed: p.stayed,
@@ -1530,8 +1576,8 @@ function bot(g, pid) {
 module.exports = {
   name: '逆命者：冥界',
   minPlayers: 3,
-  defaults: () => ({}),
-  cleanSettings: () => ({}),
+  defaults: () => cleanSettings(),
+  cleanSettings,
   canStart: (_, n) => (n < 3 || n > 6 ? '需要 3 至 6 位玩家。' : null),
   start,
   view,

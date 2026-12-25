@@ -5,7 +5,7 @@ const E = require('../engine');
 const { cards, roles, places, relics, pacts, paths, events } = require('../cards');
 const R = E.rules;
 const ids = (n) => Array.from({ length: n }, (_, i) => 'seat' + i);
-const room = (n) => E.start({ onlineIds: () => ids(n), broadcast() {} });
+const room = (n, version = '1.2') => E.start({ onlineIds: () => ids(n), broadcast() {} }, { version });
 const id = (s) => cards.findIndex((c) => c.id === s);
 const move = (g, i, m) => E.pick(g, g.P[i].pid, { rev: g.rev, ...m });
 const ok = (g, i, m) => assert.equal(move(g, i, m).ok, true);
@@ -19,14 +19,14 @@ function settle(gen, choose = () => 0) {
   }
   return s.value;
 }
-function talk() {
-  const g = room(3);
+function talk(version) {
+  const g = room(3, version);
   for (const q of g.ask.requests.slice()) ok(g, q.i, { choice: 0 });
   assert.equal(g.ask.kind, 'talk');
   return g;
 }
-function clean() {
-  const g = talk();
+function clean(version) {
+  const g = talk(version);
   g.event = 0;
   g.first = 0;
   for (const p of g.P)
@@ -80,7 +80,7 @@ function verify(g) {
   assert.equal(new Set(owned).size, owned.length);
   for (const p of g.P) {
     for (const [r, n] of Object.entries({ b: 10, m: 8, s: 8, z: 10 })) assert.ok(p[r] >= 0 && p[r] <= n);
-    assert.ok(p.art.length <= 3 && p.fate.length <= 5 && p.pacts.length <= 3);
+    assert.ok(p.art.length <= 3 && p.fate.length <= 5 && p.pacts.length <= (g.version === '1.2' ? 2 : 3));
     assert.equal(new Set(p.marks).size, p.marks.length);
   }
 }
@@ -98,7 +98,9 @@ test('V1.1 inventory, independent setup, seat limits and private projection', ()
   assert.equal(new Set(cards.map((c) => c.id)).size, 40);
   assert.ok(E.canStart({}, 2) && E.canStart({}, 7));
   for (let n = 3; n <= 6; n++) {
-    const g = room(n);
+    const g = room(n, '1.1');
+    assert.ok(g.P.every((p) => p.pacts.length === 1));
+    assert.ok(!R.menu(g, g.P[0], 0).some((a) => a.k === 'pact'));
     verify(g);
     assert.equal(E.canStart({}, n), null);
     assert.equal(new Set(g.P.map((p) => p.role)).size, n);
@@ -213,7 +215,7 @@ test('payment is atomic, locked hand cannot be sacrificed and fate symbols rever
   assert.deepEqual(t.marks, [4]);
 });
 test('agreements need both parties, private proposals, immediate fulfillment and breach', () => {
-  const g = clean(),
+  const g = clean('1.1'),
     [a, b, c] = g.P;
   a.pacts = [2, 0];
   a.hand = [1];
@@ -298,6 +300,7 @@ test('three routes win only after the next erosion; transcendence requires both 
     g.round = 10;
     p.art = [0];
     p.done = 2;
+    p.partners = [1, 2];
     p.marks = [2, 3, 4, 6];
     p.z = i === 1 ? 7 : 0;
     if (i === 2) {
@@ -482,4 +485,163 @@ test('only the active room resumes its reveal after switching games', () => {
   E.stop(g);
   assert.ok(!g.ask);
   assert.equal(E.bot(g, g.P[0].pid), null);
+});
+
+test('V1.2 is the default and has no starter contracts for any seat count', () => {
+  assert.deepEqual(E.defaults(), { version: '1.2' });
+  assert.deepEqual(E.cleanSettings({ version: 'other' }, { version: '1.1' }), { version: '1.1' });
+  assert.deepEqual(E.cleanSettings({ version: '1.2', cheat: true }, { version: '1.1' }), E.defaults());
+  for (let n = 3; n <= 6; n++) {
+    const g = E.start({ onlineIds: () => ids(n), broadcast() {} });
+    assert.equal(view(g, 0).version, '1.2');
+    assert.equal(g.contracts.length, 12);
+    assert.ok(g.P.every((p) => p.pacts.length === 0));
+    assert.ok(g.P.every((p) => R.menu(g, p, 0).some((a) => a.k === 'pact' && a.pr === 2)));
+    verify(g);
+    E.stop(g);
+  }
+});
+test('a private draw costs a planned action, keeps one card, and bottoms the other', () => {
+  const g = clean(),
+    [p, t] = g.P;
+  g.contracts = [3, 4, 0];
+  g.events = [0];
+  g.P.forEach((q) => ok(g, q.i, { op: 'ready' }));
+  const pass = (a) => a.k === 'pass';
+  plan(g, 0, (a) => a.k === 'pact', pass);
+  for (const i of [1, 2]) plan(g, i, pass, pass);
+  reveal(g);
+  assert.equal(view(g, 0).options.length, 2);
+  assert.match(view(g, 0).options[0], /命運・不侵之誓/);
+  assert.equal(view(g, 1).options, undefined);
+  assert.equal(move(g, 1, { choice: 0 }).ok, false);
+  ok(g, 0, { choice: 1 });
+  assert.deepEqual(p.pacts, [4]);
+  assert.deepEqual(g.contracts, [0, 3]);
+  assert.deepEqual(view(g, t.i).pacts, []);
+  assert.equal(view(g, t.i).P[0].contracts, 1);
+  assert.ok(!JSON.stringify(view(g, t.i)).includes('共同試煉'));
+  reveal(g);
+  assert.equal(g.round, 2);
+  E.stop(g);
+});
+test('the action and weaver share the hand cap, recycle and short draw behavior', () => {
+  for (const k of ['pact', 'role']) {
+    const g = clean(),
+      [p] = g.P;
+    p.role = 5;
+    p.pacts = [2, 3];
+    g.contracts = [];
+    g.usedPacts = [0];
+    assert.ok(settle(R.resolve(g, p, { k })));
+    assert.deepEqual(p.pacts, [3, 0]);
+    assert.deepEqual(g.usedPacts, [2]);
+    p.pacts = [];
+    g.usedPacts = [];
+    assert.equal(settle(R.resolve(g, p, { k: 'pact' })), false);
+    E.stop(g);
+  }
+});
+test('a V1.2 loan can only be repaid next round and is ordinary credit', () => {
+  const g = clean(),
+    [p, t] = g.P;
+  p.pacts = [2];
+  p.role = 5;
+  assert.ok(R.accept(g, { a: 0, t: 1, id: 2 }));
+  assert.equal(move(g, 1, { op: 'repay', id: 2 }).ok, false);
+  assert.equal(t.s, 7);
+  assert.equal(t.done, 0);
+  g.round++;
+  ok(g, 1, { op: 'repay', id: 2 });
+  assert.equal(p.done, 1);
+  assert.equal(t.done, 1);
+  assert.equal(p.s, 7);
+  assert.deepEqual(p.partners, []);
+  assert.deepEqual(t.partners, []);
+  t.loc = 0;
+  t.fate = [0];
+  assert.ok(settle(R.resolve(g, t, { k: 'trial', x: 0 })));
+  E.stop(g);
+});
+test('early crossing and joint trials are credited once at next negotiation', () => {
+  for (const type of [1, 4]) {
+    const g = clean(),
+      [p, t] = g.P;
+    g.events = [0];
+    p.pacts = [type];
+    p.hand = [0];
+    assert.ok(R.accept(g, { a: 0, t: 1, id: type, card: 0 }));
+    if (type === 1) R.move(g, t, 0);
+    else {
+      t.loc = 4;
+      t.stayed = true;
+      t.fate = [40];
+      assert.ok(settle(R.resolve(g, t, { k: 'trial', x: 4 })));
+    }
+    assert.ok(g.bonds[0].met);
+    assert.equal(t.done, 0);
+    g.P.forEach((q) => ok(g, q.i, { op: 'ready' }));
+    const pass = (a) => a.k === 'pass';
+    g.P.forEach((q) => plan(g, q.i, pass, pass));
+    reveal(g);
+    reveal(g);
+    if (type === 4) ok(g, 1, { choice: 0 }); // Elysium upkeep
+    assert.equal(g.ask.kind, 'talk');
+    assert.equal(g.bonds.length, 0);
+    assert.equal(g.round, 2);
+    assert.equal(p.done, 1);
+    assert.equal(t.done, 1);
+    assert.deepEqual(t.partners, type === 1 ? [] : [0]);
+    assert.equal(g.history[0].seats[0][5], 0);
+    E.stop(g);
+  }
+});
+test('only distinct fate partners advance redemption, including reciprocal proposals', () => {
+  const g = clean(),
+    [p] = g.P;
+  p.marks = [4];
+  p.art = [4];
+  function fulfill(id, a, t) {
+    const b = { id, type: id % 6, a, t, due: g.round };
+    g.bonds.push(b);
+    R.finishBond(g, b);
+  }
+  fulfill(1, 0, 2);
+  fulfill(3, 2, 0);
+  assert.ok(!R.qualify(g, p, 0));
+  fulfill(0, 0, 1);
+  fulfill(4, 1, 0);
+  assert.equal(p.done, 4);
+  assert.deepEqual(p.partners, [1]);
+  assert.ok(!R.qualify(g, p, 0));
+  fulfill(6, 2, 0);
+  assert.ok(R.qualify(g, p, 0));
+  assert.deepEqual(view(g, 1).P[0].partners, [1, 2]);
+  E.stop(g);
+});
+test('blood alliance requires actual shared damage in V1.2 only', () => {
+  for (const [version, attack, armor, credit] of [
+    ['1.1', false, 0, 1],
+    ['1.2', false, 0, 0],
+    ['1.2', true, 1, 0],
+    ['1.2', true, 0, 1],
+  ]) {
+    const g = clean(version),
+      [p, t] = g.P;
+    p.b = t.b = 5;
+    p.pacts = [5];
+    t.r.armor = armor;
+    assert.ok(R.accept(g, { a: 0, t: 1, id: 5 }));
+    if (attack) assert.ok(playCard(g, 2, 'F01', { t: 0 }));
+    const before = t.b;
+    g.round = 2;
+    settle(R.dusk(g));
+    assert.equal(g.bonds.length, 0);
+    assert.equal(p.done, credit);
+    assert.equal(t.b, before + credit * 2);
+    assert.equal(t.z, 0);
+    assert.equal(t.s, 5);
+    assert.deepEqual(t.partners, credit && version === '1.2' ? [0] : []);
+    E.stop(g);
+  }
 });
