@@ -7,7 +7,7 @@ from math import sin, cos, pi
 import bpy
 
 ROOT = Path(__file__).resolve().parent
-OUT = ROOT.parents[1] / 'public/games/splendor/art'
+OUT = ROOT.parents[1] / 'shared/splendor/public/art'
 OUT.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s = bpy.context.scene

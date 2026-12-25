@@ -1,65 +1,19 @@
-/*
- * The party room: join with a name, see who's here, send emotes, and let the host pick a game.
- * Games played inside the room register themselves with Hub.registerGame (see
- * public/games/fifth-element/client.js). Pencils Down runs on its own page.
- */
-window.Hub = (() => {
-'use strict';
+import { openSession } from './game-session.mjs';
 
-/* Every game the host can pick. A game marked ready:false shows as "coming soon". */
-const GAME_LIST = [
-  { id: 'pencils', name: 'Pencils Down', players: '2–12 players', ready: true,
-    blurb: 'One letter, a handful of categories, one minute. Fill every box and shout stop.' },
-  { id: 'fifth', name: 'The Fifth Element', players: '2+ players', ready: true,
-    blurb: 'Five magic items, one card. Grab the right one before anyone else does.' },
-  { id: 'dune', name: 'Dune: Imperium', players: '2–4 players', ready: true,
-    blurb: 'Practice table · Roll for seats and leaders, send agents and fight for Arrakis. Choose Rise of Ix and Immortality independently.' },
-  { id: 'splendor', name: 'Splendor', players: '2–4 players', ready: true,
-    blurb: 'Build a collection of gems. Play the base game or mix in Cities, Trading Posts, Orient and Strongholds.' },
-  { id: 'splendor3d', name: '3D Splendor', players: '2–4 players', ready: true,
-    blurb: 'Take a seat in Lantern Bay. Look around, lean over the cards and talk with friends.' },
-  { id: 't7', name: 'The Triple Seven', players: '2+ players', ready: true,
-    blurb: 'Keep your face-down cards low. Swap, peek, lock and steal. Three 7s is a perfect zero.' },
-  { id: 'cc', name: 'Countercurrent: The Pelagos Protocol', players: '3–4 players', ready: true,
-    blurb: 'Two compound samples are sealed away. Scan, trade and steal from rival teams, then claim the formula first.' },
-  { id: 'tide', name: 'The Turning Tide', players: '2–4 players', ready: true,
-    blurb: 'Scout hidden waters, board rival ships and claim the most of the 4×4 chart. Tide beats Powder beats Gale beats Stone.' },
-  { id: 'ss', name: 'Signal Salvage', players: '2–8 players', ready: true,
-    blurb: 'Scan a derelict station for salvage. Push your luck: the same signal twice and your run collapses.' },
-  { id: 'sl', name: 'Starlight Signal', players: '2–6 players', ready: true,
-    blurb: 'Flip star cards and race to the bell when one colour shows exactly five stars. A comet makes it four.' },
-  { id: 'spell', name: 'Spellbound Mayhem 咒語大亂鬥', players: '2+ players', ready: true,
-    blurb: '看得到別人的符石，卻看不到自己的。猜對就施放咒語，先到目標分數獲勝。' },
-  { id: 'bw11', name: 'Black, White & Eleven', players: '2+ players', ready: true,
-    blurb: 'Guess the hidden numbers in everyone’s tiles. Lie, call bluffs, and feed the Liar’s Pot.' },
-  { id: 'ember', name: 'The Ember Crown', players: '3–4 players', ready: true,
-    blurb: 'Every rival hides a hand of relics. Scout, spy and steal, then name their whole hand to knock them out.' }
-];
+// The catalog is built by the server from the installed game folders.
+let GAME_LIST = [];
+const choices = new Map();
+let active = null;
+let wasPlaying = false;
+let roomCode = null;
 
-/* A line icon and an accent hue for each game, so the cards are easy to tell apart. */
 const svg = (d, extra) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra || ''}>${d}</svg>`;
-const ICON = {
-  pencils: '<path d="M4 20l4.2-1L19.5 7.7a2.1 2.1 0 0 0-3-3L5.2 15.8z"/><path d="M14.5 6.5l3 3"/>',
-  fifth: '<path d="M6.5 3.5h11L21 9l-9 11.5L3 9z"/><path d="M3 9h18M9.5 3.5 12 9l2.5-5.5M12 9v11.5"/>',
-  splendor3d: '<path d="M12 2 22 7v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5"/>',
-  dune: '<circle cx="15" cy="8" r="4"/><path d="M2 18Q9 7 22 18M2 21Q12 12 22 20M2 14l4-4 2 2"/>',
-  splendor: '<ellipse cx="12" cy="16" rx="9" ry="4"/><path d="M3 16v2c0 2 4 4 9 4s9-2 9-4v-2M5 7l4-5h6l4 5-7 7zM5 7h14M9 2l3 5 3-5M12 7v7"/>',
-  t7: '<rect x="3.5" y="6" width="12" height="15" rx="2"/><path d="M8.5 3h10a2 2 0 0 1 2 2v12"/><path d="M7 10.5h5l-3 6.5"/>',
-  cc: '<path d="M9 3h6M10 3v6.2L4.8 18a2 2 0 0 0 1.7 3h11a2 2 0 0 0 1.7-3L14 9.2V3"/><path d="M7.4 15h9.2"/>',
-  tide: '<path d="M2 9c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 20.5c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/>',
-  ss: '<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
-  sl: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
-  spell: '<path d="M4 20 15 9M13 7l4 4"/><path d="M18 2.5v3.5M16.25 4.25h3.5M20.5 10v2.5M19.25 11.25h2.5M8.5 3.5v2.5M7.25 4.75h2.5"/>',
-  bw11: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8.5 9.5 10 8v8.5M14 9.5 15.5 8v8.5"/>',
-  ember: '<path d="M3 8.5l4.5 4L12 5l4.5 7.5 4.5-4-2 11H5z"/><path d="M5.5 16.5h13"/>'
-};
-const HUE = { splendor3d: 181, dune: 28, splendor: 32, pencils: 42, fifth: 275, t7: 352, cc: 172, tide: 205, ss: 140, sl: 48, spell: 318, bw11: 232, ember: 18 };
 const UI = {
   users: '<path d="M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7.5" r="3.5"/><path d="M22 20v-1a4 4 0 0 0-3-3.9M16 4.1a3.5 3.5 0 0 1 0 6.8"/>',
   bot: '<rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 4.5V8M9.5 13v1M14.5 13v1M2.5 13v2M21.5 13v2"/><circle cx="12" cy="3.5" r="1"/>',
   bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
-  pen: ICON.pencils,
+  pen: '<path d="M4 20l4.2-1L19.5 7.7a2.1 2.1 0 0 0-3-3L5.2 15.8z"/><path d="M14.5 6.5l3 3"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
 };
@@ -68,8 +22,8 @@ const ui = (k, size) => svg(UI[k], ` class="ic" width="${size || 18}" height="${
    in the room only the selected game shows its description. */
 const compactGames = matchMedia('(max-width: 620px)');
 function gameCard(g, room) {
-  const style = `style="--gh:${HUE[g.id] == null ? 260 : HUE[g.id]}"`;
-  const head = tag => `<span class="gico" aria-hidden="true">${svg(ICON[g.id] || ICON.sl)}</span>
+  const style = `style="--gh:${g.hue ?? 260}"`;
+  const head = tag => `<span class="gico" aria-hidden="true">${svg(g.icon || UI.pen)}</span>
       <span class="gtext"><${tag} class="gtitle">${esc(g.name)}</${tag}><span class="tag">${g.ready ? ui('users', 14) + esc(g.players) : 'Coming soon'}</span></span>`;
   const blurb = `<p>${esc(g.blurb)}</p>`;
   if (!room) {
@@ -108,12 +62,11 @@ function codeFromUrl() {
   return m ? m[1].toUpperCase() : '';
 }
 
-const games = {};
 const S = {
   st: null, offset: 0, connected: false, everConnected: false,
   code: codeFromUrl(), name: store.get('pd.name') || '',
   joined: false, joining: false, homeError: '', built: '', arm: null,
-  catalog: { emotes: [], fifth: { themes: [], deckSizes: [] } }, emoteAt: 0
+  catalog: { emotes: [] }, emoteAt: 0
 };
 const now = () => Date.now() + S.offset;
 const isHost = () => !!(S.st && S.st.hostPid === S.st.you);
@@ -143,7 +96,7 @@ function avatar(pid, size) {
 }
 
 /* ---------- connection ---------- */
-const socket = io();
+const socket = io({ autoConnect: false });
 socket.on('connect', () => {
   S.connected = true; S.everConnected = true;
   if (S.code && S.name && (S.joined || !S.st)) join(S.code, S.name, true);
@@ -158,9 +111,11 @@ socket.on('state', st => {
 });
 socket.on('goto', p => { if (p && typeof p.url === 'string' && p.url.startsWith('/')) location.href = p.url; });
 socket.on('emote', p => Shared.emotes.play(p.pid, p.id));
+socket.on('gameError', () => toast('This game stopped unexpectedly. You can start another game in this room.'));
 socket.on('fx', fx => {
   const st = S.st;
-  if (st && st.game && games[st.game.id] && games[st.game.id].fx) games[st.game.id].fx(fx, st.game, api);
+  try { if (st?.game) active?.client?.fx?.(fx, st.game); }
+  catch (err) { active.fail(err); }
 });
 socket.on('kicked', () => {
   S.st = null; S.joined = false; S.code = ''; S.built = '';
@@ -231,21 +186,42 @@ function render() {
   renderNotice();
   Shared.emotes.show(!!S.st);
   Shared.keepAwake(!!(S.st && S.st.game)); // keep the phone screen on during a game
-  noticeMyMove();
   rememberSettings();
   const st = S.st;
   const main = $('main');
-  if (st?.game?.id!=='splendor'||st.selected!=='splendor3d') window.LanternTable?.stop();
-  $('roomchip').innerHTML = st ? `Room <b>${esc(st.code)}</b>` : '';
-  if (!st) return renderHome(main);
-  if (st.game && games[st.game.id]) {
-    document.title = (st.selected==='splendor3d'?'3D Splendor':games[st.game.id].title) + ' · Game Night';
-    games[st.game.id].render(main, st, api);
-    return fitGame();
+  const choice = choices.get(st?.selected);
+  if (active?.choice !== choice || roomCode !== st?.code || (wasPlaying && !st?.game)) {
+    active?.close();
+    active = choice ? openSession(choice, api, socket, render) : null;
+    roomCode = st?.code;
+    S.arm = null;
+    S.built = '';
   }
+  wasPlaying = !!st?.game;
   document.title = 'Game Night';
-  renderRoom(main, st);
-  fitGame();
+  $('roomchip').innerHTML = st ? `Room <b>${esc(st.code)}</b>` : '';
+  if (!st) {
+    renderHome(main);
+    fitGame();
+    return;
+  }
+  try {
+    noticeMyMove();
+    if (!st.game) {
+      renderRoom(main, st);
+    } else if (active?.client?.render) {
+      document.title = (active.client.title || choice.name) + ' · Game Night';
+      active.client.render(main, st);
+    } else {
+      const message = active && !active.error ? 'Loading game…' : 'This game could not load. Refresh to try again.';
+      main.innerHTML = `<section class="panel pad" role="status">${message}
+        ${isHost() ? '<button type="button" class="btn" data-act="toRoomNow">Back to room</button>' : ''}</section>`;
+    }
+    fitGame();
+  } catch (error) {
+    if (!active || active.error) throw error;
+    active.fail(error);
+  }
 }
 
 /* On a computer, a game fills exactly the window: no scrolling and no zooming needed.
@@ -253,7 +229,8 @@ function render() {
    (a big group, a small window), the whole game is shrunk just enough to fit. */
 const fitsScreen = () => window.innerWidth >= 900 && window.innerHeight >= 480 && matchMedia('(hover: hover) and (pointer: fine)').matches;
 function fitGame() {
-  const sec = $('main').querySelector(':scope > section.fe, :scope > section.bw, :scope > section.sp, :scope > section.t7, :scope > section.ec, :scope > section.cc, :scope > section.tt, :scope > section.ss, :scope > section.sl');
+  const sec = S.st?.game && active?.choice.fit && active.client
+    ? $('main').querySelector(':scope > section') : null;
   const on = !!sec && fitsScreen();
   document.body.classList.toggle('fitmode', on);
   if (!sec) return;
@@ -347,7 +324,7 @@ function noticeMyMove() {
   const st = S.st;
   let msg = '';
   if (st && st.game) {
-    const g = games[st.game.id];
+    const g = active?.client;
     msg = (g && g.myMove && g.myMove(st)) || '';
     if (!S.hadGame) msg = msg || 'Game starting';
   }
@@ -357,7 +334,6 @@ function noticeMyMove() {
 }
 
 /* ---------- fastest reactions tonight, one list per speed game ---------- */
-const REACTION_WHAT = { fifth: 'each player’s best correct click', sl: 'each player’s best correct bell ring' };
 function reactionBoard(st) {
   const groups = (st.reactions || []).filter(x => x.list && x.list.length);
   if (!groups.length) return '';
@@ -365,13 +341,13 @@ function reactionBoard(st) {
   if (groups.length === 1) {
     const g = groups[0];
     return `<section class="panel">
-    <header class="panel-head"><h2 class="withic">${ui('bolt', 20)}Fastest reactions tonight</h2><span class="muted">${esc(g.name)} · ${esc(REACTION_WHAT[g.game] || 'each player’s best')}</span></header>
+    <header class="panel-head"><h2 class="withic">${ui('bolt', 20)}Fastest reactions tonight</h2><span class="muted">${esc(g.name)} · ${esc(choices.get(g.game)?.reaction || 'each player’s best')}</span></header>
     ${list(g.list)}
   </section>`;
   }
   return `<section class="panel">
     <header class="panel-head"><h2 class="withic">${ui('bolt', 20)}Fastest reactions tonight</h2><span class="muted">Each player’s best, game by game</span></header>
-    <div class="board">${groups.map(g => `<div><h3 class="boardh">${esc(g.name)} <small class="muted">· ${esc(REACTION_WHAT[g.game] || 'best')}</small></h3>${list(g.list)}</div>`).join('')}</div>
+    <div class="board">${groups.map(g => `<div><h3 class="boardh">${esc(g.name)} <small class="muted">· ${esc(choices.get(g.game)?.reaction || 'best')}</small></h3>${list(g.list)}</div>`).join('')}</div>
   </section>`;
 }
 
@@ -453,7 +429,7 @@ function openProfile() {
 /* room */
 function renderRoom(main, st) {
   S.built = 'room:' + st.code;
-  if (games[st.selected]?.lobby?.(main, st)) return;
+  if (active?.client?.lobby?.(main, st)) return;
   const host = isHost();
   const link = location.origin + '/' + st.code;
   const crowd = st.players.map(p => {
@@ -465,21 +441,26 @@ function renderRoom(main, st) {
     return `<li>${mine ? `<button type="button" class="avbtn" data-act="edit-me" title="Change your name or colour" aria-label="Change your name or colour">${avatar(p.pid)}<span class="pen" aria-hidden="true">${ui('pen', 12)}</span></button>` : avatar(p.pid)}<span class="nm">${esc(p.name)}</span><span class="sub">${mine ? '<button type="button" class="linkbtn" data-act="edit-me">you · edit</button>' : (p.bot ? `<span class="pill">${ui('bot', 13)}bot</span>` : (p.connected ? '' : '<span class="pill away">away</span>'))}${promote}${kick}</span></li>`;
   }).join('');
   const cards = GAME_LIST.map(g => gameCard(g, st)).join('');
-  const sel = GAME_LIST.find(g => g.id === st.selected) || GAME_LIST[0];
+  const sel = choices.get(st.selected);
+  const external = choices.get(st.external?.id);
   let settings = '';
-  if (sel.id === 'pencils') {
-    settings = `<div class="setting stack"><span class="label">How it works</span><p class="muted" style="margin:0">Starting it takes everyone in the room to Pencils Down. The host sets the rounds, time, categories and letters there, then starts the game. When you’re done, use “Back to the party room”.</p></div>`;
-  } else if (games[sel.id] && games[sel.id].settings) {
-    settings = games[sel.id].settings(st, api);
+  if (!sel || active?.error) {
+    settings = '<p role="alert">This game is unavailable. Choose another game or refresh to try again.</p>';
+  } else if (!active?.client) {
+    settings = '<p role="status">Loading game…</p>';
+  } else if (sel.instructions) {
+    settings = `<div class="setting stack"><span class="label">How it works</span><p class="muted" style="margin:0">${esc(sel.instructions)}</p></div>`;
+  } else {
+    settings = active.client.settings?.(st) || '';
   }
   const online = st.players.filter(p => p.connected).length;
-  const start = host
-    ? `<span class="startsel"><span class="gico" style="--gh:${HUE[sel.id]}" aria-hidden="true">${svg(ICON[sel.id])}</span><span><span class="eyebrow">Up next · ${online} player${online === 1 ? '' : 's'} here</span><b>${esc(sel.name)}</b></span></span><button type="button" class="btn primary big" data-act="start">Start game${ui('arrow')}</button>`
-    : `<span class="startsel"><span class="gico" style="--gh:${HUE[sel.id]}" aria-hidden="true">${svg(ICON[sel.id])}</span><span><span class="eyebrow">Up next</span><b>${esc(sel.name)}</b></span></span><span class="muted waiting"><span class="dotpulse" aria-hidden="true"></span>Waiting for ${esc(nameOf(st.hostPid))} to start</span>`;
+  const start = !sel ? '<span>No games are installed.</span>' : host
+    ? `<span class="startsel"><span class="gico" style="--gh:${sel.hue ?? 260}" aria-hidden="true">${svg(sel.icon || UI.pen)}</span><span><span class="eyebrow">Up next · ${online} player${online === 1 ? '' : 's'} here</span><b>${esc(sel.name)}</b></span></span><button type="button" class="btn primary big" data-act="start" ${active?.client ? '' : 'disabled'}>Start game${ui('arrow')}</button>`
+    : `<span class="startsel"><span class="gico" style="--gh:${sel.hue ?? 260}" aria-hidden="true">${svg(sel.icon || UI.pen)}</span><span><span class="eyebrow">Up next</span><b>${esc(sel.name)}</b></span></span><span class="muted waiting"><span class="dotpulse" aria-hidden="true"></span>Waiting for ${esc(nameOf(st.hostPid))} to start</span>`;
   keepFocus(main, () => {
     main.innerHTML = `
     <section class="panel">
-      ${st.pencils ? `<div class="banner"><strong>Pencils Down is open.</strong><a class="btn primary" href="/pencils-down/${esc(st.code)}">Go to Pencils Down</a>${host ? '<span class="muted">Or pick another game below to bring everyone back.</span>' : ''}</div>` : ''}
+      ${external ? `<div class="banner"><strong>${esc(external.name)} is open.</strong><a class="btn primary" href="${esc(st.external.url)}">Go to ${esc(external.name)}</a>${host ? '<span class="muted">Or pick another game below to bring everyone back.</span>' : ''}</div>` : ''}
       <div class="invitebox">
         <div class="invitetext">
           <div class="eyebrow">Room code</div><div class="code">${esc(st.code)}</div>
@@ -506,12 +487,16 @@ function renderRoom(main, st) {
 }
 
 /* ---------- events ---------- */
-const handlers = {}; // extra data-act handlers from games
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
   const act = b.dataset.act, k = b.dataset.k, st = S.st;
-  if (handlers[act]) return handlers[act](b, k, e);
+  const session = active;
+  const handler = session?.handlers.get(act);
+  if (handler) {
+    try { return await handler(b, k, e); }
+    catch (err) { session.fail(err); return; }
+  }
   switch (act) {
     case 'forget-code': S.code = ''; S.homeError = ''; history.replaceState(null, '', '/'); render(); break;
     case 'copy': {
@@ -563,7 +548,9 @@ window.addEventListener('popstate', () => { S.code = codeFromUrl(); if (!S.st) {
 
 setInterval(() => {
   const st = S.st;
-  if (st && st.game && games[st.game.id] && games[st.game.id].tick) games[st.game.id].tick(st, api);
+  if (st?.game) {
+    try { active?.client?.tick?.(st); } catch (err) { active.fail(err); }
+  }
   if (S.arm && Date.now() - S.arm.at >= 3500) { S.arm = null; render(); }
 }, 100);
 
@@ -579,27 +566,28 @@ function dd(key, label, body, cls) {
 
 /* What games get to use. */
 const api = {
-  setTableListening(match) { if(socket.connected) socket.emit('seatListen',match); },
-  listenToTable(fn) {
-    socket.on('seatVoice', fn);
-    return () => socket.off('seatVoice',fn);
-  },
-  talkAtTable(match, data) {
-    if(socket.connected) socket.volatile.emit('seatVoice',match,data);
-  },
   S, esc, emit, now, toast, setText, keepFocus, avatar, hueOf, nameOf, player, isHost, armed, arm, render, dd,
   get catalog() { return S.catalog; },
   get st() { return S.st; },
-  on(act, fn) { handlers[act] = fn; }
 };
+window.Hub = { api };
 
-return {
-  api,
-  registerGame(id, g) { games[id] = g; },
-  boot() {
-    render();
-    $('soundSlot').innerHTML = Shared.soundButtonHTML();
-    fetch('/catalog.json').then(r => r.json()).then(c => { S.catalog = c; Shared.emotes.set(c.emotes); S.built = ''; render(); }).catch(() => {});
+async function boot() {
+  $('soundSlot').innerHTML = Shared.soundButtonHTML();
+  try {
+    const response = await fetch('/catalog.json', { cache: 'no-cache' });
+    if (!response.ok) throw new Error('Unable to fetch games');
+    S.catalog = await response.json();
+    GAME_LIST = S.catalog.games;
+    for (const game of GAME_LIST) choices.set(game.id, game);
+    Shared.emotes.set(S.catalog.emotes);
+  } catch (err) {
+    console.error(err);
+    $('main').innerHTML = '<p role="alert">Could not load the game list. <button class="btn" id="retry">Try again</button></p>';
+    $('retry').onclick = () => location.reload();
+    return;
   }
-};
-})();
+  render();
+  socket.connect();
+}
+boot();

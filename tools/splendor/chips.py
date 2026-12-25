@@ -8,7 +8,7 @@ import bpy
 from math import pi, cos, sin
 
 dest = Path(sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv
-            else 'public/games/splendor/art').resolve()
+            else 'shared/splendor/public/art').resolve()
 dest.mkdir(exist_ok=True, parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
