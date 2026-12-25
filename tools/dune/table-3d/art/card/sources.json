@@ -1,0 +1,209 @@
+{
+  "victory-point": {
+    "card": "base-conflict-battle-for-arrakeen",
+    "rect": [
+      240,
+      236,
+      210,
+      205
+    ]
+  },
+  "intrigue": {
+    "card": "base-conflict-battle-for-arrakeen",
+    "rect": [
+      185,
+      830,
+      150,
+      215
+    ]
+  },
+  "solari": {
+    "card": "base-conflict-battle-for-arrakeen",
+    "rect": [
+      725,
+      835,
+      210,
+      210
+    ]
+  },
+  "spice": {
+    "card": "base-conflict-battle-for-arrakeen",
+    "rect": [
+      410,
+      830,
+      235,
+      222
+    ]
+  },
+  "water": {
+    "card": "base-imperium-duncan-idaho",
+    "rect": [
+      280,
+      1025,
+      125,
+      170
+    ]
+  },
+  "troop": {
+    "card": "base-imperium-duncan-idaho",
+    "rect": [
+      520,
+      1025,
+      153,
+      170
+    ]
+  },
+  "draw-card": {
+    "card": "base-imperium-duncan-idaho",
+    "rect": [
+      670,
+      1025,
+      110,
+      170
+    ]
+  },
+  "strength": {
+    "card": "base-imperium-duncan-idaho",
+    "rect": [
+      488,
+      1240,
+      122,
+      162
+    ]
+  },
+  "city": {
+    "card": "base-imperium-duncan-idaho",
+    "rect": [
+      48,
+      873,
+      125,
+      115
+    ]
+  },
+  "landsraad": {
+    "card": "immortality-imperium-bene-tleilax-researcher",
+    "rect": [
+      40,
+      890,
+      142,
+      101
+    ]
+  },
+  "spice-trade": {
+    "card": "base-imperium-fremen-camp",
+    "rect": [
+      43,
+      860,
+      150,
+      125
+    ]
+  },
+  "persuasion-1": {
+    "card": "base-starter-diplomacy",
+    "rect": [
+      420,
+      1220,
+      220,
+      230
+    ]
+  },
+  "persuasion-2": {
+    "card": "base-imperium-fremen-camp",
+    "rect": [
+      360,
+      1220,
+      200,
+      240
+    ]
+  },
+  "influence": {
+    "card": "base-conflict-cloak-and-dagger",
+    "rect": [
+      240,
+      200,
+      230,
+      250
+    ]
+  },
+  "technology": {
+    "card": "ix-imperium-ixian-engineer",
+    "rect": [
+      370,
+      1010,
+      300,
+      210
+    ]
+  },
+  "trash": {
+    "card": "ix-imperium-shai-hulud",
+    "rect": [
+      200,
+      1010,
+      235,
+      220
+    ]
+  },
+  "discard": {
+    "card": "ix-imperium-freighter-fleet",
+    "rect": [
+      25,
+      1260,
+      110,
+      180
+    ]
+  },
+  "specimen": {
+    "card": "immortality-imperium-bene-tleilax-lab",
+    "rect": [
+      390,
+      1010,
+      295,
+      175
+    ]
+  },
+  "genetic-marker": {
+    "card": "immortality-imperium-bene-tleilax-lab",
+    "rect": [
+      390,
+      1320,
+      115,
+      140
+    ]
+  },
+  "research": {
+    "card": "immortality-starter-experimentation",
+    "rect": [
+      442,
+      1055,
+      185,
+      136
+    ]
+  },
+  "tleilaxu": {
+    "card": "immortality-intrigue-illicit-dealings",
+    "rect": [
+      315,
+      445,
+      410,
+      395
+    ]
+  },
+  "dreadnought": {
+    "card": "ix-intrigue-advanced-weaponry",
+    "rect": [
+      560,
+      380,
+      270,
+      265
+    ]
+  },
+  "shipping": {
+    "card": "ix-intrigue-expedite",
+    "rect": [
+      368,
+      855,
+      275,
+      290
+    ]
+  }
+}

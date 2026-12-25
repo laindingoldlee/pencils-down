@@ -5,7 +5,7 @@
  * Friends meet in a party room (public/index.html), send emotes, and the host picks a game:
  *  - Games that run inside the room live in games/ and plug in through GAMES below
  *    (The Fifth Element, Black, White & Eleven, Spellbound Mayhem, The Triple Seven, Countercurrent,
- *    The Ember Crown, The Turning Tide, Signal Salvage, Starlight Signal and Splendor).
+ *    The Ember Crown, The Turning Tide, Signal Salvage, Starlight Signal, Splendor and Dune: Imperium).
  *  - Pencils Down has its own page and server code (games/pencils-down.js). Starting it
  *    opens a Pencils Down game with the room's code and sends everyone there.
  *
@@ -30,12 +30,13 @@ const tide = require('./games/turning-tide');
 const ss = require('./games/signal-salvage');
 const sl = require('./games/starlight-signal');
 const splendor = require('./games/splendor');
+const dune = require('./games/dune');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 
-const GAMES = { fifth, bw11, spell, t7, ember, cc, tide, ss, sl, splendor };                       // games played inside the room
-const ALL_GAMES = ['pencils', 'fifth', 'bw11', 'spell', 't7', 'ember', 'cc', 'tide', 'ss', 'sl', 'splendor', 'splendor3d']; // everything the host can pick
+const GAMES = { fifth, bw11, spell, t7, ember, cc, tide, ss, sl, splendor, dune };                       // games played inside the room
+const ALL_GAMES = ['pencils', 'fifth', 'bw11', 'spell', 't7', 'ember', 'cc', 'tide', 'ss', 'sl', 'splendor', 'splendor3d', 'dune']; // everything the host can pick
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O, they look like 1 and 0
 const MAX_PLAYERS = 20;
 const MAX_ROOMS = 500;
@@ -124,6 +125,18 @@ app.get(/^\/qr\/([A-Za-z]{4})\.svg$/, (req, res) => {
     .then(svg => { res.set('Cache-Control', 'public, max-age=3600'); res.type('image/svg+xml').send(svg); })
     .catch(() => res.status(500).end());
 });
+// Load the separate pass-and-play preview only when someone opens it.
+let duneTable;
+app.get('/games/dune/table-3d.html', async (req, res, next) => {
+  try {
+    if (!duneTable) duneTable = require('./tools/dune/table-3d/standalone.cjs')();
+    const page = await duneTable;
+    res.set('Cache-Control', 'no-cache').type('html').send(page);
+  } catch (error) {
+    duneTable = undefined;
+    next(error);
+  }
+});
 app.use(express.static(PUBLIC, {
   maxAge: '5m',
   // Pages and scripts are always re-checked, so an update reaches everyone the next time they open the link.
@@ -206,7 +219,7 @@ function publicState(room, forPid) {
     serverNow: Date.now()
   };
 }
-const GAME_NAMES = { pencils: 'Pencils Down', fifth: 'The Fifth Element', bw11: 'Black, White & Eleven', spell: 'Spellbound Mayhem', t7: 'The Triple Seven', sl: 'Starlight Signal', splendor: 'Splendor' };
+const GAME_NAMES = { pencils: 'Pencils Down', fifth: 'The Fifth Element', bw11: 'Black, White & Eleven', spell: 'Spellbound Mayhem', t7: 'The Triple Seven', sl: 'Starlight Signal', splendor: 'Splendor', dune: 'Dune: Imperium' };
 function recordWin(room, game, winners, names) {
   room.wins.push({ game, name: GAME_NAMES[game] || game, at: Date.now(),
     winners: winners.map(pid => ({ pid, name: (names && names[pid]) || (room.players.get(pid) || {}).name || 'Someone' })) });
@@ -510,8 +523,8 @@ io.on('connection', socket => {
     const c = ctx();
     if (!c || !c.isHost || !c.room.game || !['final', 'over'].includes(c.room.game.phase)) return reply({ ok: false });
     const id = c.room.game.id;
-    if (id === 'splendor') {
-      const why = splendor.canStart(c.room.settings[id], gameCtx(c.room).onlineIds().length);
+    if (id === 'splendor' || id === 'dune') {
+      const why = GAMES[id].canStart(c.room.settings[id], gameCtx(c.room).onlineIds().length);
       if (why) return reply({ ok: false, error: why });
     }
     endGame(c.room);

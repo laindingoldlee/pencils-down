@@ -1,0 +1,1228 @@
+{
+  "unit": "cm",
+  "counts": {
+    "base-player-agent": 12,
+    "base-player-cube": 64,
+    "base-player-control-marker": 12,
+    "base-player-score-marker": 4,
+    "base-player-combat-marker": 4,
+    "base-player-councilor-token": 4,
+    "ix-player-dreadnought": 8,
+    "ix-player-freighter": 4,
+    "immortality-player-research-token": 4,
+    "immortality-player-tleilaxu-token": 4,
+    "immortality-player-family-atomics-token": 4,
+    "base-token-spice-1": 20,
+    "base-token-solari-1": 20,
+    "base-token-spice-5": 3,
+    "base-token-solari-5": 4,
+    "base-token-water": 15,
+    "base-token-mentat": 1,
+    "base-token-alliance-token": 4,
+    "base-token-baron-harkonnen-token": 4,
+    "ix-token-snooper-token": 4,
+    "base-token-first-player-marker": 1
+  },
+  "pieces": [
+    {
+      "id": "base-player-agent",
+      "mesh": "agent",
+      "finish": "Crimson",
+      "object": "Agent \u2022 01 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-agent",
+      "mesh": "agent",
+      "finish": "Crimson",
+      "object": "Agent \u2022 02 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-agent",
+      "mesh": "agent",
+      "finish": "Crimson",
+      "object": "Agent \u2022 03 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Crimson",
+      "object": "Cube \u2022 01 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Crimson",
+      "object": "Cube \u2022 02 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Crimson",
+      "object": "Cube \u2022 03 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Crimson",
+      "object": "Cube \u2022 04 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Crimson",
+      "object": "Cube \u2022 05 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Crimson",
+      "object": "Cube \u2022 06 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Crimson",
+      "object": "Cube \u2022 07 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Crimson",
+      "object": "Cube \u2022 08 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Crimson",
+      "object": "Cube \u2022 09 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Crimson",
+      "object": "Cube \u2022 10 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Crimson",
+      "object": "Cube \u2022 11 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Crimson",
+      "object": "Cube \u2022 12 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Crimson",
+      "object": "Cube \u2022 13 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Crimson",
+      "object": "Cube \u2022 14 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Crimson",
+      "object": "Cube \u2022 15 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Crimson",
+      "object": "Cube \u2022 16 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-control-marker",
+      "mesh": "control",
+      "finish": "Crimson",
+      "object": "Control \u2022 01 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-control-marker",
+      "mesh": "control",
+      "finish": "Crimson",
+      "object": "Control \u2022 02 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-control-marker",
+      "mesh": "control",
+      "finish": "Crimson",
+      "object": "Control \u2022 03 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-score-marker",
+      "mesh": "score",
+      "finish": "Crimson",
+      "object": "Score \u2022 01 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-combat-marker",
+      "mesh": "combat",
+      "finish": "Crimson",
+      "object": "Combat \u2022 01 \u2022 Crimson"
+    },
+    {
+      "id": "base-player-councilor-token",
+      "mesh": "councilor",
+      "finish": "Crimson",
+      "object": "Councilor \u2022 01 \u2022 Crimson"
+    },
+    {
+      "id": "ix-player-dreadnought",
+      "mesh": "dreadnought",
+      "finish": "Crimson",
+      "object": "Dreadnought \u2022 01 \u2022 Crimson"
+    },
+    {
+      "id": "ix-player-dreadnought",
+      "mesh": "dreadnought",
+      "finish": "Crimson",
+      "object": "Dreadnought \u2022 02 \u2022 Crimson"
+    },
+    {
+      "id": "ix-player-freighter",
+      "mesh": "freighter",
+      "finish": "Crimson",
+      "object": "Freighter \u2022 01 \u2022 Crimson"
+    },
+    {
+      "id": "immortality-player-research-token",
+      "mesh": "research",
+      "finish": "Crimson",
+      "object": "Research \u2022 01 \u2022 Crimson"
+    },
+    {
+      "id": "immortality-player-tleilaxu-token",
+      "mesh": "tleilaxu",
+      "finish": "Crimson",
+      "object": "Tleilaxu \u2022 01 \u2022 Crimson"
+    },
+    {
+      "id": "immortality-player-family-atomics-token",
+      "mesh": "atomics",
+      "finish": "ink",
+      "object": "Atomics \u2022 01 \u2022 Print"
+    },
+    {
+      "id": "base-player-agent",
+      "mesh": "agent",
+      "finish": "Cobalt",
+      "object": "Agent \u2022 04 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-agent",
+      "mesh": "agent",
+      "finish": "Cobalt",
+      "object": "Agent \u2022 05 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-agent",
+      "mesh": "agent",
+      "finish": "Cobalt",
+      "object": "Agent \u2022 06 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Cobalt",
+      "object": "Cube \u2022 17 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Cobalt",
+      "object": "Cube \u2022 18 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Cobalt",
+      "object": "Cube \u2022 19 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Cobalt",
+      "object": "Cube \u2022 20 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Cobalt",
+      "object": "Cube \u2022 21 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Cobalt",
+      "object": "Cube \u2022 22 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Cobalt",
+      "object": "Cube \u2022 23 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Cobalt",
+      "object": "Cube \u2022 24 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Cobalt",
+      "object": "Cube \u2022 25 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Cobalt",
+      "object": "Cube \u2022 26 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Cobalt",
+      "object": "Cube \u2022 27 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Cobalt",
+      "object": "Cube \u2022 28 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Cobalt",
+      "object": "Cube \u2022 29 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Cobalt",
+      "object": "Cube \u2022 30 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Cobalt",
+      "object": "Cube \u2022 31 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Cobalt",
+      "object": "Cube \u2022 32 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-control-marker",
+      "mesh": "control",
+      "finish": "Cobalt",
+      "object": "Control \u2022 04 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-control-marker",
+      "mesh": "control",
+      "finish": "Cobalt",
+      "object": "Control \u2022 05 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-control-marker",
+      "mesh": "control",
+      "finish": "Cobalt",
+      "object": "Control \u2022 06 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-score-marker",
+      "mesh": "score",
+      "finish": "Cobalt",
+      "object": "Score \u2022 02 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-combat-marker",
+      "mesh": "combat",
+      "finish": "Cobalt",
+      "object": "Combat \u2022 02 \u2022 Cobalt"
+    },
+    {
+      "id": "base-player-councilor-token",
+      "mesh": "councilor",
+      "finish": "Cobalt",
+      "object": "Councilor \u2022 02 \u2022 Cobalt"
+    },
+    {
+      "id": "ix-player-dreadnought",
+      "mesh": "dreadnought",
+      "finish": "Cobalt",
+      "object": "Dreadnought \u2022 03 \u2022 Cobalt"
+    },
+    {
+      "id": "ix-player-dreadnought",
+      "mesh": "dreadnought",
+      "finish": "Cobalt",
+      "object": "Dreadnought \u2022 04 \u2022 Cobalt"
+    },
+    {
+      "id": "ix-player-freighter",
+      "mesh": "freighter",
+      "finish": "Cobalt",
+      "object": "Freighter \u2022 02 \u2022 Cobalt"
+    },
+    {
+      "id": "immortality-player-research-token",
+      "mesh": "research",
+      "finish": "Cobalt",
+      "object": "Research \u2022 02 \u2022 Cobalt"
+    },
+    {
+      "id": "immortality-player-tleilaxu-token",
+      "mesh": "tleilaxu",
+      "finish": "Cobalt",
+      "object": "Tleilaxu \u2022 02 \u2022 Cobalt"
+    },
+    {
+      "id": "immortality-player-family-atomics-token",
+      "mesh": "atomics",
+      "finish": "ink",
+      "object": "Atomics \u2022 02 \u2022 Print"
+    },
+    {
+      "id": "base-player-agent",
+      "mesh": "agent",
+      "finish": "Jade",
+      "object": "Agent \u2022 07 \u2022 Jade"
+    },
+    {
+      "id": "base-player-agent",
+      "mesh": "agent",
+      "finish": "Jade",
+      "object": "Agent \u2022 08 \u2022 Jade"
+    },
+    {
+      "id": "base-player-agent",
+      "mesh": "agent",
+      "finish": "Jade",
+      "object": "Agent \u2022 09 \u2022 Jade"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Jade",
+      "object": "Cube \u2022 33 \u2022 Jade"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Jade",
+      "object": "Cube \u2022 34 \u2022 Jade"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Jade",
+      "object": "Cube \u2022 35 \u2022 Jade"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Jade",
+      "object": "Cube \u2022 36 \u2022 Jade"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Jade",
+      "object": "Cube \u2022 37 \u2022 Jade"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Jade",
+      "object": "Cube \u2022 38 \u2022 Jade"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Jade",
+      "object": "Cube \u2022 39 \u2022 Jade"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Jade",
+      "object": "Cube \u2022 40 \u2022 Jade"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Jade",
+      "object": "Cube \u2022 41 \u2022 Jade"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Jade",
+      "object": "Cube \u2022 42 \u2022 Jade"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Jade",
+      "object": "Cube \u2022 43 \u2022 Jade"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Jade",
+      "object": "Cube \u2022 44 \u2022 Jade"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Jade",
+      "object": "Cube \u2022 45 \u2022 Jade"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Jade",
+      "object": "Cube \u2022 46 \u2022 Jade"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Jade",
+      "object": "Cube \u2022 47 \u2022 Jade"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Jade",
+      "object": "Cube \u2022 48 \u2022 Jade"
+    },
+    {
+      "id": "base-player-control-marker",
+      "mesh": "control",
+      "finish": "Jade",
+      "object": "Control \u2022 07 \u2022 Jade"
+    },
+    {
+      "id": "base-player-control-marker",
+      "mesh": "control",
+      "finish": "Jade",
+      "object": "Control \u2022 08 \u2022 Jade"
+    },
+    {
+      "id": "base-player-control-marker",
+      "mesh": "control",
+      "finish": "Jade",
+      "object": "Control \u2022 09 \u2022 Jade"
+    },
+    {
+      "id": "base-player-score-marker",
+      "mesh": "score",
+      "finish": "Jade",
+      "object": "Score \u2022 03 \u2022 Jade"
+    },
+    {
+      "id": "base-player-combat-marker",
+      "mesh": "combat",
+      "finish": "Jade",
+      "object": "Combat \u2022 03 \u2022 Jade"
+    },
+    {
+      "id": "base-player-councilor-token",
+      "mesh": "councilor",
+      "finish": "Jade",
+      "object": "Councilor \u2022 03 \u2022 Jade"
+    },
+    {
+      "id": "ix-player-dreadnought",
+      "mesh": "dreadnought",
+      "finish": "Jade",
+      "object": "Dreadnought \u2022 05 \u2022 Jade"
+    },
+    {
+      "id": "ix-player-dreadnought",
+      "mesh": "dreadnought",
+      "finish": "Jade",
+      "object": "Dreadnought \u2022 06 \u2022 Jade"
+    },
+    {
+      "id": "ix-player-freighter",
+      "mesh": "freighter",
+      "finish": "Jade",
+      "object": "Freighter \u2022 03 \u2022 Jade"
+    },
+    {
+      "id": "immortality-player-research-token",
+      "mesh": "research",
+      "finish": "Jade",
+      "object": "Research \u2022 03 \u2022 Jade"
+    },
+    {
+      "id": "immortality-player-tleilaxu-token",
+      "mesh": "tleilaxu",
+      "finish": "Jade",
+      "object": "Tleilaxu \u2022 03 \u2022 Jade"
+    },
+    {
+      "id": "immortality-player-family-atomics-token",
+      "mesh": "atomics",
+      "finish": "ink",
+      "object": "Atomics \u2022 03 \u2022 Print"
+    },
+    {
+      "id": "base-player-agent",
+      "mesh": "agent",
+      "finish": "Ochre",
+      "object": "Agent \u2022 10 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-agent",
+      "mesh": "agent",
+      "finish": "Ochre",
+      "object": "Agent \u2022 11 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-agent",
+      "mesh": "agent",
+      "finish": "Ochre",
+      "object": "Agent \u2022 12 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Ochre",
+      "object": "Cube \u2022 49 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Ochre",
+      "object": "Cube \u2022 50 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Ochre",
+      "object": "Cube \u2022 51 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Ochre",
+      "object": "Cube \u2022 52 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Ochre",
+      "object": "Cube \u2022 53 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Ochre",
+      "object": "Cube \u2022 54 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Ochre",
+      "object": "Cube \u2022 55 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Ochre",
+      "object": "Cube \u2022 56 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Ochre",
+      "object": "Cube \u2022 57 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Ochre",
+      "object": "Cube \u2022 58 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Ochre",
+      "object": "Cube \u2022 59 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Ochre",
+      "object": "Cube \u2022 60 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Ochre",
+      "object": "Cube \u2022 61 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Ochre",
+      "object": "Cube \u2022 62 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Ochre",
+      "object": "Cube \u2022 63 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-cube",
+      "mesh": "cube",
+      "finish": "Ochre",
+      "object": "Cube \u2022 64 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-control-marker",
+      "mesh": "control",
+      "finish": "Ochre",
+      "object": "Control \u2022 10 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-control-marker",
+      "mesh": "control",
+      "finish": "Ochre",
+      "object": "Control \u2022 11 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-control-marker",
+      "mesh": "control",
+      "finish": "Ochre",
+      "object": "Control \u2022 12 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-score-marker",
+      "mesh": "score",
+      "finish": "Ochre",
+      "object": "Score \u2022 04 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-combat-marker",
+      "mesh": "combat",
+      "finish": "Ochre",
+      "object": "Combat \u2022 04 \u2022 Ochre"
+    },
+    {
+      "id": "base-player-councilor-token",
+      "mesh": "councilor",
+      "finish": "Ochre",
+      "object": "Councilor \u2022 04 \u2022 Ochre"
+    },
+    {
+      "id": "ix-player-dreadnought",
+      "mesh": "dreadnought",
+      "finish": "Ochre",
+      "object": "Dreadnought \u2022 07 \u2022 Ochre"
+    },
+    {
+      "id": "ix-player-dreadnought",
+      "mesh": "dreadnought",
+      "finish": "Ochre",
+      "object": "Dreadnought \u2022 08 \u2022 Ochre"
+    },
+    {
+      "id": "ix-player-freighter",
+      "mesh": "freighter",
+      "finish": "Ochre",
+      "object": "Freighter \u2022 04 \u2022 Ochre"
+    },
+    {
+      "id": "immortality-player-research-token",
+      "mesh": "research",
+      "finish": "Ochre",
+      "object": "Research \u2022 04 \u2022 Ochre"
+    },
+    {
+      "id": "immortality-player-tleilaxu-token",
+      "mesh": "tleilaxu",
+      "finish": "Ochre",
+      "object": "Tleilaxu \u2022 04 \u2022 Ochre"
+    },
+    {
+      "id": "immortality-player-family-atomics-token",
+      "mesh": "atomics",
+      "finish": "ink",
+      "object": "Atomics \u2022 04 \u2022 Print"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 01 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 01 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 02 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 02 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 03 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 03 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 04 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 04 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 05 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 05 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 06 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 06 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 07 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 07 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 08 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 08 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 09 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 09 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 10 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 10 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 11 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 11 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 12 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 12 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 13 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 13 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 14 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 14 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 15 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 15 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 16 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 16 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 17 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 17 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 18 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 18 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 19 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 19 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-1",
+      "mesh": "spice-1",
+      "finish": "Spice",
+      "object": "Spice-1 \u2022 20 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-1",
+      "mesh": "solari-1",
+      "finish": "Solari",
+      "object": "Solari-1 \u2022 20 \u2022 Solari"
+    },
+    {
+      "id": "base-token-spice-5",
+      "mesh": "spice-5",
+      "finish": "Spice",
+      "object": "Spice-5 \u2022 01 \u2022 Spice"
+    },
+    {
+      "id": "base-token-spice-5",
+      "mesh": "spice-5",
+      "finish": "Spice",
+      "object": "Spice-5 \u2022 02 \u2022 Spice"
+    },
+    {
+      "id": "base-token-spice-5",
+      "mesh": "spice-5",
+      "finish": "Spice",
+      "object": "Spice-5 \u2022 03 \u2022 Spice"
+    },
+    {
+      "id": "base-token-solari-5",
+      "mesh": "solari-5",
+      "finish": "Solari",
+      "object": "Solari-5 \u2022 01 \u2022 Solari"
+    },
+    {
+      "id": "base-token-solari-5",
+      "mesh": "solari-5",
+      "finish": "Solari",
+      "object": "Solari-5 \u2022 02 \u2022 Solari"
+    },
+    {
+      "id": "base-token-solari-5",
+      "mesh": "solari-5",
+      "finish": "Solari",
+      "object": "Solari-5 \u2022 03 \u2022 Solari"
+    },
+    {
+      "id": "base-token-solari-5",
+      "mesh": "solari-5",
+      "finish": "Solari",
+      "object": "Solari-5 \u2022 04 \u2022 Solari"
+    },
+    {
+      "id": "base-token-water",
+      "mesh": "water",
+      "finish": "Water",
+      "object": "Water \u2022 01 \u2022 Water"
+    },
+    {
+      "id": "base-token-water",
+      "mesh": "water",
+      "finish": "Water",
+      "object": "Water \u2022 02 \u2022 Water"
+    },
+    {
+      "id": "base-token-water",
+      "mesh": "water",
+      "finish": "Water",
+      "object": "Water \u2022 03 \u2022 Water"
+    },
+    {
+      "id": "base-token-water",
+      "mesh": "water",
+      "finish": "Water",
+      "object": "Water \u2022 04 \u2022 Water"
+    },
+    {
+      "id": "base-token-water",
+      "mesh": "water",
+      "finish": "Water",
+      "object": "Water \u2022 05 \u2022 Water"
+    },
+    {
+      "id": "base-token-water",
+      "mesh": "water",
+      "finish": "Water",
+      "object": "Water \u2022 06 \u2022 Water"
+    },
+    {
+      "id": "base-token-water",
+      "mesh": "water",
+      "finish": "Water",
+      "object": "Water \u2022 07 \u2022 Water"
+    },
+    {
+      "id": "base-token-water",
+      "mesh": "water",
+      "finish": "Water",
+      "object": "Water \u2022 08 \u2022 Water"
+    },
+    {
+      "id": "base-token-water",
+      "mesh": "water",
+      "finish": "Water",
+      "object": "Water \u2022 09 \u2022 Water"
+    },
+    {
+      "id": "base-token-water",
+      "mesh": "water",
+      "finish": "Water",
+      "object": "Water \u2022 10 \u2022 Water"
+    },
+    {
+      "id": "base-token-water",
+      "mesh": "water",
+      "finish": "Water",
+      "object": "Water \u2022 11 \u2022 Water"
+    },
+    {
+      "id": "base-token-water",
+      "mesh": "water",
+      "finish": "Water",
+      "object": "Water \u2022 12 \u2022 Water"
+    },
+    {
+      "id": "base-token-water",
+      "mesh": "water",
+      "finish": "Water",
+      "object": "Water \u2022 13 \u2022 Water"
+    },
+    {
+      "id": "base-token-water",
+      "mesh": "water",
+      "finish": "Water",
+      "object": "Water \u2022 14 \u2022 Water"
+    },
+    {
+      "id": "base-token-water",
+      "mesh": "water",
+      "finish": "Water",
+      "object": "Water \u2022 15 \u2022 Water"
+    },
+    {
+      "id": "base-token-mentat",
+      "mesh": "mentat",
+      "finish": "Mentat",
+      "object": "Mentat \u2022 01 \u2022 Mentat"
+    },
+    {
+      "id": "base-token-alliance-token",
+      "mesh": "alliance-0",
+      "finish": "ink",
+      "object": "Alliance-0 \u2022 01 \u2022 Print"
+    },
+    {
+      "id": "base-token-baron-harkonnen-token",
+      "mesh": "baron-0",
+      "finish": "ink",
+      "object": "Baron-0 \u2022 01 \u2022 Print"
+    },
+    {
+      "id": "ix-token-snooper-token",
+      "mesh": "snooper-0",
+      "finish": "ink",
+      "object": "Snooper-0 \u2022 01 \u2022 Print"
+    },
+    {
+      "id": "base-token-alliance-token",
+      "mesh": "alliance-1",
+      "finish": "ink",
+      "object": "Alliance-1 \u2022 02 \u2022 Print"
+    },
+    {
+      "id": "base-token-baron-harkonnen-token",
+      "mesh": "baron-1",
+      "finish": "ink",
+      "object": "Baron-1 \u2022 02 \u2022 Print"
+    },
+    {
+      "id": "ix-token-snooper-token",
+      "mesh": "snooper-1",
+      "finish": "ink",
+      "object": "Snooper-1 \u2022 02 \u2022 Print"
+    },
+    {
+      "id": "base-token-alliance-token",
+      "mesh": "alliance-2",
+      "finish": "ink",
+      "object": "Alliance-2 \u2022 03 \u2022 Print"
+    },
+    {
+      "id": "base-token-baron-harkonnen-token",
+      "mesh": "baron-2",
+      "finish": "ink",
+      "object": "Baron-2 \u2022 03 \u2022 Print"
+    },
+    {
+      "id": "ix-token-snooper-token",
+      "mesh": "snooper-2",
+      "finish": "ink",
+      "object": "Snooper-2 \u2022 03 \u2022 Print"
+    },
+    {
+      "id": "base-token-alliance-token",
+      "mesh": "alliance-3",
+      "finish": "ink",
+      "object": "Alliance-3 \u2022 04 \u2022 Print"
+    },
+    {
+      "id": "base-token-baron-harkonnen-token",
+      "mesh": "baron-3",
+      "finish": "ink",
+      "object": "Baron-3 \u2022 04 \u2022 Print"
+    },
+    {
+      "id": "ix-token-snooper-token",
+      "mesh": "snooper-3",
+      "finish": "ink",
+      "object": "Snooper-3 \u2022 04 \u2022 Print"
+    },
+    {
+      "id": "base-token-first-player-marker",
+      "mesh": "first",
+      "finish": "ink",
+      "object": "First \u2022 01 \u2022 Print"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "dune-table-preview",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  },
+  "scripts": {
+    "start": "node blender/faces.cjs && node bundle.cjs",
+    "rebuild": "node blender/faces.cjs && node rebuild.cjs",
+    "test": "node test-state.cjs",
+    "browser": "node test.cjs",
+    "assets": "node import-assets.cjs",
+    "pieces": "node blender/faces.cjs && blender -b --factory-startup --python-exit-code 1 --python blender/make_pieces.py"
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+build/*
+!build/*.webp
+!build/cards.json
+pack/boards/*.png
+pack/symbols/svg/
+pack/symbols/preview.png
+Dune-Table-3D*.html
+Dune-Print-Assets*.zip
+board.cjs
+icons.cjs
+*.blend1

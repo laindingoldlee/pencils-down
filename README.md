@@ -6,6 +6,10 @@ In the room, everyone can tap emotes that float up above their avatar. The host 
 
 ## Games
 
+- **Dune: Imperium · local 3D table** opens in a separate tab from Dune setup. Pass the device between two to four players. Choose Classic, Rise of Ix, Immortality or both. See the [table and Blender files](tools/dune/table-3d/README.md).
+
+- **Dune: Imperium · practice table** for 2–4 seats. Invite friends or fill open seats with practice bots, toggle Rise of Ix and Immortality independently, then select Create game. The default dice draft lets each player claim either a seat or leader in roll order. Players take the other choice in reverse order. This build has a provisional inventory and some simplified effects. See [play instructions and component coverage](games/dune.md).
+
 - **Splendor** for 2–4 players, including practice bots. Choose the youngest player in the lobby and turn any of the four optional expansion modules on or off. Tap three different gem stacks or tap one stack of four or more twice, then confirm. Tap a face-up card to buy or reserve it, or a deck for a private draw. Select a reserved card to buy it. The purchase panel lets you substitute gold even when you have the matching gem. Finish the round at 15 prestige, or after a player satisfies a city when Cities is enabled. Ties among eligible leaders go to the fewest developments, then a shared win. See [the table notes](tools/splendor/README.md) for details.
 
 - **Pencils Down**: a letter-and-categories word game. Starting it takes everyone from the room to the Pencils Down page; "Back to the party room" brings them back.
