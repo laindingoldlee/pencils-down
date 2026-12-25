@@ -1,7 +1,55 @@
 'use strict';
 // Practice players receive exactly the same projection as a connected seat.
-const { cards } = require('./cards');
+const { cards, pacts } = require('./cards');
 const card = (c) => cards[c % 40];
+// Offer a joint trial to a seat with a plausible nearby trial. Use only
+// public information about the target, including location and trial marks.
+const pactRank = [0, 4, 5, 1, 2, 3];
+const partner = (b, p) => (b.a === p.i ? b.t : b.a);
+const pendingFate = (b) => b.type === 0 || b.type === 4 || b.shared;
+function negotiate(v, p, other, mine) {
+  const ready = { op: 'ready' };
+  if (
+    v.event === 6 ||
+    p.signed ||
+    mine.length >= 2 ||
+    p.final ||
+    v.round === 12 ||
+    v.offers.some((o) => o.a === p.i)
+  )
+    return ready;
+  const partners = new Set([...p.partners, ...mine.filter(pendingFate).map((b) => partner(b, p))]);
+  const available = other.filter(
+    (t) => !t.signed && !t.final && v.bonds.filter((b) => [b.a, b.t].includes(t.i)).length < 2
+  );
+  for (const type of pactRank) {
+    const id = v.pacts.find((c) => c % 6 === type);
+    if (id == null || type === 3 || (type === 1 && !p.s) || (type === 2 && p.s < 2)) continue;
+    const candidates = available.filter((t) => !pacts[type].fate || !partners.has(t.i));
+    if (type === 4) {
+      for (const t of candidates) {
+        const sym =
+          t.loc === 4 && !t.marks.includes(4)
+            ? '契'
+            : t.loc === 2 && !t.marks.includes(2) && !t.b
+              ? '犧'
+              : t.loc === 3 && t.lost && !t.marks.includes(3)
+                ? '智'
+                : t.loc === 5 && !t.marks.includes(5)
+                  ? '契'
+                  : null;
+        const gift = v.hand.find((c) => card(c).sym === sym);
+        if (gift != null) return { op: 'offer', id, t: t.i, card: gift };
+      }
+      continue;
+    }
+    const to = candidates.find(
+      (t) => (type !== 1 || (t.s >= 2 && t.loc !== 0)) && (type !== 2 || t.s <= 6)
+    );
+    if (to) return { op: 'offer', id, t: to.i };
+  }
+  return ready;
+}
 module.exports = function practice(v) {
   const p = v.P[v.me],
     other = v.P.filter((t) => t !== p),
@@ -16,9 +64,12 @@ module.exports = function practice(v) {
         (o.id % 6 === 1 && p.s < 2);
       return { op: no ? 'decline' : 'accept', num: o.num, card: match };
     }
-    const loan = myBonds.find((b) => b.t === p.i && b.type === 2 && p.s >= 2);
+    const loan = myBonds.find(
+      (b) => b.t === p.i && b.type === 2 && p.s >= 2 && (v.version === '1.1' || b.due <= v.round)
+    );
     if (loan) return { op: 'repay', id: loan.id };
     if (p.ready) return;
+    if (v.version === '1.2') return negotiate(v, p, other, myBonds);
     const id = v.pacts.find(
       (c) => [0, 5, 2, 1].includes(c % 6) && (c % 6 !== 2 || p.s >= 2) && (c % 6 !== 1 || p.s)
     );
@@ -42,6 +93,12 @@ module.exports = function practice(v) {
         v.options.findIndex((o) => o.includes(s))
       );
     let choice = 0;
+    if (v.version === '1.2' && (v.title === '選擇一份契約' || v.title.startsWith('契約上限'))) {
+      const rank = v.options.map((label) => pactRank.findIndex((id) => label.includes(pacts[id].name)));
+      return {
+        choice: rank.indexOf(v.title.startsWith('契約上限') ? Math.max(...rank) : Math.min(...rank)),
+      };
+    }
     if (v.title.includes('極樂淨土') || v.title.includes('冥后降臨'))
       choice = p.b && p.m <= 5 && !p.marks.includes(2) ? 1 : 0;
     if (v.title.includes('無聲審判')) choice = p.z && p.z < 3 ? 0 : 1;
@@ -57,7 +114,7 @@ module.exports = function practice(v) {
   const has = (sym, n) =>
     [...v.hand, ...p.fate].filter((c) => (p.sign[c] || card(c).sym) === sym).length >= n;
   const can = (sym, n) => has(sym, n) && p.fate.some((c) => (p.sign[c] || card(c).sym) === sym);
-  const duty = myBonds.some((b) => b.t === p.i && b.type === 1);
+  const duty = myBonds.some((b) => b.t === p.i && b.type === 1 && !b.met);
   const plan = (actions, slot) => {
     const options = actions.filter((a) =>
       used.every(
@@ -127,7 +184,22 @@ module.exports = function practice(v) {
     if (!p.m && play('A03')) return play('A03');
     if (duty && loc !== 0 && p.s >= 1 + (v.event === 0)) return find('go', 0);
     if (find('final') && p.s >= 3 && !slot) return find('final');
-    if (p.z >= 3 || p.role === 0 || (p.done < 2 && v.round >= 5)) {
+    const modern = v.version === '1.2';
+    const pledged = new Set([...p.partners, ...myBonds.filter(pendingFate).map((b) => partner(b, p))]).size;
+    if (
+      modern &&
+      !slot &&
+      p.role !== 0 &&
+      p.z < 3 &&
+      v.round <= 6 &&
+      pledged < 2 &&
+      !v.pacts.some((c) => c % 6 === 0) &&
+      !(v.pacts.some((c) => c % 6 === 4) && v.round <= 2) &&
+      !(loc === 4 && p.stayed && !p.marks.includes(4) && can('契', 2))
+    )
+      return find('pact');
+    const redirect = modern ? pledged < 2 && v.round >= 7 : p.done < 2 && v.round >= 5;
+    if (p.z >= 3 || p.role === 0 || redirect) {
       if (p.b < 4 && v.round >= 7) return flesh();
       if (p.z < 7 && loc !== 4) {
         const raise =

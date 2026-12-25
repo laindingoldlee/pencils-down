@@ -99,7 +99,52 @@ const rules = [
   ],
 ];
 export default function create(H) {
-  const { cards, roles, places, relics, events, pacts, paths } = H.catalog.moira;
+  const { cards, roles, places, relics, events } = H.catalog.moira;
+  const revisedPacts = H.catalog.moira.pacts.map((d, i) => ({
+    ...d,
+    name: (d.fate ? '命運・' : '普通・') + d.name,
+    text:
+      d.text +
+      [
+        '',
+        '若當輪已達成，下輪交涉時履約。',
+        '最快下輪交涉時可還款。',
+        '',
+        '若當輪已達成，下輪交涉時履約。',
+        '到期時若未實際分擔肉身傷害，雙方無獎無罰，也不計履約。',
+      ][i],
+  }));
+  const revisedPaths = H.catalog.moira.paths.map((d, i) =>
+    i
+      ? d
+      : {
+          ...d,
+          text: '罪業 0、肉身 ≥ 5、記憶 ≥ 3、極樂淨土印記、與至少兩位不同旅人履行命運契約',
+        }
+  );
+  const seek = '花 1 行動抽 2 張契約，私下選 1 張，其餘放回牌庫底。未締結上限 2 張，超出時自行選擇棄牌。';
+  const revisedRules = [
+    [
+      '尋求契約・優先 2',
+      '起手沒有契約。' +
+        seek +
+        '交涉時締約免費，最快下一輪履約。借貸不能當輪還款，渡河及共同試煉若當輪達成，於下輪交涉時履約。',
+    ],
+    [
+      '命運契約與救贖',
+      '只有不侵之誓、共同試煉、血之盟約計入救贖，須與至少兩位不同旅人履約。血之盟約若未實際分擔傷害，到期無獎無罰。普通契約照常給予獎勵與履約標記，可用於冥河。',
+    ],
+    ...rules.map(([n, t]) => [
+      n,
+      t.replace('未締結最多三張', '未締結最多兩張').replace('休整和冥想', '休整、冥想和尋求契約'),
+    ]),
+  ];
+  let pacts, paths, modern;
+  const progress = (p) =>
+    '命運契約對象 ' +
+    p.partners.length +
+    ' 人（需 2 人）' +
+    (p.partners.length ? '・' + p.partners.map((i) => role(v.P[i])).join('、') : '');
   const face = (c) => cards[c % 40],
     pact = (c) => pacts[c % 6],
     esc = H.esc;
@@ -255,6 +300,7 @@ export default function create(H) {
         '經歷',
         lines([p.dead && '曾死亡', p.lost && '曾迷失', p.stayed && '極樂輪末', '履約 ' + p.done])
       ) +
+      (modern ? fact('救贖', progress(p)) : '') +
       fact('手牌', p.handSize + ' 張普通卡、' + p.contracts + ' 張契約卡') +
       '</div></div>' +
       fact(
@@ -386,6 +432,7 @@ export default function create(H) {
             (v.qualified?.[i] ? '已達門檻' : '') +
             '</h3><p>' +
             p.text +
+            (modern && !i && me ? '<br>' + progress(me) : '') +
             '</p>' +
             symbols(p.sym) +
             '　' +
@@ -443,11 +490,20 @@ export default function create(H) {
             '・第 ' +
             b.due +
             ' 輪到期' +
+            (b.met ? '・條件達成，待履約' : '') +
+            (b.shared ? '・已分擔傷害' : '') +
             (b.sym ? '・' + b.sym : '') +
             (b.type === 3 ? '・' + relics[b.item].name + ' ⇄ ' + b.n + res[b.res] : '') +
             (v.kind === 'talk' && [b.a, b.t].includes(v.me)
-              ? (b.type === 2 && b.t === v.me ? btn('repay', '還款', b.id, 'mo-tag', me.s < 2) : '') +
-                btn('page', '違約', 'break:' + b.id, 'mo-text')
+              ? (b.type === 2 && b.t === v.me
+                  ? btn(
+                      'repay',
+                      modern && v.round < b.due ? '下輪可還款' : '還款',
+                      b.id,
+                      'mo-tag',
+                      me.s < 2 || (modern && v.round < b.due)
+                    )
+                  : '') + btn('page', '違約', 'break:' + b.id, 'mo-text')
               : '') +
             '</div>'
         )
@@ -569,7 +625,10 @@ export default function create(H) {
               : '')) +
       btn('offer', '送出提議', '', 'mo-gold', (k === 3 && !me.art.length) || (k === 4 && !hand.length)) +
       cap('手中契約', v.pacts.map((c) => link('pact:' + (c % 6), pact(c).name)).join('') || '無') +
-      hint('每輪最多締結一份。當雙方都確認時，契約才會生效。')
+      hint(
+        '每輪最多締結一份。當雙方都確認時，契約才會生效。' +
+          (modern ? '最快下輪履約，只有命運契約計入救贖。' : '')
+      )
     );
   }
 
@@ -578,6 +637,7 @@ export default function create(H) {
       go: '探索',
       trial: '地盤試煉',
       rest: '休整／冥想',
+      ...(modern && !me.final ? { pact: '尋求契約' } : {}),
       role: '角色',
       item: '神器',
       card: '發動',
@@ -585,6 +645,10 @@ export default function create(H) {
       final: '終極試煉',
     };
     let info = '';
+    if (filter === 'pact')
+      info =
+        hint(seek + '下一輪交涉時即可提議締約。') +
+        cap('手中契約', v.pacts.map((c) => link('pact:' + (c % 6), pact(c).name)).join('') || '無');
     if (filter === 'role')
       info = hint(role(me) + '・' + roles[me.role].text + (me.m && !me.silent ? '' : '（能力失效中）'));
     if (filter === 'item')
@@ -622,16 +686,16 @@ export default function create(H) {
       events: '事件',
       paths: '終極試煉',
     };
-    const arr = H.catalog.moira[book];
+    const arr = book === 'pacts' ? pacts : H.catalog.moira[book];
     return (
-      back('冥界手冊　V1.1') +
+      back('冥界手冊　V' + v.version) +
       '<div class="mo-tabs">' +
       Object.keys(sections)
         .map((k) => btn('book', sections[k], k, book === k ? 'mo-gold' : ''))
         .join('') +
       '</div>' +
       (book === 'rules'
-        ? rules.map(([n, t]) => cap(n, '<p>' + t + '</p>')).join('')
+        ? (modern ? revisedRules : rules).map(([n, t]) => cap(n, '<p>' + t + '</p>')).join('')
         : book === 'paths'
           ? pathPage(false)
           : book === 'places'
@@ -776,7 +840,11 @@ export default function create(H) {
                 )
               )
               .join('')
-          : hint('沒有未締結的契約。')) +
+          : hint(
+              modern && !me.final
+                ? '暗置時選「尋求契約」，抽 2 留 1。下輪可提議締約。'
+                : '沒有未締結的契約。'
+            )) +
         btn(
           'page',
           incoming ? '查看提議（' + incoming + '）' : '交易與締約',
@@ -851,6 +919,10 @@ export default function create(H) {
   }
   function render(main, st) {
     v = st.game;
+    modern = v.version === '1.2';
+    pacts = modern ? revisedPacts : H.catalog.moira.pacts;
+    paths = modern ? revisedPaths : H.catalog.moira.paths;
+    if ((!modern || v.P[v.me]?.final) && filter === 'pact') filter = 'go';
     me = v.P[v.me];
     const phaseKey = v.round + '/' + v.rev;
 
@@ -894,7 +966,9 @@ export default function create(H) {
       '.mo-bar',
       '<div class="mo-title">' +
         sigil +
-        '<div><strong>逆命者<span>・</span>冥界</strong><small>MOIRA　/　DESCENT INTO HADES</small></div></div>' +
+        '<div><strong>逆命者<span>・</span>冥界</strong><small>MOIRA　/　V' +
+        v.version +
+        '</small></div></div>' +
         '<div class="mo-round"><small>輪次</small><b>' +
         String(v.round).padStart(2, '0') +
         '</b> / 12</div>' +
@@ -994,6 +1068,7 @@ export default function create(H) {
       page(v.kind === 'talk' ? 'talk' : '');
   }
   const on = (key, fn) => H.on('mo-' + key, (_, k) => fn(k));
+  on('version', (version) => H.emit('settings', { game: 'moira', patch: { version } }));
   on('page', page);
   on('close', () => page(''));
   on('tilt', () => {
@@ -1043,7 +1118,7 @@ export default function create(H) {
       輪次: row.round,
       事件: events[row.event].name,
       累計秒數: Math.round(row.ms / 1000),
-      玩家: row.seats.map(([b, s, m, z, n, d, k], i) => ({
+      玩家: row.seats.map(([b, s, m, z, n, d, k, count], i) => ({
         角色: role(v.P[i]),
         肉身: b,
         靈魂: s,
@@ -1051,11 +1126,14 @@ export default function create(H) {
         罪業: z,
         印記: n,
         履約: d,
+        ...(modern ? { 命運契約對象數: count } : {}),
         路線: paths[k]?.name || '',
       })),
     }));
     const url = URL.createObjectURL(
-      new Blob([JSON.stringify({ 輪末: history, 紀錄: v.log }, null, 2)], { type: 'application/json' })
+      new Blob([JSON.stringify({ 版本: v.version, 輪末: history, 紀錄: v.log }, null, 2)], {
+        type: 'application/json',
+      })
     );
     const a = document.createElement('a');
     a.href = url;
@@ -1082,8 +1160,28 @@ export default function create(H) {
   return {
     render,
     tick,
-    settings: () =>
-      '<p>建議 4 人，約 60–120 分鐘。可加入練習對手。每輪暗置兩項行動，最晚第 11 輪開始終極試煉。</p>',
+    settings(st) {
+      const version = st.settings.moira?.version || '1.2';
+      const buttons = ['1.2', '1.1']
+        .map((k) =>
+          btn('version', 'V' + k, k, '', !H.isHost()).replace(
+            '<button ',
+            '<button aria-pressed="' + (k === version) + '" '
+          )
+        )
+        .join('');
+      return (
+        '<div class="setting"><span class="label" id="moVersion">規則版本</span><div class="seg" role="group" aria-labelledby="moVersion">' +
+        buttons +
+        '</div></div>' +
+        '<p>' +
+        (version === '1.2'
+          ? '起手沒有契約。花 1 行動抽 2 留 1。救贖須與兩位不同旅人履行命運契約。'
+          : '起手每人 1 張契約。任意履約兩次可滿足救贖的契約條件。') +
+        '</p>' +
+        '<p>建議 4 人，約 60–120 分鐘。可加入練習對手。每輪暗置兩項行動，最晚第 11 輪開始終極試煉。</p>'
+      );
+    },
     stop() {
       scene?.dispose();
       root?.remove();
