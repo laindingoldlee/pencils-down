@@ -73,6 +73,7 @@ function lobby(main,st) {
         ${cycle('variant','Variant')}${cycle('style','AI type')}${cycle('difficulty','AI difficulty')}${cycle('draft','Leader selection')}
         <p class="du-tip">${orderHelp[o.draft]} ${tip}</p>
         <p class="du-note">Includes provisional cards, leader powers and rewards.</p>
+        <p class="du-tip"><a class="du-btn" href="/games/dune/table-3d.html" target="_blank" rel="noopener">Open 3D table · Local play ↗</a></p>
       </div>
       <footer>${act('back','Back','','du-back')}${host?'<button class="du-btn du-main" data-act="start" '+(!valid?'disabled':'')+'>Create game</button>':'<span>Waiting for '+names(st.hostPid)+'</span>'}</footer>
     </section>`;

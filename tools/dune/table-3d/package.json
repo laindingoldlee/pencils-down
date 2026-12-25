@@ -11,10 +11,11 @@
     "playwright": "1.62.1"
   },
   "scripts": {
-    "start": "node bundle.cjs",
-    "rebuild": "node rebuild.cjs",
+    "start": "node blender/faces.cjs && node bundle.cjs",
+    "rebuild": "node blender/faces.cjs && node rebuild.cjs",
     "test": "node test-state.cjs",
     "browser": "node test.cjs",
-    "assets": "node import-assets.cjs"
+    "assets": "node import-assets.cjs",
+    "pieces": "node blender/faces.cjs && blender -b --factory-startup --python-exit-code 1 --python blender/make_pieces.py"
   }
 }

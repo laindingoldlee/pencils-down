@@ -1,33 +1,31 @@
-# Dune Imperium 3D table · v3
+# Dune Imperium 3D table
 
-This separate WebGL 2 preview supports local play for two to four people. Switch between Classic, Rise of Ix, Immortality and both expansions. Each setup uses a single board texture with its own action spaces and Research Station. The table tracks pieces, turns, hands and decks. The player at the table handles card permissions, special effects, combat resolution, alliances and scoring.
+From Dune setup choose **Open 3D table · Local play**. The preview opens in a separate tab. It runs on one device for two to four players with Classic, Rise of Ix, Immortality or both expansions. Hands are visible on the shared screen. Permissions, special effects, alliances, combat resolution and scoring still require player input. The [online practice room](../../../games/dune.md) keeps its own server, leader draft and lobby.
 
-The preview runs offline. It shares a screen and stores a save per configuration in the browser when storage is available. The [multiplayer practice game](../../../games/dune.md) has its own server, draft and lobby.
+## Blender files
 
-## Check the game state
+- [Dune-Pieces.blend](blender/Dune-Pieces.blend) contains the component library and an Arrakeen demonstration scene. Switch scenes in the top bar. The image textures are packed.
+- [Dune-Pieces.glb](blender/Dune-Pieces.glb) contains 200 named component instances with materials and inventory IDs. The board, lights, display surface and demonstration pieces are excluded.
+- [inventory.json](blender/inventory.json) maps each object to the three-box inventory. Each mesh has a base-centred origin. Measurements are approximate. The painted wood profiles, token graphics and finishes are interpretations of the supplied reference photos and card art.
+- [pieces.json](blender/pieces.json) contains the lighter meshes consumed by the browser scene. Meshes are Y-up, with position in centimetres and fixed-point positions and normals divided by 10,000. The scene uses its own piece scales and player colours for readability. Counter types without an active placement in local play remain available in the Blender library.
 
-From this directory, run `node test-state.cjs` with Node.js 24. This checks all 12 seat and board combinations for ten rounds each. The test uses the card metadata and board regions in `original/` and can run without artwork or installed dependencies.
+## Build and test
 
-## Build the local table
+The server uses `standalone.cjs` to serve the same single-file page at `/games/dune/table-3d.html`. The page runs offline once downloaded. This directory includes all required textures and card data.
 
-Extract your copy of `Dune-Print-Assets-v3.zip` in a separate directory. Use the folder containing `art/`, `build/` and `pack/` in the second command.
+With Node.js 24, from this directory run
 
 ```sh
 npm install
-npm run assets -- "/path/to/Dune-Print-Assets-v3"
 npm start
 npm test
 ```
 
-Open the resulting `Dune-Table-3D.html` in a WebGL 2 browser. The importer checks the files against `asset-hashes.json` before writing any files. It leaves the archive's older scripts alone. The restored artwork, generated exports and standalone HTML stay local by default.
+Open `Dune-Table-3D.html` in a WebGL 2 browser. Browser tests run with `npm run browser` using Playwright Chromium or an executable given in `CHROMIUM_PATH`. The game-state tests cover ten rounds in each of 12 seat and board combinations.
 
-To check the browser interactions, install Playwright Chromium with `npx playwright install chromium` or set `CHROMIUM_PATH` to an existing Chromium executable, then run `npm run browser`.
+## Rebuild the artwork
 
-## Rebuild artwork
-
-Use `npm run rebuild` after importing the v3 assets to generate all four high-resolution boards, the 81 transparent PNGs and self-contained SVGs, their tagged indexes and the standalone table. Use Lato and Liberation Serif for matching text metrics.
-
-- `catalog.json` lists the symbol IDs, sets and categories. `press.cjs` defines the printed masks, numbers and vector shapes.
-- `art/card/sources.json` records the original card windows in pixels. Each rectangle is given as left, top, width and height.
-- `panels.cjs` and `tracks.cjs` render the boards. `check.cjs` checks image hashes and the positions of the interactive regions.
-- `game/` contains the renderer, 3D scene, controls, table interface and local game state. `bundle.cjs` assembles the offline HTML with the local card catalog, board textures and symbols.
+- `npm run pieces` uses Blender 4.3 on PATH to regenerate the Blender and GLB files, web meshes, inventory and two Cycles renders. Run `npm start` afterwards to rebuild the offline page.
+- `npm run rebuild` regenerates the four high-resolution boards, 81 transparent PNGs and self-contained SVG symbols, tagged indexes and offline page. Use Lato and Liberation Serif to reproduce the text.
+- `art/card/sources.json` maps each printed symbol to the source region in pixels. `catalog.json` lists names and sets. `press.cjs` defines the masking paths and vector artwork. `panels.cjs` and `tracks.cjs` draw the integrated board configurations.
+- `npm run assets -- "/path/to/extracted-v3-pack"` optionally restores missing files from the v3 archive. The importer checks the original hashes before copying. It refuses to overwrite edited artwork.

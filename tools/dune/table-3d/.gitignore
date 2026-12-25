@@ -1,9 +1,12 @@
 node_modules/
-build/
-pack/
-art/*.png
-art/card/*.png
+build/*
+!build/*.webp
+!build/cards.json
+pack/boards/*.png
+pack/symbols/svg/
+pack/symbols/preview.png
 Dune-Table-3D*.html
 Dune-Print-Assets*.zip
 board.cjs
 icons.cjs
+*.blend1

@@ -125,6 +125,18 @@ app.get(/^\/qr\/([A-Za-z]{4})\.svg$/, (req, res) => {
     .then(svg => { res.set('Cache-Control', 'public, max-age=3600'); res.type('image/svg+xml').send(svg); })
     .catch(() => res.status(500).end());
 });
+// Load the separate pass-and-play preview only when someone opens it.
+let duneTable;
+app.get('/games/dune/table-3d.html', async (req, res, next) => {
+  try {
+    if (!duneTable) duneTable = require('./tools/dune/table-3d/standalone.cjs')();
+    const page = await duneTable;
+    res.set('Cache-Control', 'no-cache').type('html').send(page);
+  } catch (error) {
+    duneTable = undefined;
+    next(error);
+  }
+});
 app.use(express.static(PUBLIC, {
   maxAge: '5m',
   // Pages and scripts are always re-checked, so an update reaches everyone the next time they open the link.

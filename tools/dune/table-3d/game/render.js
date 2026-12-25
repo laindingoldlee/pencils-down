@@ -24,7 +24,11 @@ else if(m==5.){float r=abs(sin(n.x*5.+n.z*8.+n.y*3.));color*=.83+.46*r;spec=1.6*
 else if(m==6.){vec2 d=abs(uv-.5);float edge=max(d.x,d.y);float di=abs(d.x+d.y*.8-.33);
 vec2 g=(uv-.5)*vec2(1.,1.41);float radius=length(g);float theta=atan(g.y,g.x);float ray=cos(theta*32.);float ripple=cos(87.*(radius+.04*sin(3.*theta)));color*=.83+.09*ripple+.14*ray;float aa=max(fwidth(radius),.006);float line=min(min(abs(radius-.264),abs(radius-.205)),min(abs(edge-.443),min(abs(edge-.405),abs(di))));if(radius<.096||line<aa*.82||radius<.19&&radius>.143&&ray>.6)color=vec3(.91,.72,.39);if(edge>.473)color=vec3(.10,.064,.03);spec*=.1;}
 else if(m==7.){color*=.85+.13*sin(xyz.y*43.);spec*=.12;}
-else if(m==8.){a=.3;shade=1.;spec=0.;}
+else if(m==9.){
+ float wood=noise(uv*vec2(27.,5.))+0.32*noise(uv*vec2(46.,9.));
+ color*=.929+.12*wood;
+ shade=.66+diff*.55;spec*=.46;spec+=.14*pow(1.-abs(dot(n,V)),3.);
+} else if(m==8.){a=.3;shade=1.;spec=0.;}
 float lamp=exp(-length(q-vec2(-66,-61))*.019);float light=1.-smoothstep(43.,156.,length(q*vec2(.91,1.04)))*.43;
 vec3 tint=m==1.?vec3(1.):vec3(1.,.966,.91)+lamp*vec3(.42,.22,.05);pixel=vec4(light*(color*shade*tint+vec3(1.,.88,.62)*spec*.46),a);
 }`
@@ -46,7 +50,7 @@ function texture(key){
  let img=new Image();img.onload=()=>{gl.bindTexture(gl.TEXTURE_2D,handle);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D)
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
  if(key===S.key)$('#status').hidden=true;invalidate(false)}
- img.onerror=()=>console.error('Texture unavailable',key);img.src=BOARDS[key]?.img||CARDS[key].img;return handle
+ img.onerror=()=>console.error('Texture unavailable',key);img.src=BOARDS[key]?.img||FACES[key]||CARDS[key].img;return handle
 }
 // Same coordinate convention as Lantern Bay. The lens orbits a point on the table.
 function camera(){
@@ -89,8 +93,6 @@ function lathe(x,y,z,profile,col,m=0,n=24){
  }
 }
 function disc(x,y,z,R,h,col,mat=0,N=22){lathe(x,y,z,[[R*.88,0],[R,.07],[R,h*.85],[R*.87,h],[0,h]],col,mat,N)}
-function pawn(x,y,z,col){shade(x+1.05,y,z+.64,6.5,4.4);shade(x,y+.014,z,4.2);lathe(x,y,z,[[1.62,0],[1.85,.21],[1.85,.52],[1.6,.72],[1.54,.9],[.81,2.9],[.79,3.55],[1.33,3.99],[1.37,4.38],[1.02,4.77],[.72,5.38],[0,6.18]],col);disc(x,y+.7,z,1.68,.21,'#e3b161',5);disc(x,y+3.61,z,1.12,.23,'#e2b467',5)}
-function troop(x,y,z,col,size=1.7){shade(x+.38,y,z+.24,size*1.8);block(x,y+.04,z,size,size,size,col);block(x,y+size+.04,z,size*.88,.05,size*.88,col)}
 function hit(name,x,y,z,w,d,kind,id,extra={}){areas.push({name,x,y,z,w,d,kind,id,...extra})}
 function pick(x,y){
  for(let i=areas.length-1;i>=0;i--){let a=areas[i],[px,_,pz]=ground(x,y,a.y);if(Math.abs(px-a.x)<a.w/2&&Math.abs(pz-a.z)<a.d/2)return a}

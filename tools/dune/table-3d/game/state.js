@@ -89,7 +89,8 @@ function place(id,trade=2){
   if(f!==undefined&&p.influence[f]<6){p.influence[f]++;if(p.influence[f]===2)p.vp++;if(p.influence[f]===4){if(f===0)p.troops+=2;if(f===1)p.solari+=3;if(f===2)deal(p);if(f===3)p.water++}}
   if(id==='high-council')p.council=true
   if(id==='swordmaster'){p.master=true;p.agents++}
-  if(id==='mentat'){p.agents++;draw(p,1)}
+  if(p.mentat){ S.mentatAt=id; p.mentat=false }
+  if(id==='mentat'){p.mentat=true;p.agents++;draw(p,1)}
   if(id==='arrakeen')draw(p,1)
   if(id==='selective-breeding')draw(p,2)
   if(['secrets','carthag','conspire'].includes(id))deal(p)
@@ -107,8 +108,8 @@ function advance(){
  if(S.combat)return change(S.round===10?'Game complete. Compare final scores.':'Agents recalled. A new conflict is in play.',()=>{
   if(S.round===10){S.finished=true;S.combat=false;return}
   for(let id in S.bonus)if(S.placements[id]==null)S.bonus[id]++
-  S.round++;S.placements={};S.first=(S.first+1)%S.players.length;S.turn=S.first;S.combat=false;S.placed=false
-  S.players.forEach(p=>{p.discard.push(...p.hand.splice(0),...p.played.splice(0));p.battle=0;p.passed=false;p.agents=p.master?3:2;p.persuasion=0;draw(p,5)})
+  S.round++;S.placements={};S.mentatAt=null;S.first=(S.first+1)%S.players.length;S.turn=S.first;S.combat=false;S.placed=false
+  S.players.forEach(p=>{p.discard.push(...p.hand.splice(0),...p.played.splice(0));p.battle=0;p.mentat=false;p.passed=false;p.agents=p.master?3:2;p.persuasion=0;draw(p,5)})
  })
  if(!S.placed&&!p.passed)return change(p.name+' revealed. Take cards from the market, then end your turn.',()=>{
   p.passed=true;S.placed=true;p.persuasion+=(p.council?2:0)+p.hand.reduce((n,id)=>n+(id.includes('convincing-argument')?2:/diplomacy|dune-the-desert-planet|reconnaissance|signet-ring|experimentation/.test(id)?1:0),0)

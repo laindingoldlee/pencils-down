@@ -1,6 +1,6 @@
 
 const gold='#c69a53',felt='#203b3b',ivory='#fffdf7'
-function homePiece(i){return [BW/2+8+i*5.2,33]}
+function homePiece(i){return [BW/2+7.3+i*4.5,32]}
 function stamp(x,y,z,w,d,c){flat(x,y,z,w,.18,c,5);flat(x,y,z+d,w,.18,c,5);flat(x-w/2,y,z+d/2,.18,d,c,5);flat(x+w/2,y,z+d/2,.18,d,c,5)}
 function scene(now){
  const me=player(),edge=BW/2
@@ -13,7 +13,7 @@ function scene(now){
   if(kind==='agent')hit(label,x,.65,z,w+1,d+1,'action',id)
   else if(kind==='research'||kind==='shipping'||kind==='tleilaxu'||kind==='influence'||kind==='score')hit(kind==='research'?'Research · '+id.split('-')[1]:kind==='shipping'?'Recall freighter':kind==='tleilaxu'?'Tleilaxu track':kind==='score'?'Victory points':'Faction influence',x,.66,z,w,d,kind,id)
  }
- for(let [name,num] of Object.entries(S.bonus)){let q=positions[name];for(let i=0;i<num;i++)disc(q.x+9,.64+i*.38,q.z-2,1.02,.36,'#ea721e',5,6)}
+ for(let [name,num] of Object.entries(S.bonus)){let q=positions[name];for(let i=0;i<num;i++)piece('spice-1',q.x+9,.60+i*.68,q.z-2,'#f57821',1.7,.13*i)}
  const card=(key,x,z,w,kind,id,lift=0,count=1,back='',title='',maxD=100)=>{
   if(!key&&!back)return
   const d=Math.min(maxD,w/(CARDS[key]?.ratio||.71)),h=.11+Math.min(count-1,46)*.061,L=kind==='hand'&&selected===id
@@ -49,37 +49,37 @@ function scene(now){
   let x=edge+13,z=-13+13*i
   shade(x,0,z,13);disc(x,.025,z,5.9,.45,'#a77843',5,36);disc(x,.5,z,5.35,.18,'#242122')
   lathe(x,.68,z,[[5.1,0],[5.48,.88],[5.86,.88],[5.89,-.24]],gold,5,36)
-  for(let j=0;j<Math.min(me[resource],16);j++){
-   let u=j%4,q=x+(u%2-.5)*3.77,v=z+(Math.floor(u/2)-.5)*3.75,y=.72+Math.floor(j/4)*.8
-   if(resource==='water')lathe(q,y,v,[[1,0],[1.55,.9],[1.3,1.8],[0,4]],'#3bccff',5,12)
-   else disc(q,y,v,1.84,.82,resource==='spice'?'#ec7326':'#e6c67a',5,resource==='spice'?6:26)
-  }
+  supply(x,z,resource,me[resource])
   hit(resource+' · '+me[resource],x,1,z,12,12,'resources',resource)
  }
- for(let i=0;i<me.agents;i++){let [x,z]=homePiece(i);pawn(x,0,z,me.color);hit('Available agent',x,2,z,4.9,7,'agent',i)}
+ for(let i=0;i<me.agents;i++){let [x,z]=homePiece(i);pawn(x,0,z,me.color,me.mentat&&i===me.agents-1);hit('Available agent',x,2,z,4.9,7,'agent',i)}
  for(let [id,index] of Object.entries(S.placements)){
   let {x,z}=positions[id],y=.6
   if(animation?.id===id){let f=clamp((now-animation.start)/animation.duration,0,1),a=f*f*(3-2*f);x=x*a+animation.origin[0]*(1-a);z=z*a+animation.origin[1]*(1-a);y=.6*a+sin(f*Math.PI)*10}
-  pawn(x,y,z,S.players[index].color)
+  pawn(x,y,z,S.players[index].color,S.mentatAt===id)
  }
- const marker=(id,p,i,rad=.8,sz=2)=>{
+ if(S.placements.mentat==null){let m=positions.mentat;pawn(m.x+5.18,.60,m.z,'#282629',true)}
+ if(S.turn===S.first)piece('first',-edge-12,.03,50,'#ffffff',2.68)
+ if(imOn())piece('atomics',-edge-21,.03,50,'#ffffff',2.8)
+ const marker=(id,p,i,rad=.8,sz=2,kind="score",diam=1.16)=>{
   let q=positions[id];if(!q)return
-  let x=q.x+((i%2)-.5)*sz,z=q.z+(Math.floor(i/2)-.5)*Math.min(1.65,q.d*.4)
-  shade(x,.6,z,rad*2.3);disc(x,.64,z,rad,.59,p.color,0,14)
+  let x=q.x+((i%2)-.5)*sz,z=q.z+(sz?(Math.floor(i/2)-.5)*Math.min(1.65,q.d*.4):0)
+  shade(x,.6,z,rad*2.3);piece(kind,x,.607,z,p.color,2*rad/diam)
  }
  S.players.forEach((p,i)=>{
   marker('vp-'+p.vp,p,i)
+  marker('combat-'+Math.min(20,p.battle*2),p,i,.52,1.12,'combat',1.312)
   p.influence.forEach((a,j)=>{let q=positions[spaces[j]+'-influence-'+a];troop(q.x+(i-1.5)*1.6,.6,q.z,p.color,1.2)})
   let q=positions['garrison-'+(i+1)]
   for(let j=0;j<Math.min(p.troops,12);j++)troop(q.x+((j%3)-1)*1.9,.62+Math.floor(j/9)*1.77,q.z+(Math.floor(j/3)%3-1)*1.88,p.color)
   hit('Deploy or return troops',q.x,1,q.z,q.w,q.d,'garrison',i)
-  if(p.council)marker('high-council-seat-'+(i+1),p,0,.95,0)
+  if(p.council)marker('high-council-seat-'+(i+1),p,0,.95,0,'councilor',1.397)
   for(let j=0;j<Math.min(p.battle,12);j++)troop(positions.battlefield.x+(j%3-1)*1.9+(i%2-.5)*6.1,.62+Math.floor(j/6)*1.7,positions.battlefield.z+(Math.floor(j/3)%2-.5)*1.85+(Math.floor(i/2)-.5)*6,p.color)
   if(ixOn()){
-   marker('shipping-'+p.freight,p,i,.74,1.9)
-   for(let j=0;j<p.ships;j++){let x=q.x+4.4*j-2.2,z=q.z+4.6;shade(x,.6,z,4.3);block(x,.62,z,3.8,.94,2.2,p.color);block(x,1.56,z,2.4,.8,1.4,p.color);block(x,2.36,z,1,.29,1,gold,5)}
+   marker('shipping-'+p.freight,p,i,.74,1.9,'freighter',1.442)
+   for(let j=0;j<p.ships;j++){let x=q.x+4.4*j-2.2,z=q.z+4.6;shade(x,.6,z,4.3);piece('dreadnought',x,.615,z,p.color,1.53,.07*j)}
   }
-  if(imOn()){marker(p.study,p,i,.69,1.44);marker('tleilaxu-'+p.beetle,p,i,.76,1.58)
+  if(imOn()){marker(p.study,p,i,.69,1.44,'research',1.098);marker('tleilaxu-'+p.beetle,p,i,.76,1.58,'tleilaxu',1.041)
    let tank=positions['axlotl-tanks']
    for(let j=0;j<Math.min(6,p.specimen);j++)troop(tank.x+(i-1.5)*1.8,.64+Math.floor(j/3)*1.65,tank.z+(j%3-1)*1.85,p.color,1.6)
   }
