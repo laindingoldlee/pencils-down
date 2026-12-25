@@ -8,6 +8,7 @@ Open [Game Night](https://pencils-down.onrender.com/), create a room, choose **3
 | Select chips | Click the tops of the stacks and confirm with Take. Chips move to the active player’s side of the table. |
 | Inspect a piece | Right-click a card or chip, or focus its button and press I. Drag or use the arrows to turn it, scroll to zoom, then press Escape. |
 | Open a card | Left-click or tap the card to see its cost, purchase and reservation options. |
+| Purchased cards | Each seat has a face-up collection grouped by bonus colour. Tap any exposed card or earned noble to inspect it. Only you can see the faces of your reservations. |
 | Player details | Click a name and score to see that seat’s collection. Hover over the name for chip and discount counts. |
 | Overhead or Space | Switch between the seated camera and the board view. |
 | Auto on desktop | Cycle through High, Ultra, Low and Auto. The browser remembers the choice. |
@@ -47,7 +48,7 @@ node --test voice/relay.test.js
 
 Set the same `PORT` in both terminals for a custom port. The check creates an isolated local room, uses silent frames and verifies the game views, reconnects, voice boundaries, expansion settings and the switch back to regular Splendor. For a listening test use two separate browser profiles with headphones and allow microphone access only when holding the talk key.
 
-For the optional browser test, start the same local server and run the following commands. The test opens two isolated Chromium profiles and checks the 3D positions sent to WebGL, visible controls, public and private reservations, a phone turn and the return to regular Splendor. Set `CHROMIUM_PATH` to an existing executable to skip the browser installation.
+For the optional browser test, start the same local server and run the following commands. The test opens two isolated Chromium profiles and checks the 3D positions sent to WebGL, visible controls, public and private reservations, the flight of a purchased card to its owner on both screens, a phone turn and the return to regular Splendor. Set `CHROMIUM_PATH` to an existing executable to skip the browser installation.
 
 ```sh
 npm install --no-save --package-lock=false socket.io-client@4.8.1 playwright

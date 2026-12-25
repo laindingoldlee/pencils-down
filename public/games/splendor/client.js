@@ -724,7 +724,7 @@ function render(main,st) {
       <dialog id="sj-dialog" class="sj-panel" aria-label="Splendor details"></dialog>
     </section>`;
   });
-  if(salon) salon.mount(main.firstElementChild,st,api,{style:edition,selection});
+  if(salon) salon.mount(main.firstElementChild,st,api,{style:edition,selection,label,name:i=>nameOf(g.players[i].pid)});
   const dialog=document.getElementById('sj-dialog');
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
   dialog.addEventListener('click',event=>{
@@ -798,6 +798,13 @@ on('discard',(g,k)=>{
   showPanel(g,p,true);
 });
 on('player',(_,k,b)=>{expanded=false;open('player',k,b);});
+for(const kind of ['owned','guest']) on('table-'+kind,(g,k,b)=>{
+  const owner=Number(b.dataset.owner);
+  if(!g.players[owner])return;
+  restoreFocus='[data-act="sj-table-'+kind+'"][data-k="'+k+'"]';
+  panel={kind,key:k,owner,scroll:0};
+  showPanel(g,seat(g));
+});
 on('spread',g=>{expanded=!expanded;showPanel(g,seat(g),true);});
 function fromBook(g,kind,key,b) {
   if(panel?.kind!=='player') return open(kind,key,b);

@@ -15,7 +15,7 @@ const lerp=(a,b,t)=>Object.fromEntries(axes.map(k=>[k,mix(a[k],b[k],t)]));
 const artId=c=>c.level%3*5+(c.color??(c.effect==='gold'?3:1));
 const ink=['#111526','#fff','#fff','#fff','#fff','#2c1308'];
 
-// One WebGL atlas contains the current market, private hand, court and chip faces.
+// The WebGL atlas holds the market, collections, private hand, court and chips.
 // Keep the original images cached while a style is active, including on refills.
 function prints(gl){
  const sheet=document.createElement('canvas');
@@ -75,12 +75,17 @@ function prints(gl){
        else{box(10,y,52,51,colors[i]||'#493057');text(a[i],36,y+28,42,ink[i]);}
      }
    }
+   // Scale each cell with the actual number of unique prints. The texture
+   // stays at 2048² even when all players have late-game collections.
+   const cols=Math.max(9,Math.ceil(Math.sqrt(specs.size*1.32)));
+   const rows=Math.max(7,Math.ceil(specs.size/cols));
+   const dx=Math.floor(2048/cols),dy=Math.floor(2048/rows);
+   const width=dx-10,height=dy-10;
    for(const [id,item] of specs){
      const i=rects.size;
-     if(i>=63)throw Error('This table has too many distinct prints.');
-     const x=i%9*227+5,y=Math.floor(i/9)*292+5;
-     rects.set(id,[x/2048,y/2048,216/2048,281/2048]);
-     ctx.save();ctx.translate(x,y);ctx.scale(216/240,281/326);
+     const x=i%cols*dx+5,y=Math.floor(i/cols)*dy+5;
+     rects.set(id,[x/2048,y/2048,width/2048,height/2048]);
+     ctx.save();ctx.translate(x,y);ctx.scale(width/240,height/326);
      ctx.beginPath();ctx.rect(-4,-4,248,334);ctx.clip();
      const {type,n,c,info,fort}=item;
      const full=key=>ctx.drawImage(cache[key],0,0,240,326);
@@ -198,7 +203,9 @@ function aim(target,p,cam,disc){
  const sy=Math.sin(pitch),cy=Math.cos(pitch);
  const corners=[];
  for(const [dx,dz] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
-   const x=p.x+dx*p.w*.5,y=p.y+p.h-eye[1],z=p.z+dz*p.d*.5-eye[2];
+   const a=disc?1:Math.cos(p.angle),b=disc?0:Math.sin(p.angle);
+   const x=p.x+(a*dx*p.w-b*dz*p.d)*.5,y=p.y+p.h-eye[1];
+   const z=p.z+(b*dx*p.w+a*dz*p.d)*.5-eye[2];
    const k=fov*h*.5/(sy*y-cy*z);
    corners.push([w*.5+k*x,h*.5-k*(cy*y+sy*z)]);
  }
@@ -210,18 +217,57 @@ function aim(target,p,cam,disc){
    clipPath:disc?'none':'polygon('+poly+')'});
 }
 
-const bank=(i,j)=>piece(48+13.6*(i%2),.24+1.19*j,-13.6+15.1*Math.floor(i/2),11.45,1.16,11.45,j*.081);
-function purse(slot,i,j){
- if(slot==null)return piece((i-2.5)*11.5,.06+1.19*j,38,10.9,1.16,10.9,.25*i+.12*j);
- if(slot===1)return piece((i-2.5)*8.8,.1+.94*j,-61.4,8.45,.91,8.45,i*.13);
- const side=slot===0?-1:1;
- return piece(side*(49+(i%3)*8.7),.1+.94*j,-34+Math.floor(i/3)*8.7,8.37,.91,8.37,i*.19);
+// Coordinates are relative to a seated player. Local +Z always points toward
+// the owner, so the exposed headers of every column face that seat.
+const south=3;
+const fronts=[
+ {x:-44.5,z:-10,angle:1.77,span:55,depth:24},
+ {x:0,z:-50.8,angle:Math.PI,span:59,depth:21.8},
+ {x:44.5,z:-10,angle:-1.77,span:55,depth:24},
+ {x:0,z:37,angle:0,span:65,depth:24}
+];
+function atSeat(slot,across,near,y,width,thick,length){
+ const {x,z,angle}=fronts[slot],a=Math.cos(angle),b=Math.sin(angle);
+ return piece(x+a*across-b*near,y,z+b*across+a*near,width,thick,length,angle);
 }
-const hand=i=>piece(-55.2+i*.55,.2+.55*i,-9+i*12.6,15.45,.48,21.0,-.12+i*.075);
-function pile(slot){
- if(slot==null)return piece(47,.2,33,14,.54,19,-.17);
- if(slot===1)return piece(34,.16,-61,10.7,.5,14,Math.PI);
- return piece(slot===0?-79:79,.16,-11,10.7,.5,14,slot===0?1.42:-1.42);
+function bank(i,j){
+ return piece((i-2.5)*11.85,.25+1.03*j,29,10.6,1.01,10.6,j*.081);
+}
+function purse(slot,i,j){
+ if(slot===south)return piece(41+(i%3)*9.4,.08+.96*j,40.8+Math.floor(i/3)*9.4,9,.94,9,.1*i);
+ if(slot===1)return piece(-36.5-(i%3)*7.6,.08+.79*j,-52-Math.floor(i/3)*7.6,7.25,.77,7.25,i*.1);
+ return atSeat(slot,(i%2-.5)*8.35+2,29+Math.floor(i/2)*8.35,.09+.85*j,8,.83,8);
+}
+function reserve(slot,j){
+ if(slot===south)return piece(-60+7.35*j,.17+.46*j,29.5+.52*j,11.9,.43,16.16,-.12+j*.085);
+ if(slot===1)return piece(36+5.1*j,.2+.4*j,-54.8+.8*j,10,.37,13.6,Math.PI-.15+j*.09);
+ return atSeat(slot,slot===0?20:-20,31.4+4.25*j,.18+.4*j,9.5,.37,12.9);
+}
+function noble(slot,i,n){
+ const offset=(i-(n-1)/2)*Math.min(4,12/Math.max(1,n-1));
+ if(slot===south)return piece(45+offset,.15+.65*i,60,9.8,.63,9.8);
+ if(slot===1)return piece(offset,.15+.65*i,-78,9.2,.63,9.2,Math.PI);
+ return atSeat(slot,slot===0?-19:19,35.5+offset,.15+.65*i,9,.63,9);
+}
+function tableau(player,slot){
+ const {span,depth}=fronts[slot];
+ const groups=Array.from({length:6},()=>[]);
+ for(const card of player.bought)groups[card.color??5].push(card);
+ const columns=groups.filter(group=>group.length);
+ const layers=Math.max(1,...columns.map(g=>g.length));
+ const headerFit=depth/(326/240+.355*(layers-1));
+ const width=Math.min(slot===south?12.7:11.5,span/Math.max(1,columns.length)-.85,Math.max(8.7,headerFit));
+ const length=width*326/240;
+ const result=[];
+ columns.forEach((cards,col)=>{
+   const x=(col-(columns.length-1)/2)*(width+.85);
+   const gap=Math.min(width*.37,(depth-length)/Math.max(1,cards.length-1));
+   cards.forEach((card,i)=>{
+     const pos=atSeat(slot,x,length*.5+i*gap,.15+i*.36,width,.34,length);
+     result.push({card,pos,layer:i});
+   });
+ });
+ return result;
 }
 // A close-up uses the actual mesh. A card can turn over, but a deck only
 // receives its public back on both sides. No private draw is requested here.
@@ -302,7 +348,7 @@ window.LanternPieces=(gl,view,buffer)=>{
  const chip=n=>register('chip'+n,{type:'chip',n});
  function attach(el,s,options){
    root=el;
-   const {style,places,selection,reduced,compact}=options,g=s.game;
+   const {style,places,selection,reduced}=options,g=s.game;
    const mine=g.players.find(p=>p.pid===s.you);
    const before=previous,changed=revision!==g.rev;
    const step=before&&revision+1===g.rev&&!reduced;
@@ -319,8 +365,14 @@ window.LanternPieces=(gl,view,buffer)=>{
      if(act==='player'){
        node=document.createElement('button');
        node.className='lb-owned';
-       node.dataset.act='sj-player';node.dataset.k=id;
-       node.setAttribute('aria-label','Your purchased cards');
+       const isNoble=item.tag==='visit';
+       node.type='button';
+       node.dataset.act=isNoble?'sj-table-guest':'sj-table-owned';
+       node.dataset.k=item.key;
+       node.dataset.owner=id;
+       node.dataset.layer=item.layer;
+       node.style.zIndex=String(2+item.layer);
+       node.setAttribute('aria-label',options.name(id)+' · '+item.description);
        root.querySelector('.sj-stage').append(node);
      }
      node.classList.add('lb-hit');
@@ -351,14 +403,6 @@ window.LanternPieces=(gl,view,buffer)=>{
    const courtZ=rear-8.25;
    const top=courtZ-8.1;
    add('cloth',piece(-1,0,(top+front+1.55)/2,span+3.8,.36,front+1.55-top),null,2);
-   const bankZ=g.mods.posts?40.4:37.5;
-   function treasury(i,j){
-     const p=bank(i,j);
-     if(compact){p.x=(i-2.5)*13.7;p.z=bankZ;}
-     return p;
-   }
-   const tray=compact?piece(0,0,bankZ,84,.23,14.1):piece(54.8,0,1.5,27.5,.23,47.1);
-   add('tray',tray,null,3);
    const decks=[];
    for(let i=0;i<g.market.length;i++){
      const z=mid+(i%3-1)*zStep;
@@ -390,56 +434,54 @@ window.LanternPieces=(gl,view,buffer)=>{
      const pos=piece((i-2)*15.1,.42,front+5.8,14.25,.66,8.1);
      target(add('post'+c.id,pos,register('post'+c.id,{type:'place',n:7+c.id,c})),'postinfo',c.id);
    });
+   // Keep the market clear of all four collections, with or without Orient.
+   const last=front+(g.mods.posts?10.3:1.55);
+   const scale=Math.min(.88,68/(last-top));
+   for(const item of items){
+     const p=item.p;
+     p.x=(p.x+1)*scale;p.z=(p.z-top)*scale-48.5;
+     p.w*=scale;p.d*=scale;
+   }
+   add('tray',piece(0,0,29,73,.23,13.5),null,3);
    g.bank.forEach((n,i)=>{
      const held=selection.filter(v=>v===i).length;
-     const base=treasury(i,0);base.y=.243;base.h=.08;
+     const base=bank(i,0);base.y=.243;base.h=.08;
      let last=add('well'+i,base,null,6);
      for(let j=0;j<n;j++){
-       const p=treasury(i,j);p.y+=.13;
+       const p=bank(i,j);p.y+=.13;
        last=add('bank'+i+':'+j,p,chip(i),1);
        if(j>=n-held)last.selected=true;
      }
      target(last,'chip',i,n);
    });
-   const positions=new Map();
-   const seatStack=(p,i,j)=>{
-     const pos=purse(positions.get(p.pid),i,j);
-     if(p===mine&&compact)pos.z=bankZ+14;
-     else if(p===mine&&g.mods.posts&&!east)pos.z+=2.4;
-     return pos;
-   };
    for(const [index,p] of g.players.entries()){
-     const slot=p===mine?undefined:places[p.pid]??(index===3?undefined:index);
-     positions.set(p.pid,slot);
+     // A spectator views seat four from behind. Its reservations are still private.
+     const slot=p===mine?south:places[p.pid]??south;
      p.chips.forEach((n,i)=>{
-       for(let j=0;j<n;j++)add(p.pid+'-'+i+':'+j,seatStack(p,i,j),chip(i),1);
+       for(let j=0;j<n;j++)add(p.pid+'-'+i+':'+j,purse(slot,i,j),chip(i),1);
      });
-     if(p===mine)p.hand.forEach((c,j)=>{
-       const item=add('hand'+c.id,hand(j),face(c),0,back(c.level),'hand');
-       target(item,'card',c.id);
-       if(item.button)item.button.style.zIndex=10+j;
-     });
-     if(p!==mine&&slot!=null){
-       p.hand.forEach((c,j)=>{
-         const pos=pile(slot);
-         if(slot===1){pos.x=-34-j*3;pos.z+=j;}
-         else{pos.z=7+j*3;pos.x+=(slot===0?1:-1)*j;}
-         pos.angle+=j*.08;pos.y+=.53*j;
-         add(p.pid+'-hidden'+j,pos,back(c.level),0,null,'hidden');
-       });
-       if(p.bought.length){
-         const c=p.bought.at(-1),pos=pile(slot);
-         pos.h+=Math.min(3,p.bought.length*.16);
-         add(p.pid+'-built',pos,face(c),4,back(c.level));
+     p.hand.forEach((c,j)=>{
+       const pos=reserve(slot,j);
+       if(p!==mine){
+         const item=add(p.pid+'-hidden'+j,pos,back(c.level),0,null,'hidden');
+         item.level=c.level;
+       }else{
+         const item=add('hand'+c.id,pos,face(c),0,back(c.level),'hand');
+         target(item,'card',c.id);
+         if(item.button)item.button.style.zIndex=10+j;
        }
-     }
-     if(p===mine&&p.bought.length){
-       const c=p.bought[p.bought.length-1],pos=pile(slot);
-       if(compact){pos.x=49;pos.z=12;}
-       pos.h+=Math.min(4,p.bought.length*.22);
-       const item=add('bought',pos,face(c),4,back(c.level));
+     });
+     for(const {card:c,pos,layer} of tableau(p,slot)){
+       const item=add('owned'+c.id,pos,face(c),0,back(c.level),'owned');
+       Object.assign(item,{layer,key:c.id,description:options.label(c)});
        target(item,'player',index);
      }
+     p.visits.forEach((n,layer)=>{
+       const print=register('court'+n.id,{type:'tile',c:n});
+       const item=add('visit'+n.id,noble(slot,layer,p.visits.length),print,0,null,'visit');
+       Object.assign(item,{layer,key:n.id,description:'Noble · '+n.points+' prestige'});
+       target(item,'player',index);
+     });
    }
    if(changed){
      showcase=null;elapsed=0;lastTick=performance.now();flights=[];hot.clear();
@@ -465,20 +507,27 @@ window.LanternPieces=(gl,view,buffer)=>{
        }
        if(e.level!=null){
          const hidden=e.action==='reserve'&&!e.card;
-         const first=hidden?old.get('deck'+e.level):old.get((e.fromHand?'hand':'market')+e.card?.id);
+         const fromOther=e.fromHand&&q!==mine;
+         const source=fromOther?before.findLast(o=>o.tag==='hidden'&&o.id.startsWith(q.pid+'-hidden')&&o.level===e.level):null;
+         const first=source||(hidden?old.get('deck'+e.level):old.get((e.fromHand?'hand':'market')+e.card?.id));
          const dest=e.action==='reserve'
            ?current.get(q===mine?'hand'+q.hand.at(-1)?.id:q.pid+'-hidden'+(q.hand.length-1))
-           :current.get(q===mine?'bought':q.pid+'-built');
+           :current.get('owned'+e.card?.id);
          if(first&&dest&&SplendorRules.marketReservation(e)){
            showcase={from:first.rendered||first.p,dest,card:e.card};
            root.classList.add('lb-showcase');
-         }else if(first){
-           const to=dest||{id:'pickup',p:pile(positions.get(q.pid)),print:hidden?back(e.level):face(e.card),kind:0};
-           travel({...first,p:{...first.p,y:first.p.y+first.p.h-.4,h:.42}},to,0,hidden&&q===mine);
+         }else if(first&&dest){
+           const lift=hidden?{...first,rendered:null,p:{...first.p,y:first.p.y+first.p.h-.4,h:.42}}:first;
+           travel(lift,dest,0,fromOther||(hidden&&q===mine));
          }
        }
+       if(e.visit!=null)travel(old.get('court'+e.visit),current.get('visit'+e.visit),180);
        for(const item of items){
-         if(item.tag!=='market'||old.has(item.id))continue;
+         const prior=old.get(item.id);
+         if(prior&&(item.tag==='owned'||item.tag==='visit'||item.tag==='hand')){
+           if(axes.some(k=>prior.p[k]!==item.p[k]))flights.push({from:prior,to:item,delay:0,duration:320,slide:true});
+         }
+         if(item.tag!=='market'||prior)continue;
          const d=decks[item.level];
          travel({p:{...d,y:d.y+d.h,h:.4},print:back(item.level)},item,290,true);
        }
@@ -493,7 +542,7 @@ window.LanternPieces=(gl,view,buffer)=>{
      root.classList.add('lb-showcase');
    }
    previous=items;
-   const stamp=style+':'+JSON.stringify([...spec].map(([id,v])=>[id,v.info,v.fort]));
+   const stamp=style+':'+JSON.stringify([...spec].map(([id,v])=>[id,v.info,v.fort,v.c?.color,v.c?.mult]));
    if(stamp!==lastPrint){
      lastPrint=stamp;
      if(edition!==style)ready=false;
@@ -570,6 +619,9 @@ window.LanternPieces=(gl,view,buffer)=>{
      const u=smooth(t),arc=4*t*(1-t);
      const {to,from}=f;
      const p=lerp(from.p,to.p,u);
+     if(f.slide){
+       moving.set(to.id,true);emit(to,p);continue;
+     }
      p.y+=(to.kind===1?12.5:15.5)*arc;
      p.roll=f.flip?Math.PI*(1-u):.23*Math.sin(t*Math.PI*2);
      p.angle+=.31*arc;
