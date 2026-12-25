@@ -185,10 +185,10 @@ body:has(.lb-solid){overflow:hidden}
 .lb-solid .sj-party .sj-player:not(.lb-me) .sj-who{min-width:0;overflow:hidden}
 .lb-solid:not(.sj-flat) .sj-party .lb-pos0{left:calc(50% - min(32vw,47svh));top:32.5%;transform:translateX(-50%)}
 .lb-solid:not(.sj-flat) .sj-party .lb-pos2{right:calc(50% - min(32vw,47svh));top:32.5%;transform:translateX(50%)}
-.lb-solid:not(.sj-flat) .sj-party .lb-pos1{top:26.7%}
+.lb-solid:not(.sj-flat) .sj-party .lb-pos1{top:auto;bottom:77%}
 .lb-solid .sj-party .sj-player.lb-speaking{border-color:#84ffd3;box-shadow:0 0 0 2px #62d9a578}
 .lb-solid.lb-tall .sj-party .sj-player:not(.lb-me){
- width:30%;min-width:0;max-width:140px;top:clamp(82px,16svh,21svh);transform:translateX(-50%);right:auto;padding:5px 8px}
+ bottom:auto;width:30%;min-width:0;max-width:140px;top:clamp(82px,16svh,21svh);transform:translateX(-50%);right:auto;padding:5px 8px}
 .lb-solid.lb-tall .sj-party .sj-player:not(.lb-me) .sj-head{gap:4px}
 .lb-solid.lb-tall .sj-party .sj-player:not(.lb-me) .sj-head .sj-score{font-size:13px}
 .lb-solid.lb-tall .sj-party .sj-player.lb-pos0{left:17%}
@@ -212,6 +212,15 @@ body:has(.lb-solid){overflow:hidden}
  .lb-solid .sj-party .sj-player.lb-me .sj-head [data-avatar]{display:none}
  .lb-solid .sj-party .sj-player.lb-me .sj-head .sj-who{max-width:85px}
  .lb-solid .sj-menu .sj-view{display:inline-block}
+}
+/* Keep the near player's ledger below the fan of private cards. */
+@media(max-height:735px) and (min-aspect-ratio:122/100){
+ .lb-solid .sj-party .sj-player.lb-me{bottom:65px;gap:2px;padding-block:4px}
+ .lb-solid .sj-party .sj-player.lb-me .sj-head :is([data-avatar],small){display:none}
+}
+@media(max-height:530px) and (min-aspect-ratio:122/100){
+ .lb-solid .sj-party .sj-player.lb-me{width:auto;left:1vw}
+ .lb-solid .sj-party .sj-player.lb-me:not(:hover):not(:focus-visible) .sj-ledger{display:none}
 }
 .lb-loupe{position:fixed;inset:0;margin:0;border:0;padding:0;background:transparent;color:#ffefd7;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;touch-action:none;cursor:grab}
 .lb-loupe::backdrop{background:transparent}

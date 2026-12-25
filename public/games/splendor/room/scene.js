@@ -195,15 +195,15 @@ void main(){
    vec2 s=vec2(abs(uv.x-.5)*2.-.665,uv.y-.421);
    col+=amber*exp(-dot(s,s)*60.)*.23*flame;
  }else if(subject==4){
-   float r=length(p.xz/vec2(1.,.81));
-   if(r>101.)discard;
+   float r=length(p.xz/vec2(1.,.84));
+   if(r>110.)discard;
    vec2 a=p.xz;
    a.y+=.57*sin(a.x*.105+a.y*.36)+grain(a*vec2(.045,.171));
    float ring=grain(a*vec2(.05,.81));
    float hair=grain(a*vec2(.137,3.9));
    col=mix(vec3(.185,.064,.04),vec3(.673,.337,.167),.28*ring+.31*hair+.24*grain(a*vec2(.064,.22))+.05*sin(17.*ring+a.y*4.));
    col*=.67+.47*exp(-dot(p.xz,p.xz)/5600.);
-   float gold=max(1.-smoothstep(.085,.22,abs(r-95.)),1.-smoothstep(.13,.35,abs(r-97.)));
+   float gold=max(1.-smoothstep(.085,.22,abs(r-104.)),1.-smoothstep(.13,.35,abs(r-106.)));
    col=mix(col,amber*.89,gold);
    col+=amber*pw(dot(R,normalize(vec3(-.59,.56,-.57))),14.)*.11;
    vec2 foot=vec2(abs(p.x)-65.,p.z+45.);
@@ -329,7 +329,7 @@ function scene(canvas){
    draws.push({vao,what,count:6});
  };
  plane(5,[-258,-150,-171,258,-150,-171,258,108,-171,-258,108,-171]);
- plane(4,[-101,0,-83,101,0,-83,101,0,83,-101,0,83]);
+ plane(4,[-110,0,-93,110,0,-93,110,0,93,-110,0,93]);
  function props(groups){
   for(const [mesh,idx,instances] of groups){
    const vao=gl.createVertexArray();gl.bindVertexArray(vao);
@@ -340,7 +340,10 @@ function scene(canvas){
    for(let j=0;j<instances.length;j+=13){
     const x=instances[j+9]*.001,z=instances[j+11]*.001;
     const distant=Math.abs(x)>163||z>198||z< -119;
-    const sector=distant?Math.round(Math.atan2(x,96-z)*8/Math.PI):undefined;
+    // The hanging fixture is between the overhead lens and the game.
+    // Give it a separate batch so it remains visible in free look.
+    const pendant=Math.abs(x)<40&&z>0&&z<83&&instances[j+10]>80000;
+    const sector=pendant?'pendant':distant?Math.round(Math.atan2(x,96-z)*8/Math.PI):undefined;
     if(!groups.has(sector))groups.set(sector,[]);
     const m=groups.get(sector);
     for(let i=0;i<12;i++)m.push(instances[j+i]*.001);
@@ -391,7 +394,7 @@ function scene(canvas){
    pic.close();
   })
  ]).then(()=>{ready=true;});
- const anchors=[[-73,0,-65],[0,0,-94],[73,0,-65]];
+ const anchors=[[-76,0,-70],[0,0,-106],[76,0,-70]];
  let fence;
  function paint(t,cam){
    if(!ready||disposed)return;
@@ -444,7 +447,9 @@ function scene(canvas){
    gl.uniform1f(L.flame,1.+.017*Math.sin(t*2.3));
    for(const m of draws){
      if(m.what>=1&&m.what<=3&&!cam.occupied[m.what-1])continue;
-     if(m.sector!==undefined){
+     if(m.sector==='pendant'){
+       if(!cam.looking)continue;
+     }else if(m.sector!==undefined){
        const theta=m.sector*Math.PI/8, rel=theta-yaw;
        if(Math.cos(rel)<-.24&&Math.abs(pitch)<.98)continue;
      }

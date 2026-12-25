@@ -93,10 +93,10 @@ function session(st,api){
   // The seated camera and overhead view share one continuous optical axis.
   const portrait=compact;
   const narrow=Math.min(1,w/(h*1.36));
-  const fp=portrait&&!active?.44:0;
+  const fp=portrait&&!active?.49:0;
   const u=focus+(1-focus)*fp;
-  const cam={w,h,ratio,looking:active,pitch:-.651+pitch-u*.914,yaw,
-    eye:[0,78+u*32,88-93*u],fov:compact&&!active?Math.min(1.68,w/h*(1.74-.11*focus)):(1.91-.19*u)*(active?Math.max(.66,narrow):narrow),
+  const cam={w,h,ratio,looking:active,pitch:-.705+pitch-u*.86,yaw,
+    eye:[0,88+u*33,106-110*u],fov:compact&&!active?Math.min(1.32,w/h*(1.21-.02*focus)):(1.86-.51*u)*(active?Math.max(.66,narrow):narrow),
     move:moves,talk,occupied,shadow};
   const drawn=scene?.paint(time,cam);
   if(detail==='Auto'&&drawn===false&&++slow>=8){

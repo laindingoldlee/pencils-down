@@ -20,11 +20,14 @@ async function run(){
       // Inspect actual GPU uploads in the test browser. Positions pass through
       // the renderer in centimetres. The fourth column contains the translation.
       window.travel=[];
+      window.cards=[];
       const proto=WebGL2RenderingContext.prototype,send=proto.bufferData;
       proto.bufferData=function(target,data,usage){
         if(usage===this.DYNAMIC_DRAW&&data instanceof Float32Array&&data.length%24===0){
-          for(let i=0;i<data.length;i+=24)if(data[i+20]===1&&data[i+10]>2){
-            window.travel.push([data[i+9],data[i+10],data[i+11]]);
+          for(let i=0;i<data.length;i+=24){
+            const kind=data[i+20],pos=[data[i+9],data[i+10],data[i+11]];
+            if(kind===1&&pos[1]>2)window.travel.push(pos);
+            if(kind===0)window.cards.push(pos);
           }
         }
         return send.apply(this,arguments);
@@ -91,6 +94,45 @@ async function run(){
     assert.equal(await p.locator('.sj-reserves .lb-hit').count(),2);
     assert.deepEqual(await q.evaluate(()=>Hub.api.st.game.players[0].hand),[{level:0},{level:0}]);
     console.log('PASS public reveal and return to private hand');
+    // North reserves blindly while South collects the gems for its second
+    // reserved card. Use the dealt cost so the test works with a shuffled deck.
+    let rev=5;
+    const pick=async(a,move)=>{
+      const result=await a.evaluate(m=>{
+        const {match,rev}=Hub.api.st.game;
+        return Hub.api.emit('pick',{...m,match,rev});
+      },move);
+      assert.ok(result.ok,result.error);
+      await sync(++rev);
+    };
+    const id=await p.evaluate(()=>Hub.api.st.game.players[0].hand[1].id);
+    for(let n=0;n<3;n++){
+      await pick(q,{action:'reserve',level:1});
+      const colors=await p.evaluate(()=>{
+        const r=SplendorRules,g=Hub.api.st.game,s=g.players[0],c=s.hand[1];
+        if(r.canBuy(s,c))return null;
+        const due=take=>r.payment({...s,chips:s.chips.map((x,i)=>x+take.filter(k=>k===i).length)},c)[5];
+        return r.takes(g.bank).sort((a,b)=>due(a)-due(b))[0];
+      });
+      if(!colors)break;
+      assert.ok(n<2,'Two chip turns plus the two gold should cover a level I card');
+      await pick(p,{action:'take',colors});
+    }
+    await both(a=>a.evaluate(()=>window.cards=[]));
+    await click(p,'.sj-reserves .lb-hit[data-k="'+id+'"]','[data-act=sj-buy]');
+    await sync(++rev);
+    const owned='[data-act=sj-table-owned][data-owner="0"][data-k="'+id+'"]';
+    await both(async a=>{
+      await a.waitForSelector(owned);
+      await a.waitForFunction(()=>cards.some(([,y])=>y>8));
+      await a.waitForFunction(near=>cards.some(([x,y,z])=>Math.abs(x)<1&&y<1&&(near?z>37:z< -50)),a===p);
+      assert.equal(await a.locator('[data-act=sj-table-owned]').count(),1);
+      await click(a,owned);
+      await a.waitForSelector('#sj-dialog[open] .sj-inspect');
+      await click(a,'[data-act=sj-back]','#sj-dialog [data-act=sj-close]');
+    });
+    assert.deepEqual(await q.evaluate(()=>Hub.api.st.game.players[0].hand),[{level:0}]);
+    console.log('PASS reserved card flies to the purchaser, visible and inspectable from both seats');
     for(const id of ['original','C','A']){
       await click(p,'[data-act=sj-art]','[data-act=sj-edition][data-k='+id+']');
       await p.waitForSelector('.lb-solid');
