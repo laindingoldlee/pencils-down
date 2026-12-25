@@ -1,0 +1,9 @@
+node_modules/
+build/
+pack/
+art/*.png
+art/card/*.png
+Dune-Table-3D*.html
+Dune-Print-Assets*.zip
+board.cjs
+icons.cjs
