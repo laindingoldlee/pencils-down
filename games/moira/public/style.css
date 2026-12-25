@@ -1,0 +1,986 @@
+body:has(.moira) {
+  background: #0b1115;
+  padding: 0;
+  color: #faedce;
+  --panel: #131c22;
+  --ink: #fff1cb;
+  --line: #504a3d;
+}
+body:has(.moira) .shell {
+  max-width: none;
+  padding: 0;
+}
+body:has(.moira) :is(.bar, .emotebar) {
+  display: none;
+}
+body:has(.moira) .notice:not([hidden]) {
+  position: fixed;
+  z-index: 25;
+  inset: 0 0 auto;
+  background: #60251b;
+}
+.moira {
+  --gold: #f0cb8e;
+  --dim: #bdb4a4;
+  --thread: #c5975655;
+  --night: #101b20;
+  --side: clamp(174px, 15.5vw, 246px);
+  --serif: 'Noto Serif CJK TC', 'Songti TC', 'PMingLiU', serif;
+  --card-h: clamp(130px, 22.8dvh, 270px);
+  font:
+    clamp(13px, 1vw, 16px)/1.6 'Noto Sans CJK TC',
+    'Microsoft JhengHei',
+    sans-serif;
+  color: #f8efde;
+  background: radial-gradient(ellipse at 48% 50%, #213438, #10191e 62%, #0c1216);
+  height: 100dvh;
+  min-height: 600px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  scrollbar-width: thin;
+  scrollbar-color: #aa804e77 transparent;
+}
+.moira * {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: #aa804e77 transparent;
+}
+.moira button,
+.moira select {
+  border: 1px solid var(--thread);
+  border-radius: 5px;
+  background: #fbd18908;
+  color: #f9e5bd;
+  padding: 0.48em 0.81em;
+  line-height: 1.5;
+  max-width: 100%;
+  transition:
+    filter 0.15s,
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.moira select {
+  background: #1b2e33;
+  min-height: 40px;
+}
+.moira button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.moira button:enabled:hover {
+  border-color: #e4ba76;
+  filter: brightness(1.16);
+  background-color: #f7c88612;
+}
+.moira button.mo-gold,
+.moira .mo-tabs .mo-gold {
+  background: linear-gradient(110deg, #c99154, #f7dc9f 56%, #cf9a62);
+  color: #311f14;
+  font-weight: bold;
+  border-color: #e6b875;
+  box-shadow: inset 0 0 0 2px #54361844;
+}
+.moira button.mo-clear,
+.moira button.mo-text {
+  padding: 0.32em;
+  border: none;
+  background: none;
+  color: var(--gold);
+}
+.moira h2,
+.moira h3,
+.moira em,
+.moira .mo-title strong,
+.moira .mo-event b {
+  font-family: var(--serif);
+  font-style: normal;
+  color: var(--gold);
+  letter-spacing: 0.06em;
+}
+.moira h2 {
+  font-size: 1.47em;
+}
+.moira h3 {
+  margin: 1.12em 0 0.42em;
+  font-size: 1.13em;
+}
+.moira p {
+  margin: 0.6em 0 1em;
+  line-height: 1.75;
+}
+.moira small,
+.moira .mo-hint {
+  font-size: 0.93em;
+  color: var(--dim);
+}
+.moira .mo-art {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  background-repeat: no-repeat;
+  flex-shrink: 0;
+}
+.moira .mo-bar,
+.moira .mo-title,
+.moira .mo-nav,
+.moira .mo-event,
+.moira .mo-round,
+.moira .mo-heading,
+.moira .mo-agreement,
+.moira .mo-own,
+.moira .mo-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.moira .mo-bar {
+  min-height: 68px;
+  border-bottom: 1px solid var(--thread);
+  padding: 8px 1.5vw;
+  gap: 2vw;
+  justify-content: space-between;
+  background: linear-gradient(115deg, #182830, #0e161b 36%, #111c21);
+}
+.moira .mo-title {
+  color: #ecc282;
+  white-space: nowrap;
+}
+.moira .mo-title strong {
+  display: block;
+  font-size: clamp(19px, 1.7vw, 29px);
+  line-height: 1.3;
+  letter-spacing: 0.13em;
+}
+.moira .mo-title strong span {
+  color: #b78552;
+}
+.moira .mo-title small {
+  display: block;
+  color: #d6b780;
+  font: 9px/1.65 Georgia;
+  letter-spacing: 0.15em;
+}
+.moira .mo-round {
+  white-space: nowrap;
+  color: var(--dim);
+  gap: 6px;
+}
+.moira .mo-round b {
+  font: 30px Georgia;
+  color: var(--gold);
+}
+.moira .mo-event {
+  flex: 1 1 auto;
+  padding: 0 1.6vw;
+  background: none;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+  text-align: left;
+}
+.moira .mo-event b,
+.moira .mo-event small {
+  display: block;
+}
+.moira .mo-event b {
+  font-size: 1.15em;
+}
+.moira .mo-event .mo-art {
+  width: 34px;
+  height: 49px;
+  border: 1px solid #af9059;
+  border-radius: 4px;
+}
+.moira .mo-nav {
+  gap: 4px;
+  flex-shrink: 0;
+}
+.moira .mo-nav button,
+.moira .mo-tools button {
+  border-color: transparent;
+  background: none;
+}
+.moira .mo-nav button:first-child {
+  border-color: var(--thread);
+}
+.moira .mo-body {
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr) max(205px, 17vw);
+  min-height: 0;
+}
+.moira .mo-party,
+.moira .mo-play {
+  position: relative;
+  background: linear-gradient(140deg, #172329f0, #0d151bf0);
+  overflow: auto;
+  min-width: 0;
+}
+.moira .mo-party {
+  border-right: 1px solid var(--thread);
+  padding: 8px 10px;
+}
+.moira .mo-play {
+  border-left: 1px solid var(--thread);
+  padding: 1.25vw;
+}
+.moira .mo-sub {
+  font-family: var(--serif);
+  font-weight: bold;
+  font-size: 0.98em;
+  color: #e7ca95;
+  letter-spacing: 0.13em;
+  padding: 3px 0 5px;
+}
+.moira .mo-sub span {
+  float: right;
+  font: normal 0.96em/1.6 sans-serif;
+  color: var(--dim);
+}
+.moira .mo-seat {
+  display: grid;
+  grid-template-columns: 38px 1fr auto;
+  align-items: center;
+  column-gap: 9px;
+  row-gap: 4px;
+  width: 100%;
+  text-align: left;
+  padding: 9px 6px;
+  background: none;
+  border: 1px solid transparent;
+  border-bottom-color: #ffffff19;
+  border-radius: 0;
+  color: #f6efde;
+}
+.moira .mo-seat.mine {
+  background: linear-gradient(120deg, #d0a05d17, #0000);
+  border-color: #caa36366;
+  border-radius: 5px;
+}
+.moira .mo-id {
+  position: relative;
+  width: 38px;
+  height: 43px;
+}
+.moira .mo-id .mo-art {
+  height: 100%;
+  border-radius: 48% 48% 8px 8px;
+  border: 1px solid var(--seat);
+}
+.moira .mo-id i {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 11px;
+  height: 11px;
+  border: 1px solid #19191c;
+  background: var(--seat);
+  transform: rotate(45deg);
+}
+.moira .mo-human {
+  min-width: 0;
+}
+.moira .mo-human b,
+.moira .mo-human small {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.moira .mo-dot {
+  font-size: 0.86em;
+  color: var(--gold);
+}
+.moira .mo-stats,
+.moira .mo-loc,
+.moira .mo-state {
+  grid-column: 1/-1;
+}
+.moira .mo-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 10px;
+  font-size: 0.94em;
+  font-variant-numeric: tabular-nums;
+}
+.moira .mo-seat .mo-stats,
+.moira .mo-self .mo-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 6px;
+}
+.moira .mo-stats b {
+  font: bold 1.16em Georgia;
+  margin-left: 3px;
+}
+.moira .mo-stats span:before {
+  content: '';
+  display: inline-block;
+  width: 0.48em;
+  height: 0.48em;
+  border: 1px solid currentColor;
+  transform: translateY(-0.1em) rotate(45deg);
+  margin-right: 5px;
+}
+.moira .mo-b {
+  color: #fca399;
+}
+.moira .mo-s {
+  color: #83ded8;
+}
+.moira .mo-m {
+  color: #b8c5ff;
+}
+.moira .mo-z {
+  color: #e5b379;
+}
+.moira .mo-seat .mo-state {
+  color: #ffb28d;
+}
+.moira .mo-stage {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+  position: relative;
+}
+.moira .mo-world {
+  min-height: 0;
+  position: relative;
+  background: #102227;
+}
+.moira .mo-world:after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 48%, transparent 53%, #0c0d11aa 110%);
+  box-shadow: inset 0 0 25px #02090b88;
+}
+.moira .mo-world canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+}
+.moira .mo-world.flat canvas,
+.moira .mo-world.lit:not(.flat) .mo-flat {
+  display: none;
+}
+.moira .mo-flat {
+  position: absolute;
+  inset: 3%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2%;
+  z-index: 1;
+}
+.moira .mo-place {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  text-shadow: 0 2px 3px black;
+  padding: 3px;
+  display: flex;
+  flex-flow: column;
+  justify-content: end;
+  font-family: var(--serif);
+  font-size: 1.18em;
+}
+.moira .mo-place .mo-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  filter: brightness(0.75);
+}
+.moira .mo-place small {
+  color: white;
+  font-size: 0.8em;
+}
+.moira .mo-tools {
+  padding: 2px 10px;
+  font-size: 0.94em;
+  background: #0e181d;
+  border-top: 1px solid var(--thread);
+}
+.moira .mo-tools span {
+  margin-left: auto;
+  color: var(--dim);
+}
+.moira .mo-heading {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--thread);
+  padding-bottom: 0.65em;
+  margin-bottom: 0.62em;
+}
+.moira .mo-clock {
+  color: #ceb080;
+  font-variant-numeric: tabular-nums;
+}
+.moira .mo-full {
+  width: 100%;
+  margin: 0.35em 0;
+  min-height: 44px;
+}
+.moira .mo-slot {
+  text-align: left;
+  min-height: 55px;
+}
+.moira .mo-slot.active {
+  border-color: #dbb166;
+}
+.moira .mo-slot small,
+.moira .mo-action small {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  color: #edc179;
+  background: #231b14;
+  border: 1px solid var(--thread);
+  margin-right: 6px;
+  border-radius: 50%;
+}
+.moira .mo-agreement,
+.moira .mo-own {
+  width: 100%;
+  text-align: left;
+  padding: 6px;
+  gap: 10px;
+  margin-bottom: 10px;
+  color: var(--dim);
+  font-size: 0.92em;
+}
+.moira .mo-agreement .mo-art,
+.moira .mo-own .mo-art {
+  width: 45px;
+  height: 68px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #c4a872;
+}
+.moira em {
+  display: block;
+  font-size: 1.22em;
+  font-weight: bold;
+}
+.moira .mo-recent {
+  padding-top: 12px;
+  margin-top: 14px;
+  border-top: 1px solid var(--thread);
+  font-size: 0.94em;
+  color: var(--dim);
+}
+.moira .mo-recent div {
+  margin-bottom: 6px;
+}
+.moira .mo-tray {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  align-items: center;
+  background: linear-gradient(175deg, #17242a, #0a1015 76%);
+  border-top: 1px solid var(--thread);
+}
+.moira .mo-self {
+  padding: 6px 16px;
+}
+.moira .mo-own {
+  border: none;
+  padding: 0;
+  margin-bottom: 8px;
+  background: none;
+}
+.moira .mo-cards {
+  padding: 5px 16px 0;
+  border-left: 1px solid var(--thread);
+  min-width: 0;
+}
+.moira .mo-hand {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: clamp(6px, 1vw, 20px);
+  padding: 4px 2px 10px;
+}
+.moira .mo-tarot {
+  aspect-ratio: 5/8;
+  position: relative;
+  height: var(--card-h);
+  padding: 0;
+  flex: none;
+  border: 1px solid #d5a469;
+  overflow: hidden;
+  border-radius: 6%;
+  box-shadow: 0 4px 9px #0009;
+  color: #ffdc9f;
+  text-shadow: 0 1px 2px #301908;
+  isolation: isolate;
+  transition: transform 0.18s;
+}
+.moira .mo-tarot .mo-art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.moira .mo-tarot:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #180f0ee6, transparent 40%, transparent 75%, #0c0e1750);
+  z-index: -1;
+}
+.moira .mo-filigree {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  stroke: #f4c584;
+  fill: #bc6838;
+  stroke-width: 1.5px;
+  pointer-events: none;
+}
+.moira button.mo-tarot:hover {
+  transform: translateY(-4px);
+}
+.moira .mo-caption,
+.moira .mo-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--serif);
+  font-weight: 700;
+}
+.moira .mo-caption {
+  bottom: 8%;
+  font-size: clamp(11px, calc(var(--card-h) * 0.07), 20px);
+  line-height: 1.25;
+  padding: 0 5%;
+}
+.moira .mo-top {
+  top: 8%;
+  font-size: 20px;
+}
+.moira .mo-mini {
+  --card-h: 155px;
+}
+.moira .mo-large {
+  --card-h: clamp(206px, 31dvh, 345px);
+  margin: auto;
+  max-width: 100%;
+}
+.moira .mo-picked {
+  position: absolute;
+  bottom: 33%;
+  left: 35%;
+  right: 35%;
+  padding: 4px 0;
+  border: 1px solid #f3df96;
+  background: #130b08c9;
+}
+.moira .chosen {
+  box-shadow: 0 0 0 2px #ffe3a0;
+}
+.moira .mo-seal {
+  display: inline-grid;
+  place-items: center;
+  margin-right: 4px;
+  padding: 0;
+  width: 1.9em;
+  height: 1.9em;
+  border-radius: 50%;
+  border: 1px solid #eac277;
+  color: #ffe9bd;
+  font: bold 1em var(--serif);
+  background: #692c24;
+  box-shadow:
+    0 1px 3px #000a,
+    inset 0 0 0 2px #0808084d;
+}
+.moira .mo-seal.s契 {
+  background: #574122;
+}
+.moira .mo-seal.s智 {
+  background: #114e54;
+}
+.moira .mo-tarot > .mo-seal {
+  position: absolute;
+  top: 6%;
+  left: 8%;
+}
+.moira .mo-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: #03080cbd;
+  backdrop-filter: blur(5px);
+  padding: 12px;
+}
+.moira .mo-window {
+  width: min(680px, 100%);
+  background: linear-gradient(140deg, #223239, #0f181d 75%);
+  border: 1px solid #ac844e;
+  box-shadow:
+    0 25px 80px #000a,
+    inset 0 0 0 5px #10191b,
+    inset 0 0 0 6px #af8a4f55;
+  border-radius: 10px;
+  max-height: 91dvh;
+  overflow: auto;
+  padding: clamp(16px, 3vw, 32px);
+  font-size: max(15px, 1em);
+  overscroll-behavior: contain;
+}
+.moira .mo-window > .mo-heading {
+  position: sticky;
+  top: -2px;
+  background: #16242a;
+  z-index: 2;
+  padding: 6px 10px;
+}
+.moira .mo-split,
+.moira .mo-route,
+.moira .mo-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  padding: 12px 0;
+}
+.moira .mo-route,
+.moira .mo-entry,
+.moira .mo-bond {
+  border-bottom: 1px solid var(--thread);
+}
+.moira .mo-route .mo-large {
+  --card-h: 170px;
+}
+.moira .mo-entry .mo-art {
+  width: 74px;
+  height: 112px;
+  border-radius: 4px;
+}
+.moira .mo-entry p,
+.moira .mo-entry b {
+  margin: 0;
+}
+.moira .mo-entry b {
+  color: var(--gold);
+}
+.moira .mo-fact {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  margin: 8px 0;
+}
+.moira .mo-fact strong {
+  color: #d5bb8e;
+  font-weight: 500;
+}
+.moira .mo-tabs,
+.moira .mo-collection {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.moira .mo-collection {
+  justify-content: center;
+}
+.moira .mo-collection .mo-large {
+  --card-h: 184px;
+}
+.moira .mo-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 7px;
+  margin: 12px 0;
+}
+.moira .mo-action {
+  text-align: left;
+  padding: 10px;
+}
+.moira .mo-bond {
+  padding: 13px 2px;
+}
+.moira .mo-tag {
+  font-size: 0.97em;
+  padding: 6px 9px;
+  margin: 2px;
+}
+.moira .mo-victory {
+  text-align: center;
+}
+.moira .mo-victory .mo-large {
+  --card-h: 210px;
+}
+.moira .mo-victory > * {
+  margin: 6px auto;
+}
+@media (min-width: 941px) and (max-height: 790px) {
+  .moira .mo-seat {
+    row-gap: 1px;
+    padding: 6px;
+  }
+  .moira .mo-play {
+    padding: 12px;
+  }
+  .moira .mo-seat .mo-stats {
+    font-size: 12px;
+  }
+  .moira .mo-bar {
+    min-height: 56px;
+    padding: 5px 10px;
+  }
+  .moira .mo-own .mo-art {
+    height: 50px;
+    width: 34px;
+  }
+  .moira .mo-sub {
+    padding: 1px 0;
+  }
+}
+@media (max-width: 940px) {
+  .moira {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    --card-h: 160px;
+    font-size: 14px;
+  }
+  .moira .mo-title svg {
+    width: 28px;
+  }
+  .moira .mo-title small {
+    display: none;
+  }
+  .moira .mo-title {
+    gap: 4px;
+  }
+  .moira .mo-title strong {
+    font-size: 17px;
+  }
+  .moira .mo-bar {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    padding: 6px 12px;
+  }
+  .moira .mo-round b {
+    font-size: 21px;
+  }
+  .moira .mo-round {
+    margin-left: auto;
+  }
+  .moira .mo-nav {
+    width: 100%;
+    justify-content: space-between;
+    order: 2;
+  }
+  .moira .mo-event {
+    flex: 1 0 100%;
+    padding: 4px 0;
+    border: none;
+    order: 3;
+  }
+  .moira .mo-event .mo-art {
+    width: 28px;
+    height: 38px;
+  }
+  .moira .mo-event small {
+    display: inline;
+  }
+  .moira .mo-event b {
+    display: inline;
+    margin-right: 10px;
+  }
+  .moira .mo-body {
+    display: flex;
+    flex-direction: column;
+  }
+  .moira .mo-party {
+    display: flex;
+    gap: 5px;
+    padding: 5px;
+    border-right: none;
+  }
+  .moira .mo-party .mo-sub {
+    display: none;
+  }
+  .moira .mo-seat {
+    min-width: 154px;
+    max-width: 178px;
+    font-size: 12px;
+    grid-template-columns: 27px 1fr auto;
+    row-gap: 1px;
+    column-gap: 6px;
+    padding: 5px 6px;
+  }
+  .moira .mo-seat .mo-id {
+    width: 26px;
+    height: 32px;
+  }
+  .moira .mo-seat .mo-human small {
+    font-size: 11px;
+  }
+  .moira .mo-play {
+    padding: 10px 14px;
+    overflow: visible;
+    border: none;
+  }
+  .moira .mo-play > .mo-heading {
+    margin: 0 0 4px;
+    padding-bottom: 4px;
+  }
+  .moira .mo-play h2 {
+    font-size: 18px;
+  }
+  .moira .mo-play .mo-agreement {
+    display: inline-flex;
+    width: auto;
+    margin: 0 8px 6px 0;
+    padding: 6px 10px;
+  }
+  .moira .mo-play .mo-agreement .mo-art {
+    width: 29px;
+    height: 43px;
+  }
+  .moira .mo-play .mo-full {
+    width: calc(50% - 4px);
+    margin: 2px;
+    min-height: 44px;
+  }
+  .moira .mo-play .mo-slot {
+    width: 100%;
+  }
+  .moira .mo-play .mo-hint {
+    margin: 4px 0;
+  }
+  .moira .mo-play > p {
+    margin: 3px 0 8px;
+  }
+  .moira .mo-recent {
+    display: none;
+  }
+  .moira .mo-stage {
+    height: clamp(238px, 61vw, 465px);
+  }
+  .moira .mo-tools {
+    gap: 0;
+    padding: 2px;
+    font-size: 12px;
+  }
+  .moira .mo-tools button {
+    padding: 5px;
+  }
+  .moira .mo-tools span {
+    padding: 0 6px;
+  }
+  .moira .mo-tray {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .moira .mo-self {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 10px;
+  }
+  .moira .mo-self .mo-stats {
+    display: flex;
+    gap: 7px;
+    font-size: 12px;
+  }
+  .moira .mo-own {
+    display: none;
+  }
+  .moira .mo-self .mo-text {
+    font-size: 12px;
+  }
+  .moira .mo-cards {
+    padding: 2px 10px 0;
+  }
+  .moira .mo-hand {
+    gap: 10px;
+  }
+  .moira .mo-place {
+    font-size: 13px;
+  }
+}
+@media (max-width: 560px) {
+  .moira .mo-window {
+    font-size: 14px;
+  }
+  .moira .mo-split {
+    display: block;
+  }
+  .moira .mo-split .mo-large {
+    --card-h: 215px;
+    margin: 0 auto 12px;
+  }
+  .moira .mo-collection .mo-large {
+    --card-h: 136px;
+  }
+  .moira .mo-route {
+    gap: 10px;
+  }
+  .moira .mo-route .mo-large {
+    --card-h: 128px;
+  }
+  .moira .mo-window .mo-list {
+    grid-template-columns: 1fr;
+  }
+  .moira .mo-entry {
+    gap: 10px;
+  }
+  .moira .mo-sub {
+    font-size: 12px;
+  }
+  .moira .mo-nav button {
+    padding: 5px 9px;
+  }
+}
+.moira .mo-large .mo-top {
+  left: 8%;
+  text-align: left;
+}
+@media (min-width: 941px) and (max-height: 790px) {
+  .moira .mo-seat {
+    padding: 4px 6px;
+    line-height: 1.32;
+  }
+  .moira .mo-seat .mo-id {
+    height: 37px;
+  }
+  .moira .mo-party {
+    padding-block: 3px;
+  }
+}
+@media (max-width: 940px) {
+  .moira .mo-play .mo-agreement {
+    display: flex;
+    width: 100%;
+    gap: 10px;
+  }
+  .moira .mo-play .mo-agreement em {
+    display: inline;
+    margin-left: 0.7em;
+  }
+  .moira .mo-play .mo-agreement .mo-art {
+    height: 33px;
+    width: 23px;
+  }
+}
+.moira .mo-cost {
+  display: block;
+  font-size: 0.89em;
+  padding: 3px 0 0;
+  color: var(--dim);
+}
