@@ -20,15 +20,15 @@ Open [Game Night](https://pencils-down.onrender.com/), create a room, choose **3
 
 The host selects `splendor3d`. The server starts the existing `splendor` game and keeps the selected room style across rematches. Both choices share the server's game settings, bots, per-player views, validation and undo. The WebGL 2 scene includes the room, opponents, market, decks, chip stacks and private hand. The original buttons stay aligned with the meshes for pointer, touch and keyboard input. The bank sits to the right in landscape and along the front on narrow screens. Its lifetime follows the match, so a turn update does not restart the camera or voice session. If WebGL 2 is unavailable the board stays playable against a static background.
 
-The browser reads the same Blender character meshes and harbor art as the Godot prototype. The server exposes four specific files from the desktop project. The instance data in `public/games/splendor/room/salon.json` comes from the Godot salon. To regenerate it after changing the room, import the desktop project in Godot 4.8, then run this from the repository root.
+The browser reads the same Blender character meshes and harbor art as the Godot prototype. The server exposes four specific files from the desktop project. The instance data in `games/splendor-3d/public/salon.json` comes from the Godot salon. To regenerate it after changing the room, import the desktop project in Godot 4.8, then run this from the repository root.
 
 ```sh
 godot --headless --path rooms/lantern-bay/bay \
   --script "$PWD/rooms/lantern-bay/source/browser_room.gd" \
-  -- "$PWD/public/games/splendor/room/salon.json"
+  -- "$PWD/games/splendor-3d/public/salon.json"
 ```
 
-The procedural meshes in `public/games/splendor/room/pieces.js` use centimetres. A texture atlas combines the chosen artwork and marks from the current seat’s game view. On consecutive revisions, the renderer compares stacks, lifts individual chips and moves them into their destination stacks. A reconnect starts with the current arrangement. A public reservation lifts the announced face into view for three seconds. A blind reservation shows a card back to every other seat. Reduced motion skips travel.
+The procedural meshes in `games/splendor-3d/public/pieces.js` use centimetres. A texture atlas combines the chosen artwork and marks from the current seat’s game view. On consecutive revisions, the renderer compares stacks, lifts individual chips and moves them into their destination stacks. A reconnect starts with the current arrangement. A public reservation lifts the announced face into view for three seconds. A blind reservation shows a card back to every other seat. Reduced motion skips travel.
 
 High and Ultra use a second depth pass for character and piece shadows. Ultra increases the shadow map to 2048 pixels per side and supersamples the scene within a pixel budget. Auto lowers resolution and disables the shadow pass if rendering falls behind. Low skips the shadow pass. The game controls retain their native browser resolution.
 

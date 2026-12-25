@@ -1,6 +1,6 @@
 # Dune Imperium 3D table
 
-From Dune setup choose **Open 3D table · Local play**. The preview opens in a separate tab. It runs on one device for two to four players with Classic, Rise of Ix, Immortality or both expansions. Hands are visible on the shared screen. Permissions, special effects, alliances, combat resolution and scoring still require player input. The [online practice room](../../../games/dune.md) keeps its own server, leader draft and lobby.
+From Dune setup choose **Open 3D table · Local play**. The preview opens in a separate tab. It runs on one device for two to four players with Classic, Rise of Ix, Immortality or both expansions. Hands are visible on the shared screen. Permissions, special effects, alliances, combat resolution and scoring still require player input. The [online practice room](../../../games/dune/README.md) keeps its own server, leader draft and lobby.
 
 ## Blender files
 
