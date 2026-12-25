@@ -1,0 +1,173 @@
+body:has(.ab){overflow:hidden;background:#100c1a}
+body:has(.ab) .emotebar,body:has(.ab) header.bar{display:none}
+.ab,.ab *{box-sizing:border-box}
+.ab{--gold:#ffdc89;--ink:#170f28;position:fixed;inset:0;z-index:20;isolation:isolate;color:#fff4df;font:15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:radial-gradient(ellipse at center,#463261,#160f25 75%);text-align:left;user-select:none}
+.ab canvas,.ab-ui{position:absolute;inset:0;width:100%;height:100%}
+.ab canvas{touch-action:none;cursor:grab}
+.ab canvas:active{cursor:grabbing}
+.ab-ui{pointer-events:none;background:linear-gradient(180deg,#10091dbb,transparent 18%,transparent 74%,#10091dc9)}
+.ab button,.ab-scrim,.ab-list,.ab-flat{pointer-events:auto}
+.ab button{font:inherit;color:inherit;background:#190f29e6;border:1px solid #b58a5975;border-radius:10px;padding:8px 13px;cursor:pointer;line-height:1.25;transition:background .15s,border-color .15s,transform .15s;box-shadow:none;letter-spacing:normal;min-height:0}
+.ab button:enabled:hover,.ab button.ab-on{background:#533254;border-color:#ecc389;color:#ffe299}
+.ab button:focus-visible{outline:3px solid #fff0a9;outline-offset:2px}
+.ab button:disabled{cursor:default;opacity:.48}
+.ab strong,.ab b{color:#ffe4a9}
+.ab .ab-icon{background-image:url(spellstones.webp);background-size:400% 200%;display:block;aspect-ratio:3/4;width:44px;border-radius:4px;flex-shrink:0;box-shadow:0 0 0 2px #0e0b17,0 3px 7px #07041180}
+.ab .ab-face{width:38px;height:38px;flex-shrink:0;display:block;background:url(wizards.webp) no-repeat;background-size:500% 100%;border-radius:50%;box-shadow:0 0 0 1.45px #e9bd75}
+.ab .ab-back{background:#211a2e;display:grid;place-items:center;color:#b79b75;font-size:27px}
+.ab-banner,.ab-line,.ab-dock,.ab-tag,.ab-card,.ab-list,.ab-flat,.ab-load{position:absolute}
+.ab-banner{top:max(16px,env(safe-area-inset-top));left:2%;right:2%;display:flex;align-items:flex-start;justify-content:space-between;z-index:3}
+.ab h1,.ab h2,.ab h3{font-family:"Noto Serif CJK TC","Songti TC","PMingLiU",serif;color:var(--gold);font-weight:900;margin:0}
+.ab h1{font-size:clamp(24px,2.3vw,40px);letter-spacing:.13em;text-shadow:0 2px 0 #9f451b,0 3px 11px #1d0824;line-height:1.3}
+.ab .ab-meta{font-size:13px;letter-spacing:.07em;text-shadow:0 1px 4px black;margin-top:6px}
+.ab nav,.ab-menu{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.ab nav button{font-size:14px;background:#130f25cc;border-radius:20px;padding:9px 15px}
+.ab .ab-tag,.ab .ab-self,.ab-player,.ab-result,.ab .ab-mini{display:flex;align-items:center;text-align:left;gap:10px;line-height:1.28}
+.ab .ab-tag{padding:7px 12px;border-radius:26px;background:#130f23ed;box-shadow:0 4px 14px #0b07147d;transform:translate(-50%,-100%);white-space:nowrap}
+.ab .ab-tag.ab-current,.ab .ab-mini.ab-current{border-color:var(--gold);box-shadow:0 0 18px #ffc36580}
+.ab .ab-tag strong,.ab .ab-mini strong,.ab-self strong{max-width:125px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;display:inline-block;white-space:nowrap}
+.ab .ab-hp{color:#ff7392;font:17px/1.15 Georgia,serif;letter-spacing:2px}
+.ab .ab-hp span{color:#53334c}
+.ab .ab-self{background:none;border:0;padding:0;min-width:150px}
+.ab .ab-dock{width:min(880px,96vw);left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center;z-index:3;border:1px solid #a27a4e;border-radius:17px;background:linear-gradient(180deg,#20142fef,#0c081afc);padding:9px 13px 11px;box-shadow:0 9px 30px #07021588,inset 0 0 0 3px #341e43}
+.ab-line{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 5px 9px}
+.ab .ab-event{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d9cde7;background:none;border:none;font-size:12px;padding:2px 5px;margin:auto}
+.ab-context{min-width:0;overflow:hidden}
+.ab-context>b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.06em;font-size:16px}
+.ab .ab-gold,.ab .ab-primary{color:#331c13;border:1px solid #ffe3a8;font-weight:bold;background:linear-gradient(#ffe3a1,#d89d4e);min-width:123px;padding:10px 14px}
+.ab .ab-primary{display:block;margin:18px auto 6px;min-width:155px}
+.ab .ab-gold:disabled{background:#543950;color:#dfc9c1;border-color:#795e5e}
+.ab-choices{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.ab button.ab-choice{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:61px;padding:6px;background:linear-gradient(150deg,#42304d,#201532);border:1px solid #a4775b96}
+.ab button.ab-choice:enabled:hover{transform:translateY(-5px)}
+.ab-choice .ab-icon{width:34px}
+.ab-choice span{font-size:12px;text-align:left;line-height:1.24;max-width:4.1em}
+.ab-choice b{font:700 17px Georgia,serif;display:block}
+.ab-load{left:50%;top:44%;transform:translate(-50%,-50%);font-size:18px;white-space:nowrap;color:var(--gold)}
+.ab .ab-scrim{position:absolute;z-index:5;inset:0;display:grid;place-items:center;padding:15px;background:#0e081aba;backdrop-filter:blur(5px)}
+.ab-card{position:relative;width:min(490px,100%);max-height:min(86dvh,740px);overflow:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at top,#432853,#1b1329 70%);border:1px solid #e2bb76;border-radius:18px;box-shadow:0 15px 50px #0c0317c9,inset 0 0 0 5px #150f244a;padding:27px;user-select:text}
+.ab .ab-x{position:absolute;right:12px;top:12px;width:36px;height:36px;padding:0;border-radius:50%;font-size:23px}
+.ab .ab-big{display:flex;gap:23px;align-items:center}
+.ab-big .ab-icon{width:min(115px,28vw);border-radius:8px}
+.ab .ab-card h2{font-size:23px;margin:0 35px 20px 0}
+.ab .ab-card h3{font-size:18px;margin:18px 0 8px}
+.ab .ab-card p{line-height:1.75;margin:7px 0 12px}
+.ab .ab-card small{color:#e4ceef}
+.ab .ab-row{display:flex;gap:10px;margin:20px 0 8px}
+.ab .ab-row>span{display:grid;flex:1;text-align:center;gap:5px;max-width:74px}
+.ab .ab-row .ab-icon{width:100%}
+.ab-gloss,.ab-result,.ab-counts>div{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #c7a29444}
+.ab-gloss{font-size:14px}
+.ab-result>span:last-child{margin-left:auto}
+.ab-counts>div{gap:9px;padding:6px 0;font-size:14px}
+.ab-counts b{min-width:38px;text-align:right}
+.ab-counts span{text-align:right;flex:1;color:#f4bc6d}
+.ab-counts .ab-icon{width:27px}
+.ab .ab-list{display:flex;flex-direction:column;gap:6px;left:1.4vw;top:17%;width:230px;max-height:57%;overflow:auto}
+.ab .ab-mini{display:grid;grid-template-columns:40px 1fr;gap:5px 8px;padding:8px}
+.ab-mini .ab-row{grid-column:1/-1;gap:6px;margin:0}
+.ab-mini .ab-row>span{display:block;position:relative;max-width:36px}
+.ab-mini .ab-row b{position:absolute;bottom:0;right:0;background:#130a21;color:white;padding:1px 3px;border-radius:4px}
+.ab-flat{left:52%;top:42%;width:min(400px,48%);transform:translate(-30%,-50%);max-height:59%;overflow:auto}
+@media(max-width:860px){
+ .ab .ab-face{width:30px;height:30px}
+ .ab button.ab-choice{display:grid;justify-items:center;align-content:center;text-align:center;gap:4px;padding:5px 1px}
+ .ab-choice span{max-width:none;white-space:nowrap;font-size:11px}
+ .ab-choice b{display:inline;font-size:13px}
+ .ab-choice .ab-icon{width:31px}
+ .ab .ab-self{min-width:0}
+ .ab .ab-hp{font-size:14px;letter-spacing:1px}
+ .ab .ab-tag{font-size:12px;gap:6px}
+ .ab nav button{font-size:13px;padding:8px 12px}
+ .ab .ab-list{width:177px}
+}
+@media(max-width:630px) and (orientation:portrait){
+ .ab .ab-banner{flex-wrap:wrap;justify-content:center;gap:12px;top:max(9px,env(safe-area-inset-top))}
+ .ab .ab-banner>div{display:flex;gap:10px;align-items:center;width:100%;justify-content:center}
+ .ab h1{font-size:22px}
+ .ab .ab-meta{margin:0}
+ .ab .ab-dock{padding:9px;bottom:max(6px,env(safe-area-inset-bottom))}
+ .ab .ab-line{gap:5px;margin:0 0 6px;flex-wrap:wrap}
+ .ab .ab-self{font-size:12px;gap:5px}
+ .ab .ab-context{order:-1;width:100%;line-height:1.1}
+ .ab .ab-context>b{font-size:14px}
+ .ab .ab-gold{min-width:90px;font-size:13px;padding:8px}
+ .ab .ab-choices{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .ab button.ab-choice{display:flex;gap:5px;min-height:46px;padding:3px}
+ .ab-choice span{font-size:11px;white-space:normal;max-width:3em}
+ .ab-choice b{font-size:14px;display:block}
+ .ab-choice .ab-icon{width:26px}
+ .ab .ab-tag{padding:5px 8px;font-size:11px}
+ .ab .ab-tag strong{max-width:60px}
+ .ab .ab-tag .ab-face{display:none}
+ .ab .ab-tag .ab-hp{font-size:12px}
+ .ab .ab-list{top:15%;flex-direction:row;flex-wrap:nowrap;left:2%;width:96%;height:100px}
+ .ab .ab-mini{min-width:150px;padding:6px;line-height:1;font-size:12px}
+ .ab .ab-mini .ab-face{margin-left:6px}
+ .ab .ab-flat{width:94%;left:3%;transform:none;top:calc(15% + 103px);max-height:calc(85% - 313px);font-size:12px}
+ .ab .ab-counts>div{font-size:12px;gap:5px}
+ .ab .ab-card{padding:19px}
+ .ab .ab-big{gap:15px;font-size:14px}
+ .ab .ab-card h2{font-size:19px}
+}
+@media(max-height:610px) and (orientation:landscape){
+ .ab .ab-banner{top:7px}
+ .ab h1{font-size:18px}
+ .ab .ab-meta{font-size:11px;margin:0}
+ .ab nav button{font-size:12px;padding:5px 10px}
+ .ab .ab-dock{padding:4px 9px 6px;bottom:3px;width:min(96vw,740px)}
+ .ab .ab-line{margin:0 0 4px;font-size:12px}
+ .ab .ab-self .ab-face,.ab .ab-tag .ab-face{display:none}
+ .ab .ab-gold{padding:6px;font-size:12px}
+ .ab .ab-context>b{font-size:12px}
+ .ab .ab-event{font-size:10px}
+ .ab .ab-choices{gap:4px}
+ .ab button.ab-choice{display:flex;min-height:33px;padding:1px}
+ .ab-choice span{max-width:3em;font-size:10px;white-space:normal}
+ .ab-choice b{font-size:11px;display:block}
+ .ab-choice .ab-icon{width:23px}
+ .ab .ab-tag{padding:4px 8px;line-height:1;font-size:10px}
+ .ab .ab-hp{font-size:12px}
+ .ab .ab-list{top:15%;max-height:58%}
+}
+.ab-choice b{display:block}
+.ab-choice span{word-break:normal;text-wrap:balance}
+.ab .ab-mini .ab-row>span{min-width:0}
+@media(max-width:630px) and (orientation:portrait){.ab .ab-choice span{max-width:3.5em}}
+@media(min-width:1000px){.ab .ab-choice span{width:4.1em}}
+.ab-ui:has(.ab-escape){background:none}
+.ab .ab-escape{position:absolute;top:max(16px,env(safe-area-inset-top));right:2%}
+.ab .ab-escape button{background:#140f0caa;color:#ffe3a4;border-radius:22px}
+@media(max-width:630px){.ab nav button{font-size:12px;padding:8px 10px}}
+@media(max-width:360px){.ab nav button{padding:7px 7px}}
+.ab-ui:has(.ab-fx){background:none}
+.ab-fx{position:absolute;inset:0}
+.ab-fx .ab-spell{position:absolute;top:max(14px,env(safe-area-inset-top));left:2%;padding:8px 34px;max-width:72vw;text-align:center;background:linear-gradient(90deg,transparent,#120b19dd 18%,#120b19dd 82%,transparent);text-shadow:0 2px 5px #05040c}
+.ab-fx .ab-spell small{display:block;color:#f6e4bc;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;letter-spacing:.16em}
+.ab-fx .ab-spell strong{font:900 clamp(18px,2.2vw,28px) "Noto Serif CJK TC","PingFang TC",serif;display:block;white-space:nowrap;color:var(--cast);text-shadow:0 0 18px color-mix(in srgb,var(--cast) 65%,transparent)}
+.ab-fx .ab-skip{position:absolute;right:3%;bottom:max(4%,env(safe-area-inset-bottom));border-radius:30px;background:#100c1a99;padding:9px 19px}
+.ab-fx .ab-studio{border-color:color-mix(in srgb,var(--cast) 65%,#190d24)}
+.ab-fx .ab-line{justify-content:center;gap:10px}
+.ab-fx .ab-line button{font-size:13px;padding:6px 15px;border-radius:32px}
+.ab .ab-fx .ab-selected{border-color:var(--cast);box-shadow:inset 0 0 14px color-mix(in srgb,var(--cast) 32%,transparent)}
+@media(max-width:730px){
+ .ab nav{gap:3px}
+ .ab nav button{padding:8px 9px;font-size:12px}
+ .ab-fx .ab-line button{padding:6px 11px}
+}
+@media(max-width:380px){.ab nav button{padding:7px 6px}}
+@media(max-height:610px) and (orientation:landscape){
+ .ab-fx .ab-spell{top:5px;left:2%;transform:none}
+ .ab-fx .ab-line{position:relative;gap:5px}
+ .ab-fx .ab-line button{font-size:11px;padding:6px 9px}
+}
+@media(orientation:portrait) {
+ .ab-fx .ab-spell{left:50%;transform:translateX(-50%)}
+}
+@media(max-height:480px) and (orientation:landscape) {
+ .ab-fx .ab-studio .ab-line button{font-size:11px;padding:4px 9px}
+ .ab-fx .ab-studio .ab-choice{padding:3px;min-height:36px}
+ .ab-fx .ab-studio .ab-choice .ab-icon{width:21px}
+ .ab-fx .ab-studio .ab-choice span{font-size:10px}
+ .ab-fx .ab-studio .ab-choice b{font-size:11px}
+}
