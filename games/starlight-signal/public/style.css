@@ -70,10 +70,11 @@
 .slc.dim{opacity:.4;filter:grayscale(.6)}
 
 /* the table */
-.sl-table{--cw:clamp(44px,min(9.5cqw,12vh),100px);container-type:inline-size;position:relative;width:100%;aspect-ratio:16/10;min-height:340px}
-@supports not (container-type:inline-size){.sl-table{--cw:clamp(44px,min(8.5vw,12vh),100px)}}
-.sl.fitted .sl-table,section.sl.fitted .sl-table{flex:1;aspect-ratio:auto;min-height:0}
-.sl-seat{--sw:calc(var(--cw)*1.8 + 22px);--sh:calc(var(--cw)*1.4 + 40px);position:absolute;width:var(--sw);
+/* Leave room between the two centre seats for the bell, totals and two lines of text. */
+.sl-table{--cw:clamp(44px,min(9.5cqw,25cqh - 54px),100px);container-type:size;position:relative;width:100%;aspect-ratio:16/10;min-height:380px}
+@supports not (container-type:size){.sl-table{--cw:clamp(44px,min(8.5vw,12vh),100px)}}
+section.sl.fitted .sl-table{flex:1;aspect-ratio:auto}
+.sl-seat{--sw:max(150px,var(--cw)*1.8 + 22px);--sh:calc(var(--cw)*1.4 + 40px);position:absolute;width:var(--sw);
   left:clamp(calc(var(--sw)/2 + 2px),var(--x),calc(100% - var(--sw)/2 - 2px));top:clamp(calc(var(--sh)/2),var(--y),calc(100% - var(--sh)/2));
   transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 6px 7px;border-radius:14px;
   background:rgba(10,14,44,.55);border:1px solid var(--line);transition:box-shadow .2s,border-color .2s}
@@ -105,13 +106,11 @@
 .sl-outtag img{width:calc(var(--cw)*.9);height:auto}
 
 /* the middle: bell, comet slot, status */
-.sl-mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:min(46%,340px);text-align:center;pointer-events:none}
-.n2 .sl-mid,.n4 .sl-mid{top:50%}
-.n3 .sl-mid{top:54%}
-.n5 .sl-mid,.n6 .sl-mid{top:51%}
-.sl-mid > *{pointer-events:auto}
-.sl-bellrow{display:flex;align-items:center;gap:10px}
-.sl-bell{--bs:clamp(72px,17cqw,160px);width:var(--bs);height:calc(var(--bs)*.84);padding:0;border:0;background:none;cursor:pointer;position:relative;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55)) drop-shadow(0 0 18px rgba(245,197,66,.25));transition:transform .08s}
+/* Centre the bell row alone so the target stays still when totals or messages change. */
+.sl-mid{position:absolute;left:50%;top:calc(50% - 36px);transform:translate(-50%,-50%);display:flex;justify-content:center;width:min(46%,340px);text-align:center;pointer-events:none}
+.sl-under{position:absolute;top:calc(100% + 6px);left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.sl-bellrow{display:flex;align-items:center;gap:10px;pointer-events:auto}
+.sl-bell{--bs:clamp(72px,min(17cqw,35cqh - 48px),160px);width:var(--bs);height:calc(var(--bs)*.84);padding:0;border:0;background:none;cursor:pointer;position:relative;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55)) drop-shadow(0 0 18px rgba(245,197,66,.25));transition:transform .08s}
 .sl-bell svg,.sl-bell img{width:100%;height:100%;display:block;object-fit:contain}
 .sl-bell img.b1{position:absolute;inset:0;opacity:0}
 .sl-bell:hover:not(:disabled){transform:scale(1.04)}
@@ -129,7 +128,7 @@
 .sl-totals i{width:16px;height:16px;display:block}
 .sl-totals i svg,.sl-totals i img{width:100%;height:100%;display:block}
 .sl-totals .hot{background:color-mix(in srgb,var(--c) 35%,#0A0E2C);box-shadow:0 0 10px var(--c)}
-.sl-status{font-size:.92rem;line-height:1.3;background:rgba(8,10,34,.65);border-radius:10px;padding:4px 10px;max-width:100%}
+.sl-status{font-size:.92rem;line-height:1.3;background:rgba(8,10,34,.65);border-radius:10px;padding:4px 10px;max-width:100%;overflow-wrap:anywhere}
 
 /* reaction times */
 .sl-status .rt{color:var(--gold)}
@@ -181,8 +180,8 @@
 @media (max-width:640px){
   .sl{padding:10px 8px 12px;border-radius:14px}
   .sl-table{aspect-ratio:1/1.1;min-height:360px}
-  .sl-table.n5,.sl-table.n6{aspect-ratio:3/4}
-  .n5 .sl-mid,.n6 .sl-mid{top:47%}
+  .sl-table.n5,.sl-table.n6{aspect-ratio:3/4;min-height:440px}
+  .n4 .sl-mid,.n5 .sl-mid,.n6 .sl-mid{width:min(46%,200px)}
   .sl-top{gap:4px 10px}
   .sl-top .dd summary{padding:3px 10px;font-size:.85rem}
   .sl-status{font-size:.8rem;padding:3px 8px}
@@ -193,6 +192,14 @@
   .sl-who small{display:none}
   .sl-seat{--sw:calc(var(--cw)*1.72 + 16px);padding:4px 4px 6px}
   .sl-piles{gap:5px}
+}
+/* On narrow phones, stack the counters between the side seats. */
+@media (max-width:415px){
+  .sl-table:is(.n4,.n5,.n6){min-height:440px;--cw:clamp(40px,12cqw,44px)}
+  .sl-table:is(.n4,.n5,.n6) .sl-under{width:max(92px,100cqw - 198px);margin-inline:auto}
+  .sl-table:is(.n4,.n5,.n6) .sl-totals{display:grid;grid-template-columns:repeat(2,1fr)}
+  .n4 .sl-bellrow{gap:4px}
+  .n4 .sl-bell{--bs:clamp(58px,21cqw,72px)}
 }
 @media (prefers-reduced-motion: reduce){
   .slc.new,.slc.hit,.sl-draw.go .slc,.sl-chip.comet,.sl-bell.rung,.sl-bell.press,.sl-seat.shake{animation:none}
