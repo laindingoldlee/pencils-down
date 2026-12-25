@@ -14,6 +14,10 @@ layout(location=4) in vec3 c1;
 layout(location=5) in vec3 c2;
 layout(location=6) in vec3 origin;
 layout(location=7) in vec4 coat;
+layout(location=8) in vec4 reversePrint;
+layout(location=9) in vec4 properties;
+out vec4 surface, frontUV, backUV;
+flat out vec4 finish;
 uniform vec3 eye, rightDir, upDir, forwardDir;
 uniform vec2 lens;
 uniform int subject, part;
@@ -27,7 +31,13 @@ mat2 turn(float t){return mat2(cos(t),sin(t),-sin(t),cos(t));}
 void main(){
  vec3 q=point;
  n=normal; paint=ink; local=q;
- if(subject==0){
+ surface=vec4(0);frontUV=coat;backUV=reversePrint;finish=properties;
+ if(subject==6){
+   mat3 m=mat3(c0,c1,c2);
+   p=origin+m*q;
+   n=normalize(mat3(normalize(c0),normalize(c1),normalize(c2))*normal);
+   surface=ink;
+ }else if(subject==0){
    mat3 m=mat3(c0,c1,c2);
    p=m*q+origin;
    local=q*vec3(length(c0),length(c1),length(c2));
@@ -51,7 +61,7 @@ void main(){
      q+=vec3(0.,3.5,4.)*action.y;
    }
    q.xz=turn(action.z)*q.xz; n.xz=turn(action.z)*n.xz;
-   p=anchor+q*(subject==2?1.01:.88);
+   p=anchor+q*(subject==2?.917:.88);
  }else{p=q;}
  // Orthographic projection from the warm key. Both passes use the same pose.
  vec3 ray=p-vec3(0.,15.,-38.);
@@ -69,13 +79,16 @@ const fragment=`#version 300 es
 precision highp float;
 precision highp int;
 uniform vec3 eye;
+in vec4 surface, frontUV, backUV;
+flat in vec4 finish;
+uniform sampler2D paper;
 uniform sampler2D harbor;
 uniform highp sampler2DShadow shade;
 uniform float texel;
 uniform vec3 seats;
 in vec3 shadowPos;
 uniform int subject;
-uniform float flame;
+uniform float flame, zoom;
 in vec3 p,n,local;
 in vec4 paint;
 out vec4 frag;
@@ -112,27 +125,91 @@ float occlusion(vec3 N){
 void main(){
  vec3 N=normalize(n), V=normalize(eye-p), R=reflect(-V,N), c=paint.rgb, col;
  float edge=pw(1.-abs(dot(N,V)),2.35);
- if(subject==5){
+ if(subject==6){
+   int k=int(round(finish.x));
+   vec2 uv=surface.xy;
+   float face=surface.z;
+   float speckle=grain(p.xz*6.4)-.5;
+   float border=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
+   float radius=length(uv-.5);
+   if(k>=7){
+     if(face<.5)discard;
+     float gap=k==8?.5-radius:border;
+     float opacity=smoothstep(0.,clamp(finish.z*.78,.055,.31),gap)*finish.y;
+     frag=vec4(.035,.011,.014,opacity);return;
+   }
+   vec3 L=normalize(vec3(-.93,.82,.21));
+   float spec=sat(dot(N,normalize(L+V)));
+   float sparkle=pw(dot(R,normalize(vec3(-.42,.80,-.37))),31.);
+   float shadeAmount=occlusion(N);
+   float visibility=1.-.71*shadeAmount;
+   vec3 bronze=vec3(.61,.34,.143)+amber*(.22+.44*edge+.7*pw(spec,42.)+.43*sparkle);
+   if(k==2||k==3||k==5||k==6){
+     // Woven wool inset with brass piping, stacked leather and dark chip wells.
+     vec3 felt=k==2?vec3(.056,.225,.203):vec3(.115,.076,.05);
+     if(k==6)felt=vec3(.032,.045,.051);
+     float hem=k==6?.5-radius:border;
+     float wool=grain(p.xz*3.2)-.5;
+     col=felt*(.87+.21*wool+.24*speckle+.07*sin(22.*p.z));
+     float seam=1.-smoothstep(.001,.0038,abs(hem-.009));
+     if(k==2)seam+=.44*(1.-smoothstep(.0006,.002,abs(hem-.018)));
+     col=mix(col,bronze,sat(seam));
+     if(abs(face)<.5)col=vec3(.26,.127,.043);
+   }else if(k==1){
+     float theta=atan(uv.y-.5,uv.x-.5);
+     if(abs(face)<.5){
+       float flute=.5+.5*cos(theta*55.);
+       float lip=smoothstep(.16,.29,abs(surface.w-.5));
+       vec3 stripe=textureLod(paper,frontUV.xy+frontUV.zw*vec2(.46,.58),1.).rgb;
+       col=bronze*(.35+.55*flute+.26*lip+.17*sat(dot(N,L)));
+       col=mix(col,stripe*.64+.17*flute,(1.-lip)*.89);
+       col+=amber*pw(spec,83.)*.74;
+     }else{
+       vec3 gem=texture(paper,frontUV.xy+uv*frontUV.zw).rgb;
+       float glint=pw(sin(5.*theta+4.*V.x-3.*V.z),7.);
+       col=mix(gem,bronze,smoothstep(.464,.479,radius));
+       col+=amber*(.08*glint+.17*sparkle+.16*pw(spec,97.));
+       if(radius>.444)col+=amber*(.34*glint+.43*sparkle);
+     }
+   }else if(abs(face)<.5){
+     float page=fract(surface.w*finish.z*8.5+.12*sin(uv.x*5.));
+     float patina=.08*speckle;
+     col=vec3(.83,.634,.365)*(.72+.28*sat(dot(N,L))+patina);
+     if(k==4)col*=.64+.32*smoothstep(.06,.26,page);
+     if(surface.w>.84)col+=.18*amber;
+   }else{
+     vec4 ab=face<0.?backUV:frontUV;
+     if(face<0.)uv.x=1.-uv.x;
+     vec3 ink=texture(paper,ab.xy+uv*ab.zw).rgb;
+     float tooth=.05*speckle+.035*(grain(p.xz*1.71)-.5);
+     col=ink*(vec3(1.02,.983,.95)+tooth);
+     float gilded=smoothstep(.18,.54,ink.r-ink.b);
+     col+=amber*(.12*sparkle+.04*pw(spec,14.))*(.36+gilded);
+     col=mix(col,bronze,.76*(1.-smoothstep(.003,.013,border)));
+   }
+   col*=visibility*(.90+.14*sat(N.y));
+   col+=finish.y*(.065*col+amber*(.058+.33*(1.-smoothstep(0.,.036,k==1?.5-radius:border))));
+ }else if(subject==5){
    vec2 uv=vec2(.5+p.x/516.,.5-(p.y+21.)/258.);
    col=texture(harbor,uv).rgb*vec3(.83,.89,1.);
    vec2 s=vec2(abs(uv.x-.5)*2.-.665,uv.y-.421);
    col+=amber*exp(-dot(s,s)*60.)*.23*flame;
  }else if(subject==4){
-   float r=length(p.xz/vec2(1.,.765));
-   if(r>86.)discard;
+   float r=length(p.xz/vec2(1.,.81));
+   if(r>101.)discard;
    vec2 a=p.xz;
    a.y+=.57*sin(a.x*.105+a.y*.36)+grain(a*vec2(.045,.171));
    float ring=grain(a*vec2(.05,.81));
    float hair=grain(a*vec2(.137,3.9));
    col=mix(vec3(.185,.064,.04),vec3(.673,.337,.167),.28*ring+.31*hair+.24*grain(a*vec2(.064,.22))+.05*sin(17.*ring+a.y*4.));
    col*=.67+.47*exp(-dot(p.xz,p.xz)/5600.);
-   float gold=max(1.-smoothstep(.085,.22,abs(r-81.)),1.-smoothstep(.13,.35,abs(r-83.)));
+   float gold=max(1.-smoothstep(.085,.22,abs(r-95.)),1.-smoothstep(.13,.35,abs(r-97.)));
    col=mix(col,amber*.89,gold);
    col+=amber*pw(dot(R,normalize(vec3(-.59,.56,-.57))),14.)*.11;
-   vec2 foot=vec2(abs(p.x)-54.,p.z+28.);
+   vec2 foot=vec2(abs(p.x)-65.,p.z+45.);
    col*=1.-.55*exp(-dot(foot,foot)*.0043)*(p.x<0.?seats.x:seats.z);
    col*=1.-vec3(.43,.47,.48)*occlusion(N);
-   col*=1.-.40*seats.y*exp(-dot(p.xz+vec2(0,49.),p.xz+vec2(0,49.))*.003);
+   col*=1.-.40*seats.y*exp(-dot(p.xz+vec2(0,74.),p.xz+vec2(0,74.))*.003);
  }else if(subject>0){
    int k=int(round(paint.w*16.));
    vec3 L=normalize(vec3(-.93,.82,.21));
@@ -178,6 +255,7 @@ void main(){
    if(abs(p.x)>186.||p.z>226.){float shelf=mod(p.y+69.,36.);col*=.61+.39*smoothstep(0.,6.,min(shelf,36.-shelf));}
    if(k==5)col=vec3(1.,.855,.54)+.23*N.y;
  }
+ if(subject!=6||finish.w<.5)col*=1.-.63*zoom;
  vec3 peak=max(vec3(0.),col-.81);
  col=min(vec3(.81),col)+.19*peak/(peak+.19);
  frag=vec4(col+vec3(.003,.008,.016),1.);
@@ -206,11 +284,12 @@ function scene(canvas){
  gl.linkProgram(prog);
  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
  gl.useProgram(prog);
- for(const name of ['eye','forwardDir','rightDir','upDir','lens','anchor','action','flame','subject','part','shade','texel','seats'])locations[name]=gl.getUniformLocation(prog,name);
+ for(const name of ['eye','forwardDir','rightDir','upDir','lens','anchor','action','flame','subject','part','shade','texel','seats','paper','zoom'])locations[name]=gl.getUniformLocation(prog,name);
  return {prog,...locations};
  }
  const depth=program(vertex.replace('#version 300 es','#version 300 es\n#define DEPTH_ONLY'), '#version 300 es\nprecision highp float;void main(){}');
  const L=program(vertex,fragment);
+ gl.uniform1i(L.paper,2);
  const fbo=gl.createFramebuffer(),shade=gl.createTexture();
  gl.activeTexture(gl.TEXTURE1);
  gl.bindTexture(gl.TEXTURE_2D,shade);
@@ -238,6 +317,7 @@ function scene(canvas){
  const buffer=(data,kind=gl.ARRAY_BUFFER)=>{
    gl.bindBuffer(kind,gl.createBuffer());gl.bufferData(kind,data,gl.STATIC_DRAW);
  };
+ const pieces=window.LanternPieces(gl,view,buffer);
  const texture=gl.createTexture();
  gl.bindTexture(gl.TEXTURE_2D,texture);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([21,46,68,255]));
@@ -249,7 +329,7 @@ function scene(canvas){
    draws.push({vao,what,count:6});
  };
  plane(5,[-258,-150,-171,258,-150,-171,258,108,-171,-258,108,-171]);
- plane(4,[-86,0,-66,86,0,-66,86,0,66,-86,0,66]);
+ plane(4,[-101,0,-83,101,0,-83,101,0,83,-101,0,83]);
  function props(groups){
   for(const [mesh,idx,instances] of groups){
    const vao=gl.createVertexArray();gl.bindVertexArray(vao);
@@ -311,7 +391,7 @@ function scene(canvas){
    pic.close();
   })
  ]).then(()=>{ready=true;});
- const anchors=[[-62,0,-48],[0,0,-72],[62,0,-48]];
+ const anchors=[[-73,0,-65],[0,0,-94],[73,0,-65]];
  let fence;
  function paint(t,cam){
    if(!ready||disposed)return;
@@ -328,6 +408,7 @@ function scene(canvas){
      gl.uniform3fv(uniforms.anchor,anchors[i]);
      gl.uniform4f(uniforms.action,t+1.74*i,move[i],(i-1)*.733,talk[i]?Math.sin(t*14):0);
    }
+   pieces.update(cam);
    shadowTarget(cam.shadow||1);
    if(cam.shadow){
      gl.useProgram(depth.prog);
@@ -344,6 +425,7 @@ function scene(canvas){
        pose(depth,m);
        gl.drawElements(gl.TRIANGLES,m.count,m.type,0);
      }
+     pieces.draw(depth,true);
      gl.disable(gl.POLYGON_OFFSET_FILL);
      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
      gl.useProgram(L.prog);
@@ -358,6 +440,7 @@ function scene(canvas){
    gl.uniform3f(L.upDir,-sx*sy,cy,cx*sy);
    gl.uniform3f(L.forwardDir,sx*cy,sy,-cx*cy);
    gl.uniform2f(L.lens,fov*h/w,fov);
+   gl.uniform1f(L.zoom,pieces.zoom);
    gl.uniform1f(L.flame,1.+.017*Math.sin(t*2.3));
    for(const m of draws){
      if(m.what>=1&&m.what<=3&&!cam.occupied[m.what-1])continue;
@@ -378,9 +461,10 @@ function scene(canvas){
      }
      gl.drawElementsInstanced(gl.TRIANGLES,m.count,m.type||gl.UNSIGNED_SHORT,0,m.instances||1);
    }
+   pieces.draw(L);
    fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();
  }
- return {paint,loaded,dispose(){disposed=true;gl.getExtension('WEBGL_lose_context')?.loseContext();}};
+ return {paint,loaded,attach:pieces.attach,dispose(){pieces.dispose();disposed=true;gl.getExtension('WEBGL_lose_context')?.loseContext();}};
 }
 window.LanternScene=scene;
 })();

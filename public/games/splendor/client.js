@@ -29,7 +29,7 @@ function chooseArt(id) {
   try { localStorage.setItem(artKey,id); } catch {}
   // Only the original edition uses separate prints, numerals and metal chip badges.
   // Redraw from the current seat's existing view without submitting an action.
-  if (layoutChanged && current()) {
+  if ((layoutChanged || api.st?.selected==='splendor3d') && current()) {
     draw();
     document.querySelector('#sj-dialog [data-act="sj-edition"][aria-pressed="true"]')?.focus({preventScroll:true});
     return;
@@ -568,6 +568,14 @@ function showReservation(g,old) {
   setTimeout(()=>{dialog.close();dialog.remove();},total-elapsed);
   if (!motion) return;
 
+  if (document.querySelector('.lb-solid.lb-showcase')) {
+    // The shared dialog still handles the timer, caption and input lock.
+    // The matching physical card is rendered at the lens by Lantern Bay.
+    dialog.dataset.begin=String(reveal.start);
+    dialog.querySelector('.sj-reveal-time > i').animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],
+      {duration:hold,delay:enter-elapsed,fill:'both'});
+    return;
+  }
   const piece=dialog.querySelector('.sj-turn-card');
   const here=piece.getBoundingClientRect();
   const target=(api.st.you===q.pid
@@ -716,7 +724,7 @@ function render(main,st) {
       <dialog id="sj-dialog" class="sj-panel" aria-label="Splendor details"></dialog>
     </section>`;
   });
-  if(salon) salon.mount(main.firstElementChild,st,api);
+  if(salon) salon.mount(main.firstElementChild,st,api,{style:edition,selection});
   const dialog=document.getElementById('sj-dialog');
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
   dialog.addEventListener('click',event=>{
@@ -727,7 +735,7 @@ function render(main,st) {
   // Enter at the top even when the start button was far down the room page.
   if (!old || g.match!==old.match) main.scrollIntoView?.({block:'start',behavior:'instant'});
   last={match:g.match,rev:g.rev};
-  if (changed) animate(g,old);
+  if (changed && !main.firstElementChild.classList.contains('lb-solid')) animate(g,old);
   if (changed && final && !reduce() && !R.marketReservation(g.history[0])) {
     setTimeout(()=>{ if (dialog.isConnected && panel?.kind==='result') showPanel(g,p); },1000);
   } else {
