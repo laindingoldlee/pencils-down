@@ -16,6 +16,8 @@ const GAME_LIST = [
     blurb: 'Practice table · Roll for seats and leaders, send agents and fight for Arrakis. Choose Rise of Ix and Immortality independently.' },
   { id: 'splendor', name: 'Splendor', players: '2–4 players', ready: true,
     blurb: 'Build a collection of gems. Play the base game or mix in Cities, Trading Posts, Orient and Strongholds.' },
+  { id: 'splendor3d', name: '3D Splendor', players: '2–4 players', ready: true,
+    blurb: 'Take a seat in Lantern Bay. Look around, lean over the cards and talk with friends.' },
   { id: 't7', name: 'The Triple Seven', players: '2+ players', ready: true,
     blurb: 'Keep your face-down cards low. Swap, peek, lock and steal. Three 7s is a perfect zero.' },
   { id: 'cc', name: 'Countercurrent: The Pelagos Protocol', players: '3–4 players', ready: true,
@@ -39,6 +41,7 @@ const svg = (d, extra) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentC
 const ICON = {
   pencils: '<path d="M4 20l4.2-1L19.5 7.7a2.1 2.1 0 0 0-3-3L5.2 15.8z"/><path d="M14.5 6.5l3 3"/>',
   fifth: '<path d="M6.5 3.5h11L21 9l-9 11.5L3 9z"/><path d="M3 9h18M9.5 3.5 12 9l2.5-5.5M12 9v11.5"/>',
+  splendor3d: '<path d="M12 2 22 7v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5"/>',
   dune: '<circle cx="15" cy="8" r="4"/><path d="M2 18Q9 7 22 18M2 21Q12 12 22 20M2 14l4-4 2 2"/>',
   splendor: '<ellipse cx="12" cy="16" rx="9" ry="4"/><path d="M3 16v2c0 2 4 4 9 4s9-2 9-4v-2M5 7l4-5h6l4 5-7 7zM5 7h14M9 2l3 5 3-5M12 7v7"/>',
   t7: '<rect x="3.5" y="6" width="12" height="15" rx="2"/><path d="M8.5 3h10a2 2 0 0 1 2 2v12"/><path d="M7 10.5h5l-3 6.5"/>',
@@ -50,7 +53,7 @@ const ICON = {
   bw11: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8.5 9.5 10 8v8.5M14 9.5 15.5 8v8.5"/>',
   ember: '<path d="M3 8.5l4.5 4L12 5l4.5 7.5 4.5-4-2 11H5z"/><path d="M5.5 16.5h13"/>'
 };
-const HUE = { dune: 28, splendor: 32, pencils: 42, fifth: 275, t7: 352, cc: 172, tide: 205, ss: 140, sl: 48, spell: 318, bw11: 232, ember: 18 };
+const HUE = { splendor3d: 181, dune: 28, splendor: 32, pencils: 42, fifth: 275, t7: 352, cc: 172, tide: 205, ss: 140, sl: 48, spell: 318, bw11: 232, ember: 18 };
 const UI = {
   users: '<path d="M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7.5" r="3.5"/><path d="M22 20v-1a4 4 0 0 0-3-3.9M16 4.1a3.5 3.5 0 0 1 0 6.8"/>',
   bot: '<rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 4.5V8M9.5 13v1M14.5 13v1M2.5 13v2M21.5 13v2"/><circle cx="12" cy="3.5" r="1"/>',
@@ -232,10 +235,11 @@ function render() {
   rememberSettings();
   const st = S.st;
   const main = $('main');
+  if (st?.game?.id!=='splendor'||st.selected!=='splendor3d') window.LanternTable?.stop();
   $('roomchip').innerHTML = st ? `Room <b>${esc(st.code)}</b>` : '';
   if (!st) return renderHome(main);
   if (st.game && games[st.game.id]) {
-    document.title = games[st.game.id].title + ' · Game Night';
+    document.title = (st.selected==='splendor3d'?'3D Splendor':games[st.game.id].title) + ' · Game Night';
     games[st.game.id].render(main, st, api);
     return fitGame();
   }
@@ -575,6 +579,14 @@ function dd(key, label, body, cls) {
 
 /* What games get to use. */
 const api = {
+  setTableListening(match) { if(socket.connected) socket.emit('seatListen',match); },
+  listenToTable(fn) {
+    socket.on('seatVoice', fn);
+    return () => socket.off('seatVoice',fn);
+  },
+  talkAtTable(match, data) {
+    if(socket.connected) socket.volatile.emit('seatVoice',match,data);
+  },
   S, esc, emit, now, toast, setText, keepFocus, avatar, hueOf, nameOf, player, isHost, armed, arm, render, dd,
   get catalog() { return S.catalog; },
   get st() { return S.st; },

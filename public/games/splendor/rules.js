@@ -76,9 +76,12 @@
     return moves;
   }
   const conquest = (g,p) => marketCards(g,p).find(c=>g.forts[c.id]?.n===3 && canBuy(p,c));
+  // Only a card taken from a public market slot gets a table-wide reveal.
+  const marketReservation = e => e?.action==='reserve' && Number.isInteger(e.slot) && !!e.card;
+  const revealTime = {enter:240, hold:3000, exit:560};
   const rules={sum,zero,owed,payment,canBuy,qualifies,takes,modules,posts,has,isCopy,playableCopies,
     vouchers,tradeCards,counts,meets,eligiblePosts,goldDue,wealth,accessible,marketCards,
-    freeCards,extraGems,towersLeft,fortMoves,conquest};
+    freeCards,extraGems,towersLeft,fortMoves,conquest,marketReservation,revealTime};
   if(typeof module!=='undefined') module.exports=rules;
   else window.SplendorRules=rules;
 })();

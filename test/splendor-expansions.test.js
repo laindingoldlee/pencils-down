@@ -48,6 +48,28 @@ test('cities score after posts, ignore non-qualifying scores and count distinct 
   other.cities=[{cost:[0,0,0,0,0],points:17}];
   act(other,'take',{colors:[0,0]});assert.equal(other.finalRound,false);
 });
+test('only face-up reservations trigger the three-second reveal and delay the next bot',()=>{
+  const {enter,hold,exit}=R.revealTime;
+  assert.equal(hold,3000);
+  for (const level of [0,1,2,3,4,5]) {
+    const g=game({orient:true});
+    const c=g.market[level][0];
+    act(g,'reserve',{id:c.id});
+    for (const pid of [ids[0],ids[1],'spectator']) {
+      const v=G.view(g,pid);
+      assert.ok(R.marketReservation(v.history[0]));
+      assert.deepEqual(v.history[0].card,c);
+      assert.deepEqual(v.players[0].hand,[pid===ids[0]?c:{level}]);
+    }
+    assert.ok(G.bot(g,ids[1]).delay>=enter+hold+exit);
+    act(g,'reserve',{level});
+    const v=G.view(g,ids[0]);
+    assert.equal(R.marketReservation(v.history[0]),false);
+    assert.equal(v.history[0].card,undefined);
+    assert.deepEqual(v.players[1].hand,[{level}]);
+    assert.equal(G.bot(g,ids[0]).delay,undefined);
+  }
+});
 test('two-card reservation remains private on reconnection and returns the rejected card beneath its own deck',()=>{
   for(const level of [0,1,2,3,4,5]) {
     const g=game({posts:true,orient:true}),p=g.players[0];
@@ -63,6 +85,7 @@ test('two-card reservation remains private on reconnection and returns the rejec
     assert.equal(g.decks[level][0],b);assert.equal(p.hand[0],a);assert.equal(p.chips[5],1);
     assert.deepEqual(G.view(g,ids[1]).players[0].hand,[{level}]);
     assert.ok(!G.view(g,ids[1]).history[0].card);
+    assert.equal(R.marketReservation(g.history[0]),false);
   }
 });
 test('extra gem after a pair excludes that colour and gold, then enforces the chip limit',()=>{

@@ -8,8 +8,65 @@ const { sum,zero,owed,payment,canBuy,qualifies,takes }=R;
 const gems=['Diamond','Sapphire','Emerald','Ruby','Onyx','Gold'];
 const tiers=['I','II','III'];
 const tier=i=>(i>2?'Orient ':'')+tiers[i%3];
-const path = key => '/games/splendor/art/' + key + '.webp' + (key.startsWith('card-')?'?v=merchant-2':'');
-const img=(key,cls='')=>`<img class="${cls}" alt="" draggable="false" src="${path(key)}">`;
+// Art is a local display preference. All players share the same cards and actions.
+const artKey='gn.splendor.art.v1';
+const editions={
+  A:{name:'Illuminated Manuscript',subtitle:'Painted vellum, lapis blue and gold leaf'},
+  C:{name:'Medieval Tapestry',subtitle:'Woven flowers, forest green and silk'},
+  original:{name:'Original Metalwork',subtitle:'Gilt frames, painted scenes and inset gems'}
+};
+let edition='A';
+try {
+  const saved=localStorage.getItem(artKey);
+  if (Object.hasOwn(editions,saved)) edition=saved;
+} catch {}
+document.documentElement.dataset.splendorArt=edition;
+function chooseArt(id) {
+  if (!Object.hasOwn(editions,id) || edition===id) return;
+  const layoutChanged=edition==='original'||id==='original';
+  edition=id;
+  document.documentElement.dataset.splendorArt=id;
+  try { localStorage.setItem(artKey,id); } catch {}
+  // Only the original edition uses separate prints, numerals and metal chip badges.
+  // Redraw from the current seat's existing view without submitting an action.
+  if ((layoutChanged || api.st?.selected==='splendor3d') && current()) {
+    draw();
+    document.querySelector('#sj-dialog [data-act="sj-edition"][aria-pressed="true"]')?.focus({preventScroll:true});
+    return;
+  }
+  for (const el of document.querySelectorAll('[data-act="sj-edition"]')) {
+    el.setAttribute('aria-pressed',String(el.dataset.k===id));
+  }
+}
+// The WebP sheets are exported in row-major order. CSS selects the active edition.
+const artGrids={faces:[5,3],court:[4,3],backs:[3,1],places:[3,4],seats:[3,4],marks:[7,7]};
+function artCell(kind,n,cls=''){
+ const [nx,ny]=artGrids[kind], pos=(k,num)=>num===1?'0%':(100*k/(num-1)).toFixed(6)+'%';
+ const left=pos(n%nx,nx), top=pos(Math.floor(n/nx),ny);
+ return '<i aria-hidden="true" class="mt-cell mt-'+kind+' '+cls+'" data-index="'+n+'" style="background-position:'+left+' '+top+';background-size:'+nx+'00% '+ny+'00%"></i>';
+}
+const gemArt=(col)=>artCell('marks',42+col,'mt-jewel');
+const scoreArt=n=>n?artCell('marks',34+n,'mt-points'):'';
+const costArt=(color,n)=>artCell('marks',7*color+n-1,'mt-roundel');
+
+function artPicker(){
+  return '<div class="mt-styles" role="group" aria-label="Artwork style">'+Object.entries(editions).map(([id,e])=>
+    `<button type="button" data-act="sj-edition" data-k="${id}" class="mt-choice" aria-pressed="${id===edition}">
+      <span class="mt-preview"><img class="mt-fan" width="608" height="396" draggable="false" alt="" src="/games/splendor/art/medieval/${id}-preview.webp"></span>
+      <span class="mt-choice-label"><span class="mt-radio"></span>${e.name}</span>
+      <span class="mt-caption">${e.subtitle}</span>
+    </button>`).join('')+'</div>';
+}
+const path = key => '/games/splendor/art/' + key + '.webp' + (key.startsWith('card-')?'?v=linen-1':'');
+const img=(key,cls='')=>{
+  if(edition!=='original'){
+    const i=Number(key.split('-')[1]);
+    if(key.startsWith('seat-'))return artCell('seats',i,cls);
+    if(key.startsWith('place-'))return artCell('places',i,cls);
+    if(key.startsWith('back-'))return artCell('backs',i,cls);
+  }
+  return '<img class="'+cls+'" alt="" draggable="false" src="'+path(key)+'">';
+};
 const chip=(i,cls='')=>`<span class="sj-coin sj-c${i} ${cls}">${img(gems[i].toLowerCase())}</span>`;
 const playerName=pid=>esc(nameOf(pid));
 const fmt=amounts=>amounts.map((n,i)=>n?n+' '+gems[i]:'').filter(Boolean).join(', ')||'free';
@@ -34,6 +91,7 @@ const myTurn=g=>g.phase!=='final' && g.players[g.turn].pid===api.st.you;
 const active=g=>myTurn(g) && g.phase==='play';
 const available=(g,p)=>g.market.flat().filter(Boolean).concat(p?.hand||[]);
 const choices=g=>takes(g.bank);
+const selectedColors=()=>selection.slice().sort();
 const canAdd=(opts,i)=>{
   const added=selection.concat(i);
   return opts.some(row=>added.every(color=>added.filter(x=>x===color).length<=row.filter(x=>x===color).length));
@@ -54,7 +112,10 @@ function settings(st) {
     return `<button type="button" role="switch" aria-checked="${!!opts[k]}" aria-label="${name}" data-act="sj-mod" data-k="${k}" ${api.isHost()?'':'disabled'}>
       <span><strong>${name}</strong><small>${help}</small></span><i>${opts[k]?'On':'Off'}</i></button>`;
   }).join('')}</div>`;
-  return `<div class="setting stack">
+  return `<section class="setting stack sj-settings mt-lobby">
+    <div class="sj-switch-head"><strong>Choose your artwork</strong><span>Only on this device</span></div>
+    ${artPicker()}
+  </section><div class="setting stack">
     <strong>First player · choose the youngest</strong>
     <div class="sj-first">${ids.map(p=>`<button class="btn ${first===p?'primary':''}" data-act="sj-first"
       data-k="${esc(p.pid)}" aria-pressed="${first===p}" ${api.isHost()?'':'disabled'}>${esc(p.name)}</button>`).join('')}</div>
@@ -68,15 +129,19 @@ function settings(st) {
 function costs(cost,bonus) {
   return cost.map((n,i)=>n?`<b title="${gems[i]} × ${n}" class="sj-pip sj-c${i} ${bonus && bonus[i]>=n?'sj-met':''}">${n}</b>`:'').join('');
 }
-function face(c) {
+function face(c){
+  const original=edition==='original', gem=original?chip:gemArt;
   const art=c.level%3*5+(c.color??(c.effect==='gold'?3:1));
-  const badge=c.effect==='gold'?chip(5)+chip(5):c.color==null?'<span class="sj-prism"></span>':chip(c.color).repeat(c.mult||1);
+  const badge=c.effect==='gold'?gem(5)+gem(5):c.color==null?'<span class="sj-prism"></span>':gem(c.color).repeat(c.mult||1);
   const mark=c.effect==='pair'?'＋ I':c.effect==='gift'?'＋ II':c.effect==='copy'?'✧':'';
-  const price=c.effect==='trade'?`<b class="sj-pip sj-trade sj-c${c.discard}">×2</b>`:costs(c.cost);
-  return `<span class="sj-face ${c.effect?'sj-eastern':''}">${img('card-'+art,'sj-print')}
-    ${c.points?`<span class="sj-points">${c.points}</span>`:''}
-    <span class="sj-bonus">${badge}</span>${mark?`<span class="sj-power">${mark}</span>`:''}
-    <span class="sj-price">${price}</span></span>`;
+  const price=c.effect==='trade'?`<b class="sj-pip sj-trade sj-c${c.discard}">×2</b>`:
+    original?costs(c.cost):c.cost.map((n,i)=>n?costArt(i,n):'').join('');
+  const print=original?img('card-'+art,'sj-print'):artCell('faces',art,'mt-under');
+  const score=original && c.points?`<span class="sj-points">${c.points}</span>`:scoreArt(c.points);
+  return `<span class="sj-face ${original?'sj-original':'mt-card'} ${c.effect?'sj-eastern':''}" role="img" aria-label="${esc(label(c))}">
+    ${print}${score}<span class="${original?'sj-bonus':'mt-bonus'}">${badge}</span>
+    ${mark?`<span class="sj-power">${mark}</span>`:''}
+    <span class="${original?'sj-price':'mt-prices'}">${price}</span></span>`;
 }
 const tower=(g,pid,n=1)=>`<span class="sj-tower">${img('fort-'+g.players.findIndex(q=>q.pid===pid))}<b>${n}</b></span>`;
 function card(c,p,extra='') {
@@ -87,9 +152,16 @@ function card(c,p,extra='') {
   return `<button class="sj-card sj-piece ${afford?'sj-afford':''} ${extra}" data-act="sj-card" data-k="${c.id}"
     aria-label="${tag}" title="${tag}">${face(c)}${f?tower(g,f.pid,f.n):''}</button>`;
 }
-function tile(n,p) {
-  return `<span class="sj-tile">${img('noble-'+(n.id%10),'sj-print')}<span class="sj-points">${n.points||3}</span>
-    <span class="sj-price">${costs(n.cost,p?R.counts(p):null)}</span></span>`;
+function tile(n,p){
+ if(edition==='original'){
+   // The two expansion nobles reuse portraits, but always show their own requirements.
+   return `<span class="sj-tile" role="img" aria-label="Noble · 3 prestige · ${esc(fmt(n.cost))}">
+     ${img('noble-'+(n.id%10),'sj-print')}<span class="sj-points">${n.points||3}</span>
+     <span class="sj-price">${costs(n.cost,p?R.counts(p):null)}</span></span>`;
+ }
+ const owned=p?R.counts(p):[],req=n.cost.map((q,c)=>({q,c})).filter(v=>v.q>0);
+ const met=req.map(({q,c},i)=>owned[c]>=q?'<i aria-hidden="true" class="mt-met" style="left:'+(50+(i-(req.length-1)/2)*24.44)+'%">✓</i>':'').join('');
+ return '<span class="sj-tile mt-tile" role="img" aria-label="Noble · 3 prestige · '+esc(fmt(n.cost))+'">'+artCell('court',n.id,'mt-under')+met+'</span>';
 }
 function back(level) {
   return `${img('back-'+(level%3),'sj-print')}<span class="sj-numeral">${tiers[level%3]}</span>${level>=3?'<span class="sj-east">Orient</span>':''}`;
@@ -100,13 +172,16 @@ function deck(level,count) {
 }
 function player(p,i,g) {
   const self = p.pid === api.st.you, turn = i === g.turn && g.phase !== 'final';
+  const count=total(p);
   return `<button class="sj-player ${turn?'sj-lit':''}" data-act="sj-player" data-k="${i}" data-seat="${p.pid}">
     <span class="sj-head"><span data-avatar="${p.pid}">${img('seat-'+p.portrait)}</span>
     <span class="sj-who"><strong>${playerName(p.pid)}${self?' · you':''}</strong>
     <small>${!api.player(p.pid)?.connected?'Away':i===0?'First player':turn?'Playing':'Seat '+(i+1)} · ${p.hand.length} held</small></span>
     ${g.mods.forts?tower(g,p.pid,R.towersLeft(g,p)):''}<strong class="sj-score" aria-label="${p.score} prestige">${p.score}</strong></span>
     <span class="sj-ledger">${p.chips.map((n,j) => `<span title="${gems[j]} · ${n} chips${j===5?'':' · '+p.bonus[j]+' bonuses'}">
-      ${chip(j)}<b>${n}</b><small class="${p.bonus[j]?'sj-plus':''}">${j===5?'◆':'+'+p.bonus[j]}</small></span>`).join('')}</span>
+      ${chip(j)}<b>${n}</b><small class="${p.bonus[j]?'sj-plus':''}">${j===5?'◆':'+'+p.bonus[j]}</small></span>`).join('')}
+      <span class="sj-tally ${count>10?'sj-over':''}" title="Total chips including gold · limit 10">
+        <b>${count}</b><small>${count===1?'chip':'chips'}</small></span></span>
   </button>`;
 }
 function treasury(g, p) {
@@ -158,10 +233,16 @@ const prompts={
   fort:['Stronghold','Place or move a tower, or remove a lone rival tower.'],
   conquest:['Conquest','Make another purchase or finish your turn.']
 };
+const undoNames={take:'take',gem:'extra chip',return:'return',fort:'tower move',noble:'noble choice',
+  post:'post choice',decline:'decline',pass:'pass',buy:'purchase',gift:'free card'};
+function undoButton(g) {
+  return g.undoAction?btn('undo','Undo '+undoNames[g.undoAction],'sj-undo'):'';
+}
 function record(e) {
   const who=playerName(e.pid);
   let text='';
   if(e.action==='take') text='took '+fmt(e.amounts);
+  if(e.action==='undo') text='undid the '+undoNames[e.undone]+(e.amounts && sum(e.amounts)?' · '+fmt(e.amounts):'');
   if(e.action==='reserve') text='reserved '+(e.card?type(e.card):'from deck '+tier(e.level))+(e.gold?' and took gold':'');
   if(e.action==='look') text='is choosing from deck '+tier(e.deck);
   if(e.action==='buy') text=(e.conquest?'used Conquest for ':'bought ')+type(e.card)+' · '+(e.card.effect==='trade'?priceText(e.card):fmt(e.amounts)+(e.removed?.length?' + virtual gold':''));
@@ -205,13 +286,13 @@ function dock(g,p) {
     if (selection.length) {
       const count = zero();
       selection.forEach(i=>count[i]++);
-      const legal = choices(g).some(row=>row.join()===selection.join());
+      const legal = choices(g).some(row=>row.join()===selectedColors().join());
       hint = fmt(count)+(selection.length===1 && g.bank[selection[0]]>=4?' · tap again for a pair':'');
-      actions = btn('reset','Clear')+btn('take','Take '+selection.length,'sj-main',!legal);
+      actions = (selection.length>1?btn('reset','Clear'):'')+btn('unselect','Undo')+btn('take','Take '+selection.length,'sj-main',!legal);
     }
   }
   return `<footer class="sj-dock"><div aria-live="polite"><strong>${line}</strong><span>${hint}</span></div>
-    <div class="sj-actions">${actions}</div></footer>`;
+    <div class="sj-actions">${undoButton(g)}${actions}</div></footer>`;
 }
 
 function prepareCard(p,c) {
@@ -365,6 +446,8 @@ function stepPanel(g,p) {
 function modalContent(g,p) {
   const key=panel.key;
   switch (panel.kind) {
+    case 'art': return `<h2>Choose your artwork</h2><p>This changes only your view. The deal stays the same.</p>
+      ${artPicker()}<div class="sj-actions">${btn('close','Back to table','sj-main')}</div>`;
     case 'step': return stepPanel(g,p);
     case 'city':case 'postinfo': return objective(g,panel.owner!=null?g.players[panel.owner]:p);
     case 'purchase': return actionsForCard(g,p,available(g,p).find(c=>c.id===key))+btn('back','Back to collection');
@@ -372,13 +455,14 @@ function modalContent(g,p) {
     <p><b>Choose one action each turn.</b> Play in seat order, starting with the youngest. A card’s corner shows its prestige and permanent bonus. Its coloured numbers are the price. The gold outline marks a card you can afford.</p>
     <ol><li>Take three different colours. If fewer remain, take one of each available colour.</li>
     <li>Or tap the same stack twice to take a pair when at least four remain.</li>
-    <li>Or reserve one market card or the unseen top of a deck. Take a gold if available. Keep up to three cards, which only leave your hand when bought.</li>
+    <li>Or reserve one market card or the unseen top of a deck. Everyone sees a market reservation for three seconds. A deck draw stays private. Take a gold if available. Keep up to three cards, which only leave your hand when bought.</li>
     <li>Or buy one visible card or one of your reservations. Bonuses reduce each matching cost by one. Pay the rest with chips, substituting gold as you choose.</li></ol>
     <p>Return any excess above ten chips, counting gold. ${g.mods.cities?'Three cities replace the nobles. Fulfil a city’s prestige and colour requirements to start the final round. Only qualifying players can win. Grey numbers require cards of a single additional colour.':'One eligible noble visits you for three prestige. Choose one if several qualify. At 15 prestige, finish the round.'}</p>
     ${g.mods.posts?'<h3>Trading Posts</h3><p>After a noble and before the city check, claim one newly eligible power. Tap a post to see the requirements. Earned posts remain yours after discards.</p>'+R.posts.map(t=>`<p><b>${t.name} · ${requirements(t)}</b> · ${t.power}</p>`).join(''):''}
-    ${g.mods.orient?'<h3>Orient</h3><p>The three extra decks share your three reservation slots. The rainbow copies a bonus. Two gold coins can be spent once. Pairs of gems double discounts. A violet + I or + II grants a free card of that level. A crossed price means discard two cards of the marked colour. Only payments, never card requirements, use doubled discounts.</p>':''}
+    ${g.mods.orient?'<h3>Orient</h3><p>The three extra decks share your three reservation slots. The rainbow copies a bonus. Two gold gems can be spent once. Pairs of gems double discounts. A violet + I or + II grants a free card of that level. A crossed price means discard two cards of the marked colour. Only payments, never card requirements, use doubled discounts.</p>':''}
     ${g.mods.forts?'<h3>Strongholds</h3><p>Each purchase requires one placement, move or removal of a lone enemy tower. Only the owner can take a guarded card. Three towers together allow one additional paid purchase after your main action and before returning chips. Free cards do not grant tower moves.</p>':''}
-    <p>Highest eligible score wins, then fewest cards in play, then shared victory. Tap a portrait to inspect a player. On each ledger the top number shows chips and the lower number shows bonuses.</p>`;
+    <p><b>Undo.</b> Before confirming, Undo removes your last selected chip. After a move, use Undo while it is available to step back through your choices. A reservation, private peek, newly revealed card, another player's move or the end of the game locks earlier choices. Bots wait five seconds after a reversible turn.</p>
+    <p>Highest eligible score wins, then fewest cards in play, then shared victory. Tap a portrait to inspect a player. The chip total includes gold. Permanent bonuses and virtual gold do not count.</p>`;
     case 'history': return '<h2>Table history</h2>'+ (g.history.map(e=>`<p>Round ${e.round} · ${record(e)}</p>`).join('')||'<p>The first turn has just begun.</p>');
     case 'free': case 'conquer': case 'card': return actionsForCard(g,p,available(g,p).find(c=>c.id===key));
     case 'deck': return actionsForCard(g,p,null);
@@ -428,9 +512,11 @@ function showPanel(g,p,repeat) {
     return;
   }
   const scroll=dialog.scrollTop;
-  dialog.classList.toggle('sj-wide',panel.kind==='player'||(panel.kind==='step'&&g.phase==='fort'));
+  dialog.classList.toggle('sj-wide',panel.kind==='art'||panel.kind==='player'||(panel.kind==='step'&&g.phase==='fort'));
   api.keepFocus(dialog, () => {
-    dialog.innerHTML = `<button class="sj-x" data-act="sj-close" aria-label="Close">×</button>${modalContent(g,p)}`;
+    const decision=['step','choose','excess','conquer','free','noble'].includes(panel.kind);
+    dialog.innerHTML = `<button class="sj-x" data-act="sj-close" aria-label="Close">×</button>${modalContent(g,p)}
+      ${decision && myTurn(g) ? undoButton(g) : ''}`;
   });
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop=repeat?scroll:0;
@@ -444,6 +530,75 @@ function open(kind,key,el) {
 function close() {
   panel=null;
   showPanel(current());
+}
+
+// Keep one clock across room updates. Never replay reservations from the log
+// when joining a match or catching up after a disconnect.
+let reveal;
+function showReservation(g,old) {
+  const e=g.history[0];
+  if (old?.match!==g.match || old.rev!==g.rev) {
+    reveal=null;
+    if (old?.match===g.match && old.rev+1===g.rev && R.marketReservation(e)) {
+      reveal={start:performance.now(),source:old.rects['market'+e.card.id]};
+    }
+  }
+  if (!reveal) return;
+  const motion=!reduce() && !!Element.prototype.animate;
+  const {enter,hold,exit}=R.revealTime;
+  const elapsed=performance.now()-reveal.start;
+  const total=motion?enter+hold+exit:hold;
+  if (elapsed>=total) return;
+  const c=e.card, q=g.players.find(p=>p.pid===e.pid);
+  const dialog=document.createElement('dialog');
+  dialog.className='sj-reveal';
+  dialog.setAttribute('aria-label',nameOf(q.pid)+' reserved '+label(c));
+  dialog.addEventListener('cancel',ev=>ev.preventDefault());
+  dialog.innerHTML=`<div class="sj-veil"></div>
+    <div class="sj-reveal-title">${img('seat-'+q.portrait)}
+      <div><strong>${playerName(q.pid)} reserved</strong>
+      <span>Level ${tier(c.level)} · ${type(c)}</span></div>
+    </div>
+    <div class="sj-turn-card">${face(c)}
+      <span class="sj-reverse ${c.level>=3?'sj-orient':''}">${back(c.level)}</span>
+    </div>
+    <div class="sj-reveal-time"><i></i></div>`;
+  document.querySelector('.sj-table').append(dialog);
+  dialog.showModal();
+  setTimeout(()=>{dialog.close();dialog.remove();},total-elapsed);
+  if (!motion) return;
+
+  if (document.querySelector('.lb-solid.lb-showcase')) {
+    // The shared dialog still handles the timer, caption and input lock.
+    // The matching physical card is rendered at the lens by Lantern Bay.
+    dialog.dataset.begin=String(reveal.start);
+    dialog.querySelector('.sj-reveal-time > i').animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],
+      {duration:hold,delay:enter-elapsed,fill:'both'});
+    return;
+  }
+  const piece=dialog.querySelector('.sj-turn-card');
+  const here=piece.getBoundingClientRect();
+  const target=(api.st.you===q.pid
+    ?document.querySelector('.sj-reserves [data-k="'+c.id+'"]')
+    :document.querySelector('[data-seat="'+q.pid+'"] [data-avatar]'))?.getBoundingClientRect();
+  // On a phone the reserved card may be on the other market tab.
+  const at=r=>r?.width
+    ?`translate(${r.left-here.left+(r.width-here.width)/2}px,${r.top-here.top+(r.height-here.height)/2}px) scale(${r.width/here.width})`
+    :'translateY(12%) scale(.78)';
+  const start=enter/total,end=(enter+hold)/total;
+  const clock={duration:total,delay:-elapsed,fill:'both'};
+  piece.animate([
+    {transform:at(reveal.source)+' rotateZ(-5deg)',easing:'ease-out'},
+    {transform:'none',offset:start},
+    {transform:'none',offset:end,easing:'ease-in-out'},
+    {transform:'rotateY(180deg)',opacity:1,offset:end+.55*exit/total,easing:'ease-in'},
+    {transform:at(target)+' rotateY(180deg)',opacity:0}
+  ],clock);
+  for (const el of dialog.querySelectorAll('.sj-veil,.sj-reveal-title,.sj-reveal-time')) {
+    el.animate([{opacity:0},{opacity:1,offset:start},{opacity:1,offset:end},{opacity:0}],clock);
+  }
+  dialog.querySelector('.sj-reveal-time > i').animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],
+    {duration:hold,delay:enter-elapsed,fill:'both'});
 }
 
 // Capture the old geometry before updating the board. Travel is based on the
@@ -487,7 +642,8 @@ function animate(g, old) {
     const bank=rect(find('chip:'+i)?.querySelector('.sj-stack'));
     const slot=rect(who.querySelectorAll('.sj-ledger .sj-coin')[i]);
     for (let j=0;j<n;j++) {
-      const taking=e.action==='take'||e.action==='reserve'||e.action==='gem';
+      const taking=e.action==='take'||e.action==='reserve'||e.action==='gem'||
+        (e.action==='undo' && (e.undone==='return'||e.undone==='buy'));
       const src=taking?bank:slot;
       if (!src || !bank) continue;
       const start=taking?src:{left:src.left-bank.width*.3,top:src.top-bank.width*.3,width:bank.width,height:bank.height};
@@ -501,7 +657,8 @@ function animate(g, old) {
   }
   if (e.post!=null) fly(rect(find('postinfo:'+e.post)),chair,img('place-'+(7+e.post)),240);
   if (e.city) document.querySelectorAll('.sj-court .sj-place').forEach(el=>el.animate([{filter:'brightness(2)'},{filter:'none'}],{duration:850}));
-  if (e.level!=null) {
+  if (e.action==='undo') who.animate([{filter:'brightness(1.65)'},{filter:'none'}],{duration:600});
+  if (e.level!=null && !R.marketReservation(e)) {
     const origin=old.rects[e.fromHand?'hand'+e.card.id:e.slot!=null?'market'+e.card.id:'deck'+e.level];
     const from=origin?.width?origin:rect(document.querySelector('.sj-tabs'))||chair;
     const to=e.action==='reserve' && q===seat(g)?rect(find('card:'+q.hand.at(-1).id)):chair;
@@ -537,11 +694,13 @@ function capture(g) {
 }
 function render(main,st) {
   const g=st.game, p=seat(g), old=capture(g);
+  const salon=st.selected==='splendor3d' && window.LanternTable;
+  if(salon && g.match!==last?.match) overhead=false;
   const changed=g.match!==last?.match || g.rev!==last?.rev;
   const panelScroll=document.getElementById('sj-dialog')?.scrollTop||0;
   if (changed) {
     if(!old||g.match!==old.match) east=false;
-    const stable=panel && g.match===last?.match && ['history','rules','player'].includes(panel.kind);
+    const stable=panel && g.match===last?.match && ['history','rules','player','art'].includes(panel.kind);
     if (!stable) { clear(); restoreFocus=null; }
     if (g.phase==='final') panel={kind:'result'};
     if (myTurn(g) && g.phase==='noble') panel={kind:'choose'};
@@ -551,10 +710,10 @@ function render(main,st) {
   }
   const final=g.phase==='final';
   api.keepFocus(main,()=> {
-    main.innerHTML=`<section class="sj-table ${g.mods.orient?'sj-east-table':''} ${g.mods.posts?'sj-has-posts':''} ${overhead?'sj-flat':''}">
-      <header class="sj-header"><h1>Splendor</h1>
+    main.innerHTML=`<section class="sj-table ${salon?'lb-room':''} ${g.mods.orient?'sj-east-table':''} ${g.mods.posts?'sj-has-posts':''} ${overhead?'sj-flat':''}">
+      <header class="sj-header"><h1>${salon?'3D Splendor':'Splendor'}</h1>
         <div class="sj-round">${final?'Game over':g.finalRound?'Final round':'Round '+g.round} <span>· ${esc(st.code)}</span></div>
-        <div class="sj-menu">${btn('view',overhead?'Seated':'Overhead','sj-view')+btn('history','Log')+btn('rules','Rules')+
+        <div class="sj-menu">${btn('view',overhead?'Seated':'Overhead','sj-view')+btn('art','Art','mt-style-btn')+btn('history','Log')+btn('rules','Rules')+
         (api.isHost()?btn(final?'room':'exit','Room'):'')}</div>
       </header>
       <div class="sj-stage">
@@ -565,6 +724,7 @@ function render(main,st) {
       <dialog id="sj-dialog" class="sj-panel" aria-label="Splendor details"></dialog>
     </section>`;
   });
+  if(salon) salon.mount(main.firstElementChild,st,api,{style:edition,selection,label,name:i=>nameOf(g.players[i].pid)});
   const dialog=document.getElementById('sj-dialog');
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
   dialog.addEventListener('click',event=>{
@@ -572,14 +732,17 @@ function render(main,st) {
     const r=dialog.getBoundingClientRect();
     if (event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom) close();
   });
+  // Enter at the top even when the start button was far down the room page.
+  if (!old || g.match!==old.match) main.scrollIntoView?.({block:'start',behavior:'instant'});
   last={match:g.match,rev:g.rev};
-  if (changed) animate(g,old);
-  if (changed && final && !reduce()) {
+  if (changed && !main.firstElementChild.classList.contains('lb-solid')) animate(g,old);
+  if (changed && final && !reduce() && !R.marketReservation(g.history[0])) {
     setTimeout(()=>{ if (dialog.isConnected && panel?.kind==='result') showPanel(g,p); },1000);
   } else {
     showPanel(g,p);
     if(panel?.kind==='player') dialog.scrollTop=panelScroll;
   }
+  showReservation(g,old);
 }
 
 async function move(action, fields={}) {
@@ -598,7 +761,8 @@ const configure=patch=>api.emit('settings',{game:'splendor',patch});
 api.on('sj-first',(_,k)=>configure({first:k}));
 api.on('sj-mod',(el,k)=>configure({[k]:el.getAttribute('aria-checked')!=='true'}));
 api.on('sj-base',()=>configure(Object.fromEntries(Object.keys(R.modules).map(k=>[k,false]))));
-for(const kind of ['rules','history','deck','choose','excess','exit','result','cover']) {
+api.on('sj-edition',(_,id)=>chooseArt(id));
+for(const kind of ['art','rules','history','deck','choose','excess','exit','result','cover']) {
   on(kind,(_,k,b)=>open(kind,k,b));
 }
 function pendingDecision(g,p) {
@@ -634,6 +798,13 @@ on('discard',(g,k)=>{
   showPanel(g,p,true);
 });
 on('player',(_,k,b)=>{expanded=false;open('player',k,b);});
+for(const kind of ['owned','guest']) on('table-'+kind,(g,k,b)=>{
+  const owner=Number(b.dataset.owner);
+  if(!g.players[owner])return;
+  restoreFocus='[data-act="sj-table-'+kind+'"][data-k="'+k+'"]';
+  panel={kind,key:k,owner,scroll:0};
+  showPanel(g,seat(g));
+});
 on('spread',g=>{expanded=!expanded;showPanel(g,seat(g),true);});
 function fromBook(g,kind,key,b) {
   if(panel?.kind!=='player') return open(kind,key,b);
@@ -661,12 +832,14 @@ on('visit',()=>move('noble',{id:panel.key}));
 on('claim',(_,id)=>move('noble',{id}));
 on('close',close);
 on('chip',(g,k)=>{
-  if (canAdd(choices(g),k)) selection=selection.concat(k).sort();
+  if (canAdd(choices(g),k)) selection=selection.concat(k);
   else selection=selection.filter(x=>x!==k);
   draw();
 });
 on('reset',()=>{clear();draw();});
-on('take',()=>move('take',{colors:selection}));
+on('unselect',()=>{selection.pop();draw();});
+on('undo',()=>move('undo'));
+on('take',()=>move('take',{colors:selectedColors()}));
 on('reserve',()=>move('reserve',panel.kind==='deck'?{level:panel.key}:{id:panel.key}));
 on('buy',()=>move('buy',{id:panel.key,pay:actualPayment(),copy,discard:discards,virtual}));
 on('pass',()=>move('pass'));
@@ -691,5 +864,7 @@ on('view',()=>{
   document.querySelector('.sj-table').classList.toggle('sj-flat',overhead);
   document.querySelector('.sj-view').textContent=overhead?'Seated':'Overhead';
 });
+Hub.registerGame('splendor3d',{title:'3D Splendor',settings:st=>
+  '<div class="lb-invite"><strong>Lantern Bay</strong><span>Use Look to turn in your seat or Overhead for a closer view. Voice is optional and starts off.</span></div>'+settings(st)});
 Hub.registerGame('splendor',{title:'Splendor',settings,render,myMove:st=>myTurn(st.game)?'Your turn · Splendor':''});
 })();

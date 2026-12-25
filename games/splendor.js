@@ -45,6 +45,13 @@ function start(ctx,settings=defaults()) {
   };
 }
 function hidden(c) {return {level:c.level};}
+// Never send the snapshots (including other hands) over the wire. A stack
+// covers just one seat's consecutive, information-preserving decisions.
+const undoStacks=new WeakMap();
+function availableUndo(g,pid) {
+  const entry=undoStacks.get(g)?.at(-1);
+  return entry && entry.event.pid===pid && g.phase!=='final' ? entry : null;
+}
 function view(g,pid) {
   const {id,match,rev,phase,bank,market,nobles,turn,round,finalRound,winners,history,mods,cities,forts,step}=g;
   const current=g.players[turn];
@@ -52,6 +59,7 @@ function view(g,pid) {
     id,match,rev,phase,bank,market,nobles,turn,round,finalRound,winners,history,mods,cities,forts,step,
     remaining:g.decks.map(d=>d.length),
     peek:phase==='peek' && current.pid===pid ? g.decks[step.level].slice(-2).reverse() : [],
+    undoAction:availableUndo(g,pid)?.event.action||null,
     canPass:phase==='play' && stuck(g,current),
     players:g.players.map(p=>({...p,hand:p.pid===pid?p.hand:p.hand.map(hidden)}))
   };
@@ -295,31 +303,71 @@ function decide(g,p,m,e) {
     default:return fail('Unknown choice.');
   }
 }
-function pick(g,pid,m) {
-  if(!m || m.match!==g.match || m.rev!==g.rev || g.phase==='final') return fail('The table has changed.');
-  const p=g.players[g.turn];
-  if(m.action==='cover') {
-    if(!g.ctx.isHost(pid) || g.ctx.onlineIds().includes(p.pid)) return fail('Only an absent seat can be covered.');
-    const plan=bot(g,p.pid);
-    return plan?pick(g,p.pid,plan.move):fail('No move available.');
+function checkpoint(g) {
+  // A deck change always discards the checkpoint. The turn's mutable state
+  // includes queued powers, delayed refills, automatic rewards and final round.
+  const {players,turn,round,phase,step,queue,vacant,out,market,bank,forts,nobles,finalRound}=g;
+  const state={players,turn,round,phase,step,queue,vacant,out,market,bank,forts,nobles,finalRound};
+  const copy=typeof structuredClone==='function'?structuredClone(state):JSON.parse(JSON.stringify(state));
+  return {...copy,history:g.history.slice()};
+}
+function remember(g,event,before) {
+  // A later decision (such as placing a tower) may be the step that actually
+  // reveals the replacement. Never rewind past that step, even indirectly.
+  const revealed=event.refill?.some(([level,slot])=>g.market[level][slot]);
+  const safe=['take','return','gem','noble','post','fort','decline','pass','buy','gift'];
+  if (!before || g.phase==='final' || !safe.includes(event.action) || event.fromHand || revealed) {
+    undoStacks.delete(g);
+    return;
   }
-  if(p.pid!==pid) return fail('Wait for your turn.');
-  const e={pid,action:m.action,round:g.round};
-  const error=decide(g,p,m,e);
-  if(error) return error;
-  resolve(g,p,e);
+  const stack=availableUndo(g,event.pid)?undoStacks.get(g):[];
+  stack.push({event,before});
+  undoStacks.set(g,stack);
+}
+function publish(g,e) {
   g.rev++;
   g.history.unshift(e);
   g.history.length=Math.min(40,g.history.length);
   g.ctx.broadcast();
   return {ok:true};
 }
+function undo(g,pid) {
+  const entry=availableUndo(g,pid);
+  if (!entry) return fail('That move can no longer be undone.');
+  const {event,before}=entry;
+  undoStacks.get(g).pop();
+  g.ctx.cancelBotMoves?.();
+  Object.assign(g,before);
+  // The revision must keep increasing, so a pending move cannot be replayed.
+  return publish(g,{pid,action:'undo',undone:event.action,round:g.round,amounts:event.amounts});
+}
+function pick(g,pid,m,covered=false) {
+  if(!m || m.match!==g.match || m.rev!==g.rev || g.phase==='final') return fail('The table has changed.');
+  if(m.action==='undo') return undo(g,pid);
+  const p=g.players[g.turn];
+  if(m.action==='cover') {
+    if(!g.ctx.isHost(pid) || g.ctx.onlineIds().includes(p.pid)) return fail('Only an absent seat can be covered.');
+    const plan=bot(g,p.pid);
+    return plan?pick(g,p.pid,plan.move,true):fail('No move available.');
+  }
+  if(p.pid!==pid) return fail('Wait for your turn.');
+  const e={pid,action:m.action,round:g.round};
+  const before=covered || g.ctx.isBot?.(pid) ? null : checkpoint(g);
+  const error=decide(g,p,m,e);
+  if(error) return error;
+  resolve(g,p,e);
+  remember(g,e,before);
+  return publish(g,e);
+}
 // Bots use the same private view and legal choices as a human seat.
 function bot(game,pid) {
   if(game.phase==='final' || game.players[game.turn].pid!==pid) return null;
   const g=view(game,pid),p=g.players[g.turn],owned=R.counts(p);
+  const {enter,hold,exit}=R.revealTime;
+  const allowUndo=undoStacks.get(game)?.length && g.history[0].pid!==pid;
+  const delay=allowUndo?5000:R.marketReservation(g.history[0])?enter+hold+exit+300:g.phase==='play'?null:630;
   const plan=(action,fields={})=>({move:{action,...fields,rev:g.rev,match:g.match},
-    ...(g.phase==='play'?{}:{delay:630})});
+    ...(delay==null?{}:{delay})});
   const targets=g.mods.cities?g.cities:g.nobles;
   const weight=i=>sum(targets.map(t=>Number(t.cost[i]>owned[i] || (t.other && !t.cost[i] && owned[i]<t.other))))+
     (g.mods.posts?R.posts.filter(t=>!has(p,t.id) && t.cost[i]>owned[i]).length*.45:0);

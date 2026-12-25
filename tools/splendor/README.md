@@ -2,12 +2,18 @@
 
 This unofficial personal-room adaptation includes the base game, The Silk Road and The Sun Never Sets. The original game is by Marc André, published by Space Cowboys. The shop, animal merchants, gilded pieces and illustrated scenes are new artwork. No photographs, scanned card faces or rulebook pages are distributed in this project.
 
+## Choose your artwork
+
+Select **Illuminated Manuscript**, **Medieval Tapestry** or **Original Metalwork** in the room after choosing Splendor. Each player can choose independently. **Art** changes your view during a game without sending any moves. Your browser remembers your choice if storage is enabled.
+
 ## Playing at the table
 
 1. Start a room and share the existing invite link. Choose **Splendor**, add practice bots if needed and select the youngest player to go first. If the saved choice is absent, the first connected player starts. Play proceeds in room order.
 2. Select gem stacks and confirm, inspect a development to buy or reserve it, or select a deck to reserve its unseen top card. A second tap takes a pair from a pile of four or more. Gold comes only from reservations. A player may reserve without receiving gold when the supply is empty.
 3. Keep at most ten chips after each turn. Return any excess, then choose a visitor if you qualify for more than one noble. A single visitor arrives automatically. The next person may act once the turn has been settled.
 4. In the base game, at 15 prestige, everyone finishes the current round. The winner is the player with highest prestige, then fewest developments, with shared wins if still tied.
+
+The total on each player's ledger counts physical chips, including gold. **Undo** removes the last chip you selected. After confirmation, **Undo take** returns the chips and restores your turn. You can step back through your choices until another player acts, a card is reserved, someone peeks at a deck, a new card appears or the game ends. Bots wait five seconds after a reversible turn.
 
 Tap any player's portrait for their entire collection. The chip counts sit above overlapping columns of developments. Use **Spread cards** to reveal every full card or select an individual card to enlarge it. Other players see the tier and back of a reservation. Only its owner sees the face. The gold column holds unspent virtual gold cards as well as the physical gold count. The little numbers under the chip counts are permanent bonuses. Gold outlines and stars indicate affordable cards. **Log** lists up to 40 recent actions. **Overhead** removes the table tilt on a desktop. The game honours reduced motion.
 
@@ -29,10 +35,10 @@ The 2025 English booklets provided for this project govern the effects and their
 ## Implementation and checks
 
 - The server owns the shuffled decks, turn, player holdings, eligibility, payments, bank and score. It checks match ID and revision before acting. Only the owner sees the faces of held cards. Other seats see tiers. An exposed card taken from the market is a public event.
-- Printed prices use white, blue, green, red, black order. Gold is always last in chip arrays. The browser draws numerals over the printed artwork for readability. All 90 development values and ten noble requirements are data, independent of the art.
+- Printed prices use white, blue, green, red, black order. Gold is always last in chip arrays. The client overlays the matching price, gem and prestige symbols for each of the 120 developments. In the manuscript and tapestry sets, the 12 noble images include their requirements in noble ID order. Original Metalwork uses the individual prints in `public/games/splendor/art/` with a top band for prestige and the gem. Its two expansion nobles reuse existing portraits with their own costs. Keep them in sync with the deck and the two bonus nobles.
 - The host can select the first player without collecting birth dates. In the exceptional case with no available legal action the server allows a pass, so a table cannot be blocked by a player without a move.
 - Run `node --test test/splendor*.test.js` with Node 18 or later. Start the unchanged app with `npm ci` and `npm start`. No new runtime dependency is needed.
-- To rebuild the WebP components from the project root, use Blender 4.3 with Cycles and the bundled studio lighting environment. Run `blender -b -P tools/splendor/chips.py` followed by `blender -b -P tools/splendor/cards.py`. Use `-- --developments` or `-- --accessories` after the cards script to rebuild a subset. The two original print sheets are in `prints/`. The shop is a separate environment plate. The browser animates the rendered components using DOM geometry and the Web Animations API. Blender is not needed on the server or the players' devices.
+- To rebuild the original WebP components from the project root, use Blender 4.3 with Cycles and the bundled studio lighting environment. Run `blender -b -P tools/splendor/chips.py` followed by `blender -b -P tools/splendor/cards.py`. Use `-- --developments` or `-- --accessories` after the cards script to rebuild a subset. For the manuscript and tapestry editions, the Blender renders live in `public/games/splendor/art/medieval/`. Each edition has development faces (5 × 3), decks (3 × 1), nobles (4 × 3) and locations (3 × 4). Both share a sheet of marks (7 × 7) and player portraits (3 × 4, two rows per edition). The two original print sheets are in `prints/`. The shop is a separate environment plate. The browser animates the rendered components using DOM geometry and the Web Animations API. Blender is not needed on the server or the players' devices.
 
 ## References
 

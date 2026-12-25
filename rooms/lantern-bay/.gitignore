@@ -1,0 +1,12 @@
+.godot/
+*.blend[0-9]*
+__pycache__/
+*.pck
+*.exe
+.env*
+*.key
+*.pem
+export_credentials.cfg
+*.log
+.DS_Store
+release/
