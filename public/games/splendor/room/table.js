@@ -17,11 +17,12 @@ function session(st,api){
  const voice=window.LanternVoice(api,st.game.match,signal);
  let table, lens, hint, stage, rotation, active=false, drag, focus=0, pitch=0, yaw=0, scene, dead=false;
  let prev=0,frame,slot=-1,moved=-900,w=0,h=0,speakers={},time=0;
- let occupied=[];
+ let occupied=[],compact=innerWidth/innerHeight<1.22;
  let detail='Auto', scale=1, slow=0;
  try{detail=localStorage.getItem('lantern.detail')||'Auto';}catch{}
  function fail(err){
   if(dead)return;
+  table?.classList.remove('lb-solid');
   view.classList.add('lb-no-gpu');
   if(active)toggle();
   if(lens)showLook();
@@ -33,14 +34,7 @@ function session(st,api){
  }catch(e){fail(e)}
  function adjust(){
   w=window.innerWidth;h=window.innerHeight;
-  if(!active&&w<801&&w<h)h=Math.min(h,Math.round(w*.91));
   canvas.style.height=h+'px';
-  const range=Math.max(480,h)*.965;
-  rotation.style.perspective=range+'px';
-  // Rotate the same card and chip buttons around the seated eye point.
-  const turn='translateZ('+range+'px) rotateX('+pitch+'rad) rotateY('+yaw+'rad) translateZ(-'+range+'px)';
-  stage.parentElement.style.transform=active?turn:'';
-  stage.parentElement.style.visibility=active&&Math.cos(yaw)*Math.cos(pitch)<-.15?'hidden':'';
  }
  function showLook(){
   table.classList.toggle('lb-looking',active);
@@ -61,7 +55,11 @@ function session(st,api){
   adjust();
  }
  on(canvas,'webglcontextlost',()=>fail(new Error('Graphics context lost')));
- on(window,'resize',()=>table&&adjust());
+ on(window,'resize',()=>{
+   const mode=innerWidth/innerHeight<1.22;
+   if(compact!==mode&&table){compact=mode;api.render();}
+   if(table)adjust();
+ });
  on(window,'keydown',e=>{
   if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||table?.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   if(e.code==='KeyL'&&!e.repeat)toggle();
@@ -92,22 +90,30 @@ function session(st,api){
   const shadow=detail==='Ultra'?2048:detail==='High'||(detail==='Auto'&&scale>.85&&w>=900)?1024:0;
   const ratio=detail==='Ultra'?Math.min(Math.max(1.65,devicePixelRatio),2.25,Math.sqrt(8350000/Math.max(1,w*h))):detail==='High'?Math.min(2,devicePixelRatio):detail==='Low'?.65:Math.min(devicePixelRatio,1.3,Math.sqrt(2700000/Math.max(1,w*h)))*scale;
   if(view.classList.contains('lb-no-gpu'))return;
-  const drawn=scene?.paint(time,{w,h,ratio,pitch:-.485+pitch-focus*.963,yaw,
-    eye:[0,58+focus*35,96-79*focus],fov:(1.86-.14*focus)*Math.min(1,w/(h*1.53)),move:moves,talk,occupied,shadow});
+  // The seated camera and overhead view share one continuous optical axis.
+  const portrait=compact;
+  const narrow=Math.min(1,w/(h*1.36));
+  const fp=portrait&&!active?.44:0;
+  const u=focus+(1-focus)*fp;
+  const cam={w,h,ratio,looking:active,pitch:-.651+pitch-u*.914,yaw,
+    eye:[0,78+u*32,88-93*u],fov:compact&&!active?Math.min(1.68,w/h*(1.74-.11*focus)):(1.91-.19*u)*(active?Math.max(.66,narrow):narrow),
+    move:moves,talk,occupied,shadow};
+  const drawn=scene?.paint(time,cam);
   if(detail==='Auto'&&drawn===false&&++slow>=8){
     scale=Math.max(.65,scale-.13);slow=0;
   }
  }
  frame=requestAnimationFrame(paint);
- function attach(el,s){
+ function attach(el,s,visuals){
   table=el;
   const g=s.game,me=g.players.findIndex(x=>x.pid===s.you);
   const others=me<0?g.players.slice(0,3):g.players.slice(me+1).concat(g.players.slice(0,me));
   const places=[[1],[0,2],[0,1,2]][others.length-1]||[];
   occupied=[0,1,2].map(i=>places.includes(i));
   speakers=Object.fromEntries(others.map((q,i)=>[q.pid,places[i]]));
-  if(state.rev!==g.rev){slot=speakers[g.history[0]?.pid]??-1;moved=performance.now();state.rev=g.rev;}
-  if(g.phase==='final'||table.querySelector('dialog[open]'))active=false;
+  state.newMove=state.rev!==g.rev;
+  if(state.newMove){slot=speakers[g.history[0]?.pid]??-1;moved=performance.now();state.rev=g.rev;}
+  if(g.phase==='final'||table.querySelector('dialog[open]')||SplendorRules.marketReservation(g.history[0])&&state.newMove)active=false;
   if(!active){pitch=0;yaw=0;}
   table.prepend(view);
   stage=el.querySelector('.sj-stage');
@@ -115,6 +121,14 @@ function session(st,api){
   stage.before(rotation);
   const mount=document.createElement('div');mount.className='lb-surface';
   mount.append(stage);rotation.append(mount);
+  if(!view.classList.contains('lb-no-gpu')){
+    table.classList.toggle('lb-tall',compact);
+    scene?.attach(table,s,{...visuals,compact,places:speakers,reduced:motion.matches,fail});
+  }
+  for(const node of table.querySelectorAll('.sj-party .sj-player')){
+    const id=node.dataset.seat;
+    node.classList.add(id===s.you?'lb-me':'lb-pos'+(speakers[id]??3));
+  }
   const menu=table.querySelector('.sj-menu');
   lens=document.createElement('button');lens.type='button';lens.className='sj-btn lb-look';
   lens.title='Look around from your seat (L)';lens.onclick=toggle;
@@ -144,9 +158,9 @@ function session(st,api){
  return {match:state.match,attach,stop(){dead=true;cancelAnimationFrame(frame);voice.stop();stop.abort();scene?.dispose();view.remove();}};
 }
 window.LanternTable={
- mount(el,st,api){
+ mount(el,st,api,visuals){
   if(live?.match!==st.game.match){live?.stop();live=session(st,api);}
-  live.attach(el,st);
+  live.attach(el,st,visuals);
  },
  stop(){live?.stop();live=null;}
 };
