@@ -15,6 +15,8 @@ const PUBLIC = path.join(__dirname, 'public');
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O, they look like 1 and 0
 const MAX_PLAYERS = 20;
+const CAST = ['fox','owl','raccoon'];
+const character = (id, index) => CAST.includes(id) ? id : CAST[index % CAST.length];
 const MAX_ROOMS = 500;
 const DROP_MS = 2 * 60 * 1000;            // forget players who left the room more than 2 minutes ago
 const ROOM_IDLE_MS = 3 * 60 * 60 * 1000;  // forget rooms nobody has been in for 3 hours
@@ -70,6 +72,24 @@ app.get(/^\/qr\/([A-Za-z]{4})\.svg$/, (req, res) => {
     .then(svg => { res.set('Cache-Control', 'public, max-age=3600'); res.type('image/svg+xml').send(svg); })
     .catch(() => res.status(500).end());
 });
+// Only assets used by the lobby are public. The desktop project and rules remain private.
+const bay = path.join(__dirname, 'rooms/lantern-bay');
+const foyer = {
+  'watchroom.glb': 'bay/tabletop/watchroom.glb',
+  'boat.glb': 'bay/art/boat0.glb',
+  'Lora.ttf': 'bay/fonts/Lora_400Regular.ttf',
+  'DM.ttf': 'bay/fonts/DMSans_400Regular.ttf',
+  'DM-Bold.ttf': 'bay/fonts/DMSans_700Bold.ttf',
+  'DM-OFL.txt': 'bay/fonts/DM-OFL.txt', 'Lora-OFL.txt': 'bay/fonts/Lora-OFL.txt',
+  'effects.mjs': 'web/effects.mjs'
+};
+for (const id of CAST) foyer[id + '.glb'] = 'bay/art/' + id + '.glb';
+for (const [file, source] of Object.entries(foyer)) {
+  app.get('/bay/' + file, (_req,res) => res.sendFile(path.join(bay,source),{maxAge:'1h'}));
+}
+app.use('/bay/lib', express.static(path.join(bay,'web/vendor'), staticOptions));
+app.use('/bay/licenses', express.static(path.join(bay,'web/licenses'), staticOptions));
+app.use('/bay', (_req,res) => res.sendStatus(404));
 app.use(express.static(PUBLIC, staticOptions));
 // Missing game assets must fail a module load, never redirect to lobby HTML.
 app.use('/games', (_req, res) => res.sendStatus(404));
@@ -125,7 +145,7 @@ function publicState(room, forPid) {
     code: room.code,
     you: forPid,
     hostPid: room.hostPid,
-    players: orderedPlayers(room).map(p => ({ pid: p.pid, name: p.name, connected: isOn(p), color: p.color, bot: !!p.bot })),
+    players: orderedPlayers(room).map((p,i) => ({ pid: p.pid, name: p.name, avatar: character(p.avatar, i), connected: isOn(p), color: p.color, bot: !!p.bot })),
     selected: room.selected,
     settings: room.settings,
     external: room.external,
@@ -227,7 +247,9 @@ function addBot(room) {
   const name = BOT_NAMES.map(n => 'Bot ' + n).find(n => !used.has(n)) || 'Bot ' + (room.players.size + 1);
   let pid;
   do { pid = 'bot' + crypto.randomBytes(6).toString('hex'); } while (room.players.has(pid));
-  room.players.set(pid, { pid, secret: null, name, bot: true, sockets: new Set(), joinedAt: Date.now(), leftAt: 0 });
+  const usedFaces = new Set([...room.players.values()].map(p => p.avatar));
+  const avatar = CAST.find(id => !usedFaces.has(id)) || character(null, room.players.size);
+  room.players.set(pid, { pid, secret: null, name, avatar, bot: true, sockets: new Set(), joinedAt: Date.now(), leftAt: 0 });
 }
 
 function gameCtx(room) {
@@ -360,6 +382,8 @@ io.on('connection', socket => {
     if (!pl.secret) pl.secret = secret;
     if (socket.data.code && (socket.data.code !== room.code || socket.data.pid !== pid)) detachSocket(socket);
     pl.name = name;
+    // A stale reconnect must not overwrite a choice made in a second tab.
+    if (!CAST.includes(pl.avatar)) pl.avatar = character(p.avatar, room.players.size - 1);
     if (Number.isInteger(p.color) && p.color >= 0 && p.color < 12) pl.color = p.color;
     pl.leftAt = 0;
     pl.sockets.add(socket.id);
@@ -445,7 +469,8 @@ io.on('connection', socket => {
     if (page) {
       if (room.external && room.external.id !== choice.id) closePage(room);
       const bots = [...room.players.values()].filter(x => x.bot).map(({ pid, name }) => ({ pid, name }));
-      page.prepareRoom(room.code, c.me.pid, bots);
+      const avatars = [...room.players.values()].map(({pid,avatar})=>[pid, avatar]);
+      page.prepareRoom(room.code, c.me.pid, bots, avatars);
       room.external = { id: choice.id, url: choice.base + '/' + room.code };
       io.to(room.code).emit('goto', { url: room.external.url });
       reply({ ok: true });
@@ -538,15 +563,19 @@ io.on('connection', socket => {
     broadcast(c.room);
   });
 
-  // Change your own name or avatar color.
+  // Avatar changes are personal, validated and made between games.
   on('profile', (p, reply) => {
     const c = ctx();
     if (!c) return reply({ ok: false });
+    if (p.avatar !== undefined && (!CAST.includes(p.avatar) || c.room.game)) {
+      return reply({ ok: false, error: 'Choose a character in the lobby.' });
+    }
     if (p.name !== undefined) {
       const name = str(p.name, 20);
       if (!name) return reply({ ok: false, error: 'Type a name first.' });
       c.me.name = name;
     }
+    if (p.avatar !== undefined) c.me.avatar = p.avatar;
     if (p.color !== undefined) c.me.color = Number.isInteger(p.color) && p.color >= 0 && p.color < 12 ? p.color : undefined;
     reply({ ok: true });
     broadcast(c.room);

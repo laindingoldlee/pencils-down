@@ -1,3 +1,4 @@
+import {controls} from './controls.mjs';
 export default function createGame(A) {
 const {esc}=A;
 const names=pid=>pid==='hagal'?'House Hagal':esc(A.nameOf(pid));
@@ -29,12 +30,12 @@ const orderHelp={
   reverse:'Seats are random. The last seat chooses a leader first, followed by the others in reverse seat order.',
   random:'The server assigns everyone a random seat and a unique leader.'
 };
-let hideLobby='',panel='',last='',selected=[],tab='board',busy=false,confirmMove=null;
+let setupCode='',panel='',last='',selected=[],tab='board',busy=false,confirmMove=null;
 function settings(st){
-  return '<div class="setting stack">'+act('open','Open Dune setup','','du-main')+'<small>Practice table · 2–4 seats</small></div>';
+  return '<div class="setting stack">'+act('open','Open Dune setup','','du-main')+'<small>Online 3D table · 2–4 seats</small></div>';
 }
 function lobby(main,st) {
-  if(hideLobby===st.code)return false;
+  if(setupCode!==st.code)return false;
   const o=st.settings.dune,host=A.isHost(),players=st.players.filter(p=>p.connected);
   const open=players.length<4,valid=players.length>=2 && players.length<=4;
   const options={variant:['standard',...o.ix?['epic']:[],...o.imm?['eleven']:[]],style:['balanced','combat','economic'],
@@ -54,7 +55,7 @@ function lobby(main,st) {
     const remove=p?.bot && host;
     return `<div class="du-seat" style="--seat:${colors[i%4]}">
       <button type="button" ${action && (host || me)?'data-act="'+action+'"':'disabled'} data-k="${esc(p?.pid||'')}">
-      ${ico(!p?'plus':p.bot?'bot':'human',23)}<span>${remove && A.armed('kick',p.pid)?'Remove AI?':content}</span>
+      ${p?.avatar ? A.avatar(p.pid,26) : ico(!p?'plus':p.bot?'bot':'human',23)}<span>${remove && A.armed('kick',p.pid)?'Remove AI?':content}</span>
       ${me?ico('edit',16):remove?ico('close',16):'<i></i>'}</button></div>`;
   }).join('');
   const tip=players.length>4?'Return to the room to reduce the group to four.':players.length===1?'Invite a friend or add an AI to start.':
@@ -64,22 +65,22 @@ function lobby(main,st) {
       <header class="du-title"><h1>Create game</h1><div><span>Room ${esc(st.code)}</span><button type="button" class="du-btn" data-act="copy">${ico('copy',15)} Invite</button></div></header>
       <code class="du-clip" id="inviteLink">${esc(location.origin+'/'+st.code)}</code>
       <div class="du-prep">
-        <div class="du-label">Dune: Imperium <span>Practice table</span></div>
+        <div class="du-label">Dune: Imperium <span>Online 3D table</span></div>
         <div class="du-seats">${seats}</div>
         <div class="du-label du-exp">Expansions</div>
         <div class="du-pair">${toggle('ix','Rise of Ix')}${toggle('imm','Immortality')}</div>
-        ${cycle('variant','Variant')}${cycle('style','AI type')}${cycle('difficulty','AI difficulty')}${cycle('draft','Leader selection')}
+        ${toggle('watch','Allow spectators')}${cycle('variant','Variant')}${cycle('style','AI type')}${cycle('difficulty','AI difficulty')}${cycle('draft','Leader selection')}
         <p class="du-tip">${orderHelp[o.draft]} ${tip}</p>
         <p class="du-note">Uses printed deck counts. Some effect timing and rival rules remain under review.</p>
-        <p class="du-tip"><a class="du-btn" href="/games/dune/table-3d.html" target="_blank" rel="noopener">Open 3D table · Local play ↗</a></p>
+        <p class="du-tip"><a class="du-btn" href="/games/dune/table-3d.html" target="_blank" rel="noopener">Separate manual table · Local play ↗</a></p>
       </div>
       <footer>${act('back','Back','','du-back')}${host?'<button class="du-btn du-main" data-act="start" '+(!valid?'disabled':'')+'>Create game</button>':'<span>Waiting for '+names(st.hostPid)+'</span>'}</footer>
     </section>`;
   });
   return true;
 }
-A.on('du-back',()=>{hideLobby=A.st.code;A.render();});
-A.on('du-open',()=>{hideLobby='';A.render();});
+A.on('du-back',()=>{setupCode='';A.render();});
+A.on('du-open',()=>{setupCode=A.st.code;A.render();});
 A.on('du-set',async(_,k)=>{
   const [key,value]=k.split(' ');
   const r=await A.emit('settings',{game:'dune',patch:{[key]:value==='true'?true:value==='false'?false:value}});
@@ -158,7 +159,7 @@ const byPid=(g,id)=>g.players.find(p=>p.pid===id);
 const person=(g,id)=>id?'<b class="du-person" '+tone(byPid(g,id))+'>'+names(id)+'</b>':'';
 const titleBar=(g,st)=>`<header class="du-title"><h1>${g.phase==='draft'?'Leader selection':'Dune: Imperium'}</h1>
   <div><span class="du-tag">${g.round?'Round '+g.round+' / 10 &nbsp; · &nbsp; '+g.goal+' VP':'Room '+esc(st.code)}</span>
-  ${act('panel','Log','log')}${act('panel','Rules','rules')}${A.isHost()?act('panel','Room','exit'):''}</div></header>`;
+  ${act('cinema','3D table')}${act('panel','Log','log')}${act('panel','Rules','rules')}${A.isHost()?act('panel','Room','exit'):''}</div></header>`;
 function draft(g) {
   const pass=g.step<g.players.length?1:2;
   const order=pass===1?g.draftOrder:[...g.draftOrder].reverse();
@@ -350,9 +351,12 @@ function cardDetails(g,id) {
   return '<div class="du-details">'+front(g.cards[id])+'<p>'+esc(describe(g,id))+'</p></div>';
 }
 function dialogContent(g) {
+  const extra=table3.content(panel,g);
+  if(extra!=null)return extra;
   const p=mine(g);
   if(panel==='conflict' && g.conflict)return front(g.conflict);
-  if(panel==='rules')return `<h2>Practice table</h2>
+  if(panel==='quick-zh'&&A.catalog?.dune)return '<h2>快速說明</h2>'+A.catalog.dune.rules.map(([,title,,text])=>'<h3>'+esc(title)+'</h3><p>'+esc(text)+'</p>').join('');
+  if(panel==='rules')return `<h2>Practice table</h2>${A.catalog?.dune?act('panel','繁體中文快速說明','quick-zh'):''}
     <p>${settingLabels[g.opts.variant]} · ${[g.opts.ix?'Rise of Ix':'',g.opts.imm?'Immortality':''].filter(Boolean).join(' + ')||'Base game'} · ${g.goal} VP</p>
     <p>Cards use the printed inventory. Open Cards &amp; tech to inspect your hand. Some timing interactions and the two-player rival remain simplified.</p>
     <h3>Choose a leader</h3><p>${orderHelp[g.opts.draft]} Ties on the dice are rerolled within the tied group.</p>
@@ -364,7 +368,7 @@ function dialogContent(g) {
     <h3>Combat and endgame</h3><p>Troops give 2 strength. Swords count only with a unit in combat. Play intrigue or pass until everyone passes in succession. Tied players drop one reward tier. Third rewards require four seats.</p>
     <p>Finish the round when anyone reaches ${g.goal} VP or after conflict ten. Confirm endgame intrigues and compare scores.</p>`;
   if(panel==='exit')return '<h2>Return to the room?</h2><p>This ends the match for everyone. Your room and settings stay.</p>'+act('room','Return to room','','du-back');
-  if(panel==='log')return '<h2>Table log</h2>'+(g.battle?.length?'<h3>Last combat</h3><p>'+g.battle.map(v=>person(g,v.pid)+' · '+v.strength+' strength · '+effect(v.reward)).join('<br>')+'</p>':'')+
+  if(panel==='log')return '<h2>Table log</h2>'+(table3.ready?act('step','Replay previous move',-1,'',!g.rev):'')+(g.battle?.length?'<h3>Last combat</h3><p>'+g.battle.map(v=>person(g,v.pid)+' · '+v.strength+' strength · '+effect(v.reward)).join('<br>')+'</p>':'')+
     g.log.map(l=>'<div class="du-event"><small>'+(l.round?'R'+l.round:'Draft')+'</small> '+person(g,l.pid)+' '+esc(l.text)+'</div>').join('');
   if(panel==='intrigue' && p)return '<h2>Your intrigue</h2>'+ (p.intrigue.map((c,i)=>{
     const m=moves(g,'plot').find(o=>o.i===i);
@@ -391,7 +395,7 @@ function dialogContent(g) {
   }
   if(panel.startsWith('space:')) {
     const s=g.spaces.find(x=>x.name===panel.slice(6));
-    const dest=moves(g,'place').filter(o=>o.space===s.name);
+    const dest=moves(g,'place').filter(o=>o.space===s.name && (!selected.length||matches(o)));
     return '<h2>'+s.name+'</h2><p>'+g.groups[s.group]+(s.group<4?' · +1 influence':'')+(s.combat?' · Combat':'')+'</p>'+
       '<p>Cost · '+(s.cost?effect(s.cost):'Free')+'<br>Gain · '+effect(s.effect)+'</p>'+
       (g.occupied[s.name]?'<p>Occupied by '+g.occupied[s.name].map(id=>person(g,id)).join(', ')+'</p>':'')+
@@ -410,22 +414,28 @@ function dialogContent(g) {
 }
 function render(main,st) {
   const g=st.game,key=g.match+'-'+g.rev;
+  if(g.phase==='private'){
+    table3.stop();
+    main.innerHTML='<section class="du du-play"><div class="du-final"><h2>Private table</h2><p>The next game will be available when the group returns to the room.</p>'+(g.cover?act('cover','AI covers one decision','','du-main'):'')+(A.isHost()?act('room','Return to room'):'')+'</div></section>';return;
+  }
   const wasOurs=main.querySelector('.du-actions') && last.startsWith(g.match);
   const oldTab=tab;
-  hideLobby='';
+  setupCode='';
   if(last!==key) {
     selected=[];confirmMove=null;
     if(!['rules','log','exit'].includes(panel)||g.phase==='final'||!last.startsWith(g.match))panel='';
     tab=!turn(g) && wasOurs?oldTab:g.queue.includes('research')?'lab':
       g.queue.some(t=>/^(tech|negotiate|freight|bargain)/.test(t))?'ix':
       turn(g) && (g.phase==='buy'||g.queue.includes('harvestBuy'))?'market':'board';
+    if(g.phase==='final'&&!table3.replay)panel='result';
     last=key;
   }
   const oldScroll=document.getElementById('du-dialog')?.scrollTop||0;
   const scroll=document.querySelector('.du-strip')?.scrollLeft||0;
   const pane=document.querySelector('.du-pane');
   const pos=oldTab===tab && pane?[pane.scrollLeft,pane.scrollTop]:null;
-  A.keepFocus(main,()=>{
+  const cinematic=table3.render(main,g,selected);
+  if(!cinematic)A.keepFocus(main,()=>{
     main.innerHTML='<section class="du du-play">'+titleBar(g,st)+(g.phase==='draft'?draft(g):g.phase==='final'?result(g):table(g))+
       '<dialog id="du-dialog" aria-label="Table details"></dialog></section>';
   });
@@ -433,19 +443,20 @@ function render(main,st) {
   if(strip)strip.scrollLeft=scroll;
   const newPane=main.querySelector('.du-pane');
   if(newPane && pos)[newPane.scrollLeft,newPane.scrollTop]=pos;
+  const dlg=document.getElementById('du-dialog');
+  if(!panel&&dlg.open)dlg.close();
   if(panel) {
-    const dlg=document.getElementById('du-dialog');
     dlg.innerHTML=act('close',ico('close'),'','du-x',false,'aria-label="Close"')+dialogContent(g);
-    dlg.addEventListener('cancel',e=>{e.preventDefault();close();});
-    dlg.addEventListener('click',e=>{if(e.target===dlg && !dlg.matches(':hover'))close();});
-    dlg.showModal();dlg.scrollTop=oldScroll;
+    dlg.oncancel=e=>{e.preventDefault();close();};
+    dlg.onclick=e=>{if(e.target===dlg && !dlg.matches(':hover'))close();};
+    if(!dlg.open)dlg.showModal();dlg.scrollTop=oldScroll;
   }
 }
 function close(){panel='';A.render();}
 function open(key){panel=key;A.render();}
 async function send(move,cover=false) {
   const g=play();
-  if(!g || busy)return;
+  if(!g || busy || table3.replay)return;
   busy=true;
   const r=await A.emit('pick',{match:g.match,rev:g.rev,move,cover});
   busy=false;
@@ -460,18 +471,23 @@ A.on('du-room',()=>{panel='';A.emit('toRoom');});
 A.on('du-again',async()=>{const r=await A.emit('again');if(!r.ok)A.toast(r.error||'Unable to start.');});
 A.on('du-offer',(_,k)=>open('offer:'+k));
 A.on('du-tab',(_,k)=>{tab=k;A.render();});
-A.on('du-card',(_,k)=>{
+function onCard(k){
   const g=play(),p=mine(g),i=+k,places=moves(g,'place');
   if(!places.some(m=>m.indices.includes(i)))return open('card:'+(g.phase==='buy' && turn(g)?p.reveal:p.hand)[i]);
   if(selected.includes(i))selected=selected.filter(j=>j!==i);
   else if(selected.length===1 && places.some(m=>m.indices.includes(i) && m.indices.includes(selected[0])))selected.push(i);
   else selected=[i];
   tab='board';A.render();
-});
-A.on('du-space',(_,k)=>{
+  if(selected.length&&places.some(matches))table3.view('board');
+}
+A.on('du-card',(_,k)=>onCard(k));
+A.on('du-reset',()=>{selected=[];table3.view('hand');A.render()});
+function onSpace(k){
   const g=play(),m=moves(g,'place').find(x=>x.space===k && matches(x));
   if(m && !m.detail && moves(g,'place').filter(x=>x.space===k && matches(x)).length===1)send(m.move);
   else open('space:'+k);
-});
-return {title:'Dune: Imperium',settings,lobby,render,myMove:st=>turn(st.game)?'Your turn · Dune: Imperium':''};
+}
+A.on('du-space',(_,k)=>onSpace(k));
+const table3=controls(A,{act,choice,names,open,send,player,phaseLabels,help,front,effect,result,onCard,onSpace,actions});
+return {stop:table3.stop,title:'Dune: Imperium',settings,lobby,render,myMove:st=>turn(st.game)?'Your turn · Dune: Imperium':''};
 }

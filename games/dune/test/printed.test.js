@@ -261,3 +261,29 @@ test('printed cards can reach their Agent and Reveal effect handlers without unk
   }
   assert.deepEqual(report,[]);
 });
+
+test('Usurp trashes the market copy even when the same design is already in play',()=>{
+  const g=game(),p=active(g);p.hand=['usurp'];g.market[0]='delegate';
+  p.played.push('delegate');
+  move(g,'place',m=>m.space==='Imperial Basin' && m.detail.includes('Delegate'));
+  assert.equal(p.borrowed,'delegate');
+  move(g,'deploy');
+  assert.deepEqual(p.played,['delegate','usurp']);assert.equal(p.borrowed,undefined);
+  assert.equal(g.removed.filter(id=>id==='delegate').length,1);
+  assert.equal(p.solari,3);
+});
+test('Chairdog never substitutes a matching earlier card if its grafted partner is trashed',()=>{
+  for(const trashPartner of [true,false]){
+    const g=game(),p=active(g);
+    p.hand=['chairdog','liaison'];p.played.push('liaison');p.solari=2;
+    send(g,'Mentat',2);
+    g.queue.push({token:'trash'});
+    const target=moves(g,'effect').find(m=>m.label.includes('Liaison')&&m.label.includes('played')&&m.label.includes('Chairdog')===trashPartner);
+    assert(target);move(g,'effect',m=>m.move===target.move);
+    p.hand=[];g.phase='agent';move(g,'reveal');
+    assert.equal(p.reveal.includes('liaison'),!trashPartner);
+    assert.equal(p.played.includes('liaison'),trashPartner);
+    assert(!Object.hasOwn(G.publicView(g).players[0],'playRefs'));
+  }
+});
+

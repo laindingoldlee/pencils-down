@@ -2,10 +2,10 @@
 const { randomInt, randomUUID } = require('node:crypto');
 const C = require('./dune-content');
 const { groups, leaders, cards, flags, research } = C;
-const defaults = () => ({ix:true,imm:true,variant:'standard',draft:'dice',style:'balanced',difficulty:'normal'});
+const defaults = () => ({ix:true,imm:true,watch:false,variant:'standard',draft:'dice',style:'balanced',difficulty:'normal'});
 function cleanSettings(patch={},old=defaults()) {
   const settings = {...old};
-  for (const k of ['ix','imm']) if (typeof patch[k]==='boolean') settings[k]=patch[k];
+  for (const k of ['ix','imm','watch']) if (typeof patch[k]==='boolean') settings[k]=patch[k];
   for (const [k,values] of Object.entries({
     variant:['standard','epic','eleven'],draft:['dice','reverse','random'],
     style:['balanced','combat','economic'],difficulty:['easy','normal','hard']
@@ -70,6 +70,9 @@ function start(ctx,options=defaults()) {
     g.turn=order.at(-1).pid;
     if(opts.draft==='random'){setup(g);settle(g);}
   }
+  g.revoked=[];
+  g.history=new Map();
+  record(g);
   return g;
 }
 function draftOptions(g,p,add) {
@@ -159,7 +162,7 @@ function beginRound(g) {
     p.bonusP=p.turns=p.extraTurns=p.push=0;
     p.held=[];p.reveal=[];p.shownSwords=0;p.bashars=0;
     resetTurn(p);
-    p.returnIds=[];
+    p.returnIds=[];p.playRefs=[];p.revealRefs=[];p.nextRef=0;
     for(const t of p.tech)t.used=false;
     if(!p.rival)draw(p,5+Number(has(p,'ix-tech-holtzman-engine')));
     if(has(p,'ix-tech-shuttle-fleet'))p.solari+=2;
@@ -263,8 +266,15 @@ function onRemoved(g,id,discard=false) {
     queue(g,cards[id].trash);
   }
 }
+function copyLabel(p,zone,i){
+  const pile=p[zone];
+  if(pile.indexOf(pile[i])===pile.lastIndexOf(pile[i]))return '';
+  return ' #'+(i+1)+(zone==='played'&&p.returnIds.includes(p.playRefs[i])?' (Chairdog)':'');
+}
 function trashCard(g,p,zone,i,discard=false) {
   const [id]=p[zone].splice(i,1);
+  if(zone==='played')p.playRefs.splice(i,1);
+  if(zone==='reveal')p.revealRefs.splice(i,1);
   if(zone==='hand' && p.ilesaIndex!=null) {
     if(p.ilesaIndex===i)delete p.ilesaIndex;
     else if(p.ilesaIndex>i)p.ilesaIndex--;
@@ -273,13 +283,30 @@ function trashCard(g,p,zone,i,discard=false) {
   onRemoved(g,id,discard);
   log(g,(discard?'discarded ':'trashed ')+cards[id].name,p);
 }
-function removeSource(g,p,id) {
+// Several copies can have the same printId. References exist only for
+// the time a physical copy can still be targeted by its own or a Graft effect.
+function sourceLocation(p,id,ref) {
+  if(!id)return null;
+  if(ref!=null && ref===p.borrowRef && p.borrowed===id)return ['borrowed',0];
   for(const zone of ['played','reveal']){
-    const i=p[zone].lastIndexOf(id);
-    if(i>=0){trashCard(g,p,zone,i);return true;}
+    const refs=zone==='played'?p.playRefs:p.revealRefs;
+    const i=ref==null?p[zone].lastIndexOf(id):refs.indexOf(ref);
+    if(i>=0&&p[zone][i]===id)return [zone,i];
   }
-  if(p.borrowed===id){delete p.borrowed;onRemoved(g,id);return true;}
-  return false;
+  return null;
+}
+function removeSource(g,p,id,ref) {
+  const loc=sourceLocation(p,id,ref);
+  if(!loc)return false;
+  if(loc[0]==='borrowed'){delete p.borrowed;delete p.borrowRef;onRemoved(g,id);}
+  else trashCard(g,p,...loc);
+  return true;
+}
+function returnPlayed(p,ref) {
+  const j=p.playRefs.indexOf(ref);
+  if(j<0)return;
+  p.playRefs.splice(j,1);
+  p.hand.push(...p.played.splice(j,1));
 }
 function deploy(g,p,n,ships=0) {
   p.garrison-=n;p.troops+=n;p.hangar-=ships;p.dreads+=ships;
@@ -342,8 +369,8 @@ function automatic(g,p) {
       case 'muster':recruit(g,p,g.alliances.includes(p.pid)?2:1);break;
       case 'ifGrafted':if(e.mate)beetle(g,p);break;
       case 'reflex':if(p.x>=4)draw(p,2);break;
-      case 'returnMate':p.returnIds.push(e.mate);break;
-      case 'consume':removeSource(g,p,e.source);break;
+      case 'returnMate':p.returnIds.push(e.mateRef);break;
+      case 'consume':removeSource(g,p,e.source,e.sourceRef);break;
       case 'double':case 'doubleHarvest':case 'anywhere':case 'graftAccess':case 'borrow':
       case 'heighlinerDiscount':case 'bypass':break; // evaluated during placement
       case 'talents':p.sword+=2+2*Number(p.x>=4)+2*Number(p.x===8);break;
@@ -379,8 +406,7 @@ function automatic(g,p) {
       case 'dnaBeetle':if(p.x>=4)beetle(g,p);break;
       case 'dnaPlot':if(p.x===8)intrigue(g,p);break;
       case 'fremenReturn':if(g.alliances[3]===p.pid){
-        const j=p.played.indexOf(e.source);
-        if(j>=0)p.hand.push(...p.played.splice(j,1));
+        returnPlayed(p,e.sourceRef);
       }break;
       case 'combatSpace':g.deployment=true;break;
       case 'bountyBonus':if(e.enemy)money(g,p,2);break;
@@ -478,8 +504,13 @@ function place(g,p,s,indices,borrow,origin) {
   }
   delete p.ilesaIndex;
   for(const i of indices.slice().reverse())p.hand.splice(i,1);
-  p.played.push(...ids);
-  if(borrow>=0){p.borrowed=takeRow(g,'market',borrow);ids.push(p.borrowed);}
+  while(p.playRefs.length<p.played.length)p.playRefs.push(++p.nextRef);
+  const refs=ids.map(()=>++p.nextRef);
+  p.played.push(...ids);p.playRefs.push(...refs);
+  if(borrow>=0){
+    p.borrowed=takeRow(g,'market',borrow);p.borrowRef=++p.nextRef;
+    ids.push(p.borrowed);refs.push(p.borrowRef);
+  }
   p.agents--;p.sent=s.name;p.started=true;
   g.phase='resolve';g.lastSpace=s.name;g.deployment=s.combat;
   (g.occupied[s.name]??=[]).push(p.pid);
@@ -495,7 +526,7 @@ function place(g,p,s,indices,borrow,origin) {
     if(effect==='copy')effect=cards[mate].agent;
     if(effect==='ring')effect=hero(p).ring;
     if(effect==='doubleHarvest')p.carry++;
-    if(effect!=='copy')queue(g,effect,{source:id,mate,enemy,group:s.group,
+    if(effect!=='copy')queue(g,effect,{source:id,sourceRef:refs[i],mate,mateRef:refs[1-i],enemy,group:s.group,
       iconCount:mate?icons(g,p,mate,true).length:0});
   });
   log(g,'sent '+ids.map(k=>cards[k].name).join(' + ')+' to '+s.name,p);
@@ -545,10 +576,7 @@ function agentOptions(g,p,add) {
   add('reveal','Reveal hand',()=>{
     g.phase='buy';p.started=true;
     if(p.aside){p.hand.push(p.aside);delete p.aside;}
-    for(const id of p.returnIds) {
-      const j=p.played.indexOf(id);
-      if(j>=0)p.hand.push(...p.played.splice(j,1));
-    }
+    for(const ref of p.returnIds)returnPlayed(p,ref);
     p.discount=0;p.spentP=0;
     p.persuasion+=Number(p.spoken)+2*Number(p.council)+p.bonusP+Number(has(p,'ix-tech-minimic-film'));
     if(has(p,'ix-tech-restricted-ordnance') && p.council)p.sword+=4;
@@ -556,10 +584,11 @@ function agentOptions(g,p,add) {
       queue(g,'trashPlay');
     p.reveal=p.hand.splice(0);
     for(const id of p.reveal){
+      const sourceRef=++p.nextRef;p.revealRefs.push(sourceRef);
       const card=cards[id];
       if(/\bsword\b/.test(card.reveal) || (card.reveal.includes('bondSwords') && allies(p,3)>1)
         || (id==='riders' && p.inf[3]>=2))p.shownSwords++;
-      queue(g,card.reveal,{source:id});
+      queue(g,card.reveal,{source:id,sourceRef});
     }
     log(g,'revealed '+(p.reveal.map(id=>cards[id].name).join(', ')||'an empty hand'),p);
   },{},p.persuasion+p.hand.filter(x=>x==='argument').length*2>=9?12:0);
@@ -609,6 +638,7 @@ function purchaseOptions(g,p,add,harvest=0) {
     p.sword+=Number(has(p,'ix-tech-artillery'))*p.shownSwords+p.bashars*Math.max(0,p.shownSwords-1);
     p.discard.push(...p.played,...p.reveal,...p.hand);
     g.removed.push(...p.held);
+    p.playRefs=[];p.revealRefs=[];p.returnIds=[];
     p.played=[];p.reveal=[];p.hand=[];p.held=[];p.revealed=true;p.persuasion=0;
     nextPlayer(g,p);
   },{},0);
@@ -702,7 +732,7 @@ function effectOptions(g,p,add) {
         for(const zone of key==='admin'?['hand']:['discard','played','reveal','hand']) {
           (p[zone]||[]).forEach((id,i)=>{
             const verb=key==='admin'?'Discard':'Trash';
-            option(verb+' '+cards[id].name+' · '+zone,()=>{
+            option(verb+' '+cards[id].name+' · '+zone+copyLabel(p,zone,i),()=>{
               trashCard(g,p,zone,i,key==='admin');
               if(key==='breed')draw(p,2);
               if(key==='admin')queue(g,'trash');
@@ -812,17 +842,17 @@ function effectOptions(g,p,add) {
         p.discard.forEach((id,i)=>{if(affiliation(id,2))option('Take '+cards[id].name,()=>p.hand.push(...p.discard.splice(i,1)));});
         break;
       case 'graftFaction':
-        if(e.group<4)for(const id of [e.source,e.mate])if(p.played.includes(id) || p.borrowed===id){
+        if(e.group<4)for(const [id,ref] of [[e.source,e.sourceRef],[e.mate,e.mateRef]])if(sourceLocation(p,id,ref)){
           optional=false;
-          option('Trash '+cards[id].name+' → '+groups[e.group],()=>{removeSource(g,p,id);influence(g,p,e.group);});
+          option('Trash '+cards[id].name+' → '+groups[e.group],()=>{removeSource(g,p,id,ref);influence(g,p,e.group);});
         }
         break;
       case 'engineerTrade':case 'spyTrade':case 'dissect':case 'dnaSelfVP':{
         if(key==='dnaSelfVP' && p.x<8 || key==='engineerTrade' && p.tech.length<3)break;
-        const id=key==='dissect'?e.mate:e.source;
+        const id=key==='dissect'?e.mate:e.source,ref=key==='dissect'?e.mateRef:e.sourceRef;
         const reward=key==='dissect'?'specimen':key==='spyTrade'?'intrigue':'vp';
-        if(inPlay(p).includes(id) || p.borrowed===id)
-          option('Trash '+cards[id].name+' → '+reward,()=>{if(removeSource(g,p,id))queue(g,reward);},10);
+        if(sourceLocation(p,id,ref))
+          option('Trash '+cards[id].name+' → '+reward,()=>{if(removeSource(g,p,id,ref))queue(g,reward);},10);
         break;
       }
       case 'silence':
@@ -899,7 +929,7 @@ function effectOptions(g,p,add) {
         break;
       case 'trashPlay':case 'trashDraw':case 'trashTroops':
         for(const zone of key==='trashPlay'?['played','reveal']:['hand','played','reveal','discard'])
-          p[zone].forEach((id,i)=>option('Trash '+cards[id].name+' · '+zone,()=>{
+          p[zone].forEach((id,i)=>option('Trash '+cards[id].name+' · '+zone+copyLabel(p,zone,i),()=>{
             trashCard(g,p,zone,i);
             if(key!=='trashPlay')queue(g,key==='trashDraw'?'draw':'troop:2');
           },['dagger','dune','recon'].includes(id)?6:-1));
@@ -1045,7 +1075,7 @@ function deploymentOptions(g,p,add) {
         deploy(g,p,troops,ships);
         if(troops+ships)log(g,label,p);
         g.deployment=null;
-        if(p.borrowed)removeSource(g,p,p.borrowed);
+        if(p.borrowed)removeSource(g,p,p.borrowed,p.borrowRef);
         g.phase='afterDeploy';
       },{troops,ships},2*troops+ships*3);
     }
@@ -1279,9 +1309,28 @@ function choices(g) {
   }
   return items;
 }
+// Public fields are opt-in. Private draws, choices and hidden pairs never
+// enter the spectator or replay stream, even during nested responses.
+const visibleFields='pid color seat leader roll rival vp solari water spice inf garrison troops dreads hangar negotiators freighter tech x y beetle specimen atomics agents master council sword persuasion spoken revealed discard played reveal held snoopers sent discount borrowed'.split(' ');
+function seated(g,pid) {
+  return !g.revoked.includes(pid) && g.players.some(p=>p.pid===pid);
+}
 function view(g,pid) {
-  const mine=g.turn===pid;
+  if (!seated(g,pid)) {
+    if (!g.opts.watch || g.revoked.includes(pid))return {
+      id:g.id,match:g.match,rev:g.rev,phase:'private',moves:[],queue:[],players:g.players.map(({pid})=>({pid})),
+      cover:g.ctx.isHost(pid) && !!g.turn && (!g.ctx.onlineIds().includes(g.turn)||g.revoked.includes(g.turn))
+    };
+    return {...publicView(g),cover:!!g.turn && g.ctx.isHost(pid) && (!g.ctx.onlineIds().includes(g.turn)||g.revoked.includes(g.turn))};
+  }
+  return snapshot(g,pid);
+}
+function publicView(g) { return snapshot(g,null); }
+function snapshot(g,pid) {
+  const mine=pid!=null && g.turn===pid;
   return {
+    revoked:g.revoked,cue:g.cue,mentat:g.mentat,plotSize:g.plots?.length,sampleSize:g.samples?.length,
+    nextTier:g.conflicts?.[0]?.tier,earliest:g.history.keys().next().value??0,
     id:g.id,match:g.match,rev:g.rev,phase:g.phase,opts:g.opts,goal:g.goal,round:g.round,
     turn:g.turn,first:g.players[g.first].pid,draftOrder:g.draftOrder,step:g.step,roster:g.roster,
     spaces:g.spaces,voices:g.voices,occupied:g.occupied,bonus:g.bonus,alliances:g.alliances,control:g.control,
@@ -1290,15 +1339,33 @@ function view(g,pid) {
     stacks:g.stacks?.map(s=>({tile:s[0],left:s.length})),lastSpace:g.lastSpace,
     queue:mine?g.queue.map(e=>e.token):[],groups,cards,research:g.opts.imm?research:undefined,
     players:everyone(g).map(p=>{
-      const {secret,deck,hand,intrigue,returnIds,aside,ilesaIndex,...pub}=p;
+      const {secret,deck,hand,intrigue,aside,ilesaIndex}=p;
+      const pub={};
+      for(const k of visibleFields)if(Object.hasOwn(p,k))pub[k]=p[k];
       return {...pub,points:score(g,p),strength:strength(p),supply:supply(p),
         handSize:hand.length,deckSize:deck.length,intrigueSize:intrigue.length,
         ...(pid===p.pid?{hand,intrigue,secret,aside,ilesaIndex,peek:p.leader==='paul'?deck.at(-1):undefined}:{})};
     }),
     // The index is only valid for this match revision and this seat.
     moves:mine?choices(g).map(({run,weight,...data},i)=>({...data,move:i})):[],
-    cover:!!g.turn && g.ctx.isHost(pid) && !g.ctx.onlineIds().includes(g.turn)
+    cover:!!pid && !!g.turn && g.ctx.isHost(pid) && (!g.ctx.onlineIds().includes(g.turn)||g.revoked.includes(g.turn))
   };
+}
+// History lives no longer than the match. Share immutable reference data
+// only when serving one frame. Store no chat, audio or private action labels.
+function record(g){
+  const {cards,groups,spaces,roster,research,log,queue,moves,...frame}=publicView(g);
+  g.history.set(g.rev,JSON.stringify({...frame,log:log.slice(0,2)}));
+  if(g.history.size>800)g.history.delete(g.history.keys().next().value);
+}
+function replay(g,pid,rev){
+  if((!seated(g,pid)&&!g.opts.watch)||g.revoked.includes(pid)||!g.history.has(rev))return null;
+  return {...JSON.parse(g.history.get(rev)),replay:true,moves:[],queue:[],cover:false,earliest:g.history.keys().next().value};
+}
+function playersChanged(g){
+  if(!g.ctx.playerIds)return;
+  const members=new Set(g.ctx.playerIds());
+  for(const p of g.players)if(!members.has(p.pid)&&!g.revoked.includes(p.pid))g.revoked.push(p.pid);
 }
 // Resume the acting player after each opponent has made their own private
 // choice. No action closures, private selections or queue metadata go to views.
@@ -1328,10 +1395,11 @@ function pick(g,pid,m) {
   const fail=error=>({ok:false,error});
   if(!m || m.match!==g.match || m.rev!==g.rev || !g.turn)return fail('The table has changed.');
   if(m.cover) {
-    if(!g.ctx.isHost(pid) || g.ctx.onlineIds().includes(g.turn))return fail('That seat is connected.');
+    if(!g.ctx.isHost(pid) || (g.ctx.onlineIds().includes(g.turn)&&!g.revoked.includes(g.turn)))return fail('That seat is connected.');
     const plan=bot(g,g.turn);
-    return plan?pick(g,g.turn,plan.move):fail('No move available.');
-  }
+    if(!plan)return fail('No move available.');
+    m=plan.move;pid=g.turn;
+  } else if(!seated(g,pid))return fail('That seat is unavailable.');
   if(pid!==g.turn)return fail('Wait for your turn.');
   if(!Number.isSafeInteger(m.move) || m.move<0)return fail('Choose a legal move.');
   const option=choices(g)[m.move];
@@ -1339,6 +1407,8 @@ function pick(g,pid,m) {
   option.run();
   settle(g);
   g.rev++;
+  g.cue={rev:g.rev,pid,kind:['place','deploy','buy','reveal','leader','seat','activate','plot'].includes(option.kind)?option.kind:'decision'};
+  record(g);
   g.ctx.broadcast();
   return {ok:true};
 }
@@ -1353,5 +1423,5 @@ function bot(g,pid) {
 }
 module.exports={
   name:'Dune: Imperium',minPlayers:2,defaults,cleanSettings,canStart,start,view,pick,bot,
-  result:g=>g.phase==='final'?g.winners:null,stop(){},playersChanged(){},playerJoined(){}
+  result:g=>g.phase==='final'?g.winners:null,stop(g){g?.history?.clear();},playersChanged,playerJoined(){},publicView,replay
 };

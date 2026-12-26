@@ -394,6 +394,15 @@ function scene(canvas){
   })
  ]).then(()=>{ready=true;});
  const anchors=[[-76,0,-70],[0,0,-106],[76,0,-70]];
+ // A model may appear in multiple chairs. Reuse its GPU buffers in both passes.
+ const seats=[[],[],[]];
+ let castKey='';
+ function assignSeats(faces){
+   const key=faces.join();
+   if(castKey===key)return;
+   castKey=key;
+   for(let i=0;i<3;i++)seats[i]=draws.filter(m=>m.what===faces[i]);
+ }
  let fence;
  function paint(t,cam){
    if(!ready||disposed)return;
@@ -405,8 +414,8 @@ function scene(canvas){
    const {w,h,ratio,pitch,yaw,eye,fov,move,talk}=cam;
    const width=Math.round(w*ratio),height=Math.round(h*ratio);
    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;gl.viewport(0,0,width,height);}
-   function pose(uniforms,m){
-     const i=m.what-1;
+   assignSeats(cam.faces || [1,2,3]);
+   function pose(uniforms,i){
      gl.uniform3fv(uniforms.anchor,anchors[i]);
      gl.uniform4f(uniforms.action,t+1.74*i,move[i],(i-1)*.733,talk[i]?Math.sin(t*14):0);
    }
@@ -419,12 +428,11 @@ function scene(canvas){
      gl.clear(gl.DEPTH_BUFFER_BIT);
      gl.enable(gl.POLYGON_OFFSET_FILL);
      gl.polygonOffset(1.,1.);
-     for(const m of draws){
-       if(!(m.what>=1&&m.what<=3&&cam.occupied[m.what-1]))continue;
+     for(let i=0;i<3;i++)if(cam.occupied[i])for(const m of seats[i]){
        gl.bindVertexArray(m.vao);
        gl.uniform1i(depth.subject,m.what);
        gl.uniform1i(depth.part,m.part||0);
-       pose(depth,m);
+       pose(depth,i);
        gl.drawElements(gl.TRIANGLES,m.count,m.type,0);
      }
      pieces.draw(depth,true);
@@ -445,7 +453,7 @@ function scene(canvas){
    gl.uniform1f(L.zoom,pieces.zoom);
    gl.uniform1f(L.flame,1.+.017*Math.sin(t*2.3));
    for(const m of draws){
-     if(m.what>=1&&m.what<=3&&!cam.occupied[m.what-1])continue;
+     if(m.what>=1&&m.what<=3)continue;
      if(m.sector==='pendant'){
        if(!cam.looking)continue;
      }else if(m.sector!==undefined){
@@ -460,10 +468,15 @@ function scene(canvas){
      }
      gl.uniform1i(L.subject,m.what);
      gl.uniform1i(L.part,m.part||0);
-     if(m.what>=1&&m.what<=3){
-       pose(L,m);
-     }
+
      gl.drawElementsInstanced(gl.TRIANGLES,m.count,m.type||gl.UNSIGNED_SHORT,0,m.instances||1);
+   }
+   for(let i=0;i<3;i++)if(cam.occupied[i])for(const m of seats[i]){
+     gl.bindVertexArray(m.vao);
+     gl.uniform1i(L.subject,m.what);
+     gl.uniform1i(L.part,m.part||0);
+     pose(L,i);
+     gl.drawElements(gl.TRIANGLES,m.count,m.type,0);
    }
    pieces.draw(L);
    fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();
