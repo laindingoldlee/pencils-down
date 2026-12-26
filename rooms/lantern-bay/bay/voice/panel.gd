@@ -7,6 +7,7 @@ var link=Link.new()
 var mix=Mix.new()
 var panel
 var button
+var entry_label="Voice    T"
 var box
 var nick
 var code
@@ -40,7 +41,7 @@ func field(x,y,w,placeholder,length):
  edit.get_theme_stylebox("focus").content_margin_left=10.
  return edit
 
-func configure(main):
+func configure(main,subtitle="Four seats   /   Invite friends on any network. Only voice is shared."):
  room=main
  add_child(link)
  add_child(mix)
@@ -59,9 +60,9 @@ func configure(main):
  box.mouse_filter=Control.MOUSE_FILTER_STOP
  panel.gui_input.connect(func(e):
   if e is InputEventMouseButton and e.pressed:toggle())
- room.txt(box,"Table voice",30,18,405,45,29,room.MILK,room.SERIF,0)
+ room.txt(box,("Table and voice" if entry_label!="Voice    T" else "Table voice"),30,18,405,45,29,room.MILK,room.SERIF,0)
  room.button(box,"Done",525,22,105,41,toggle)
- room.txt(box,"Four seats   /   Invite friends on any network. Only voice is shared.",31,65,604,28,15,"c5dbd8",room.SANS,0)
+ room.txt(box,subtitle,31,65,604,28,15,"c5dbd8",room.SANS,0)
  nick=field(30,105,204,"Your name",20)
  code=field(244,105,386,"Paste an invite to join",32)
  create=room.button(box,"Create room",30,157,190,42,func():connect_room(true),0.,0.,true)
@@ -153,7 +154,7 @@ func update():
   var k=link.invite
   code.text="%s-%s-%s-%s"%[k.left(4),k.substr(4,4),k.substr(8,4),k.right(4)]
  result.text=link.state if not joined else "Connected     /     "+str(4-link.names.count(""))+" of 4 seats"
- button.text="Voice    T" if not joined else ("Mic    V" if mix.armed else "Listen    T")
+ button.text=entry_label if not joined else ("Mic    V" if mix.armed else "Listen    T")
  talk.disabled=not joined
  for i in 3:
   rows[i].text=link.names[i] if link.names[i]!="" else "Open seat"
@@ -189,4 +190,6 @@ func _process(_dt):
    flag.position=Vector2(clampf(point.x-82.,8.,size.x-172.),clampf(point.y-17.,72.,size.y-102.))
    flags[i][1].text=("Muted   " if mix.mute[i] else ("●   " if active else ""))+link.names[i]
    flags[i][1].modulate=Color("73ffc9" if active else "ffffff")
+   if room.has_method("seat_badge_position"):
+    flag.position=room.seat_badge_position(i,size)
   if panel.visible:rows[i].modulate=Color("73ffc9" if active else "ffffff")

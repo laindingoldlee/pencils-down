@@ -8,12 +8,12 @@ const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function invite() {
   return Array.from(randomBytes(16), n => alphabet[n & 31]).join('');
 }
-module.exports = function attach(server, { maxRooms = 12 } = {}) {
+module.exports = function attach(server, { maxRooms = 12, table = null } = {}) {
   const pool = new Map();
   const wss = new WebSocketServer({ noServer: true, maxPayload: 512, perMessageDeflate: false });
   let admissions = 50, last = Date.now();
   function upgrade(req, socket, head) {
-    if (req.url !== PATH) return;
+    if (req.url !== (table ? '/lantern/table/v1' : PATH)) return;
     // Native clients omit Origin. Only the hosted diagnostic and loopback
     // development pages can use this endpoint from a browser.
     const origin = req.headers.origin;
@@ -39,6 +39,7 @@ module.exports = function attach(server, { maxRooms = 12 } = {}) {
     room.seats.forEach((peer, seat) => {
       if (peer) send(peer, { op: 'room', seat, code: room.code, names });
     });
+    if (table) table.snapshot(room, send);
   }
   wss.on('connection', ws => {
     let room, seat = -1, budget = 16, tick = Date.now(), closing = false;
@@ -61,6 +62,7 @@ module.exports = function attach(server, { maxRooms = 12 } = {}) {
         if (!msg || typeof msg.name !== 'string' || !/^[\p{L}\p{N} _.-]{1,20}$/u.test(msg.name) || !msg.name.trim()) {
           return reject('Use 1-20 letters or numbers for your name');
         }
+        if (table && !table.accept(msg)) return reject('Check game and avatar');
         let dest;
         if (msg.op === 'create') {
           if (pool.size >= maxRooms) return reject('Voice service is full');
@@ -79,7 +81,14 @@ module.exports = function attach(server, { maxRooms = 12 } = {}) {
         room = dest;
         ws.nick = msg.name.trim();
         room.seats[seat] = ws;
+        if (table) table.enter(room, seat, msg);
         roster(room);
+        return;
+      }
+      if (table && !binary) {
+        let msg;
+        try { msg = JSON.parse(data.toString()); } catch { return reject('Invalid command'); }
+        table.command(room, seat, msg, send);
         return;
       }
       // First byte belongs to the relay. A client cannot speak as another seat.
@@ -100,6 +109,7 @@ module.exports = function attach(server, { maxRooms = 12 } = {}) {
       clearTimeout(waiting);
       if (!room) return;
       room.seats[seat] = null;
+      if (table) table.exit(room, seat);
       if (room.seats.some(Boolean)) roster(room);
       else pool.delete(room.code);
     });

@@ -1,5 +1,7 @@
 # Working on one game
 
+For a new 3D board game, start with the [Lantern Table workflow](rooms/lantern-bay/TABLETOP.md). It includes the shared Godot room, a game generator and an optional browser example.
+
 Use the branch and folder with the same name. For example, work on Dune in `game/dune` under [games/dune](games/dune). Start with the latest `main`, bring any newer changes from `main` into your game branch, and keep the pull request focused on that game. If another change has merged in the meantime, sync and rerun the tests before merging. Avoid force pushing a shared branch.
 
 ## Test a single game

@@ -18,6 +18,15 @@ var samples_received=0
 static func relative_slot(my_seat:int,other:int)->int:
  return posmod(other-my_seat,4)-1
 
+func allowed_endpoint():
+ return endpoint==URL or endpoint.begins_with("ws://127.0.0.1:")
+
+func admission(who,key):
+ return {"op":"create" if key=="" else "join","name":who,"code":key}
+
+func handle_extension(_msg):
+ pass
+
 func open(nick:String,code:String=""):
  if sock:return
  var who=nick.strip_edges()
@@ -30,7 +39,7 @@ func open(nick:String,code:String=""):
   state="Paste all 16 characters of the invite."
   changed.emit()
   return
- if endpoint!=URL and not endpoint.begins_with("ws://127.0.0.1:"):
+ if not allowed_endpoint():
   leave("Unsupported voice server.")
   return
  sock=WebSocketPeer.new()
@@ -39,7 +48,7 @@ func open(nick:String,code:String=""):
  sock.heartbeat_interval=10.
  started=Time.get_ticks_msec()
  state="Waking the voice service…"
- hello=JSON.stringify({"op":"create" if key=="" else "join","name":who,"code":key})
+ hello=JSON.stringify(admission(who,key))
  if sock.connect_to_url(endpoint)!=OK:
   leave("Could not reach voice. Try again.")
   return
@@ -76,7 +85,11 @@ func _process(_dt):
    if msg.get("op")=="error":
     leave(str(msg.get("message","Join failed.")).left(70))
     return
-   if msg.get("op")!="room" or not msg.get("names") is Array or msg.names.size()!=4:continue
+   if msg.get("op")!="room":
+    handle_extension(msg)
+    if sock==null:return
+    continue
+   if not msg.get("names") is Array or msg.names.size()!=4:continue
    var mine=int(msg.get("seat",-1))
    if mine<0 or mine>3:continue
    seat=mine
