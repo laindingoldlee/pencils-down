@@ -29,12 +29,12 @@ const orderHelp={
   reverse:'Seats are random. The last seat chooses a leader first, followed by the others in reverse seat order.',
   random:'The server assigns everyone a random seat and a unique leader.'
 };
-let hideLobby='',panel='',last='',selected=[],tab='board',busy=false,confirmMove=null;
+let setupCode='',panel='',last='',selected=[],tab='board',busy=false,confirmMove=null;
 function settings(st){
   return '<div class="setting stack">'+act('open','Open Dune setup','','du-main')+'<small>Practice table · 2–4 seats</small></div>';
 }
 function lobby(main,st) {
-  if(hideLobby===st.code)return false;
+  if(setupCode!==st.code)return false;
   const o=st.settings.dune,host=A.isHost(),players=st.players.filter(p=>p.connected);
   const open=players.length<4,valid=players.length>=2 && players.length<=4;
   const options={variant:['standard',...o.ix?['epic']:[],...o.imm?['eleven']:[]],style:['balanced','combat','economic'],
@@ -54,7 +54,7 @@ function lobby(main,st) {
     const remove=p?.bot && host;
     return `<div class="du-seat" style="--seat:${colors[i%4]}">
       <button type="button" ${action && (host || me)?'data-act="'+action+'"':'disabled'} data-k="${esc(p?.pid||'')}">
-      ${ico(!p?'plus':p.bot?'bot':'human',23)}<span>${remove && A.armed('kick',p.pid)?'Remove AI?':content}</span>
+      ${p?.avatar ? A.avatar(p.pid,26) : ico(!p?'plus':p.bot?'bot':'human',23)}<span>${remove && A.armed('kick',p.pid)?'Remove AI?':content}</span>
       ${me?ico('edit',16):remove?ico('close',16):'<i></i>'}</button></div>`;
   }).join('');
   const tip=players.length>4?'Return to the room to reduce the group to four.':players.length===1?'Invite a friend or add an AI to start.':
@@ -78,8 +78,8 @@ function lobby(main,st) {
   });
   return true;
 }
-A.on('du-back',()=>{hideLobby=A.st.code;A.render();});
-A.on('du-open',()=>{hideLobby='';A.render();});
+A.on('du-back',()=>{setupCode='';A.render();});
+A.on('du-open',()=>{setupCode=A.st.code;A.render();});
 A.on('du-set',async(_,k)=>{
   const [key,value]=k.split(' ');
   const r=await A.emit('settings',{game:'dune',patch:{[key]:value==='true'?true:value==='false'?false:value}});
@@ -358,7 +358,7 @@ function render(main,st) {
   const g=st.game,key=g.match+'-'+g.rev;
   const wasOurs=main.querySelector('.du-actions') && last.startsWith(g.match);
   const oldTab=tab;
-  hideLobby='';
+  setupCode='';
   if(last!==key) {
     selected=[];confirmMove=null;
     if(!['rules','log','exit'].includes(panel)||g.phase==='final'||!last.startsWith(g.match))panel='';

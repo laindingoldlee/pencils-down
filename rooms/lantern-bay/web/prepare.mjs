@@ -1,4 +1,4 @@
-// Pin exact upstream distributions outside the live site's dependencies.
+// Verify the web lobby dependencies and optional physics study at their pinned revisions.
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 const root = new URL('./vendor/', import.meta.url);

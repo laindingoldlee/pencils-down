@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23FFD84A'/%3E%3Ctext x='16' y='23' font-family='Arial Black,Arial' font-weight='900' font-size='19' text-anchor='middle' fill='%231A2266'%3EP%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bungee&family=Kalam:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bungee&family=Kalam:wght@400;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/shared.css">
 <style>
 /* Layout: a printed score pad. Ruled answer sheet with a red margin line on the left,
@@ -790,7 +790,7 @@ function renderSide(st) {
     else if (st.phase === 'lobby' && !p.connected) stat = '<span class="pstat">away</span>';
     const kick = host && p.pid !== st.you && st.phase !== 'final'
       ? ` <button type="button" class="linkbtn${armed('kick', p.pid) ? ' armed' : ''}" data-act="kick" data-k="${esc(p.pid)}">${armed('kick', p.pid) ? 'sure?' : 'remove'}</button>` : '';
-    return `<li><span class="dot${p.connected ? ' on' : ''}" title="${p.connected ? 'Here now' : 'Not connected'}"></span><span class="pname${p.connected ? '' : ' away'}" data-avatar="${esc(p.pid)}">${esc(p.name)}${p.pid === st.you ? ' <small>(you)</small>' : ''}${p.pid === st.hostPid ? '<span class="badge">host</span>' : ''}${kick}</span>${stat}<span class="pscore">${st.phase === 'lobby' ? '' : p.score}</span></li>`;
+    return `<li>${['fox','owl','raccoon'].includes(p.avatar) ? `<img alt="" width="28" height="28" style="border-radius:50%;opacity:${p.connected ? 1 : .45}" src="/foyer/${p.avatar}.webp">` : `<span class="dot${p.connected ? ' on' : ''}" title="${p.connected ? 'Here now' : 'Not connected'}"></span>`}<span class="pname${p.connected ? '' : ' away'}" data-avatar="${esc(p.pid)}">${esc(p.name)}${p.pid === st.you ? ' <small>(you)</small>' : ''}${p.pid === st.hostPid ? '<span class="badge">host</span>' : ''}${kick}</span>${stat}<span class="pscore">${st.phase === 'lobby' ? '' : p.score}</span></li>`;
   }).join('');
   let actions = '';
   if (st.phase === 'lobby') {

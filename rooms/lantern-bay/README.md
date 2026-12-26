@@ -1,5 +1,7 @@
 # Lantern Bay
 
+[Enter the website lobby](LOBBY.md) for the browser experience. The lobby shares the Blender room and character models with the desktop project.
+
 **Building a new 3D game?** Start with [Lantern Table](TABLETOP.md). Open [the shared table example](bay/tabletop/harbor.tscn) with F6 for 1–20 seats, configurable avatar reactions, synchronized moves, avatar choice and a fully modeled Blender environment. Press **F** for host settings, environment, avatars, sound, accessibility, rules and replay. Start a guided practice or press **B** for the [component workshop](BOARD.md). Read [the multiplayer guide](SERVER.md) before hosting. F5 still opens the original studio described below.
 
 The first desktop 3D room for Game Night. Open [bay/project.godot](bay/project.godot) in Godot 4.8 and press F5. The room, pieces and camera work offline. Online voice is optional. The browser games keep their current interfaces and rules.
