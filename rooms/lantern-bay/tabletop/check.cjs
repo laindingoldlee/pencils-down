@@ -24,6 +24,7 @@ async function run(name) {
   try {
     await run('voice');
     await run('table');
+    await run('seating');
   } finally {
     tables.stop(); voice.stop(); server.close();
   }

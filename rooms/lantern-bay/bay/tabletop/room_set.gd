@@ -2,8 +2,15 @@ extends Node3D
 const Finish = preload("res://tabletop/finish.gdshader")
 const Glow = preload("res://room3d/glow.gdshader")
 
+var seat_template = Node3D.new()
+var chairs = []
+var lights = []
+var set_root
+var lamps = []
+var deck = []
+
 func build(scene):
-    var set_root = scene.instantiate()
+    set_root = scene.instantiate()
     add_child(set_root)
     set_root.scale = Vector3.ONE * 100.0
     var finishes = {}
@@ -28,6 +35,17 @@ func build(scene):
                 material.set_shader_parameter("material_kind", kind)
                 finishes[key] = material
             mesh.set_surface_override_material(i,finishes[key])
+    # The Blender set also has three preview copies of this chair.
+    seat_template.name = "ChairPrototype"
+    add_child(seat_template)
+    seat_template.hide()
+    for mesh in set_root.find_children("*","MeshInstance3D",true,false):
+        if mesh.name.begins_with("Chair0_"):
+            mesh.reparent(seat_template)
+        elif mesh.name.begins_with("Chair"):
+            mesh.free()
+        elif mesh.name.begins_with("Table_") or mesh.name.begins_with("Floor_"):
+            deck.append(mesh)
     var world = WorldEnvironment.new()
     var env = Environment.new()
     world.environment = env
@@ -66,6 +84,7 @@ func bulb(pos,tint,power,reach,shadows):
     b.shadow_bias = .05
     b.shadow_normal_bias = .8
     add_child(b)
+    lights.append([b,pos,power,reach])
 
 func bloom(pos,d):
     var a = MeshInstance3D.new()
@@ -76,3 +95,25 @@ func bloom(pos,d):
     a.position = pos
     a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     add_child(a)
+    lamps.append([a,pos])
+
+func arrange(n, radius, factor):
+    for seat in chairs: seat.free()
+    chairs.clear()
+    # Expand the architecture with the camera, leave humans and seat depth life size.
+    set_root.scale = Vector3.ONE*100.*factor
+    for mesh in deck: mesh.scale.y = 1./factor
+    for i in n:
+        var seat = seat_template.duplicate()
+        add_child(seat)
+        seat.show()
+        seat.rotation.y = PI-TAU*i/n
+        seat.position = Vector3(0,0,79.-radius).rotated(Vector3.UP,seat.rotation.y)
+        chairs.append(seat)
+    for data in lights:
+        data[0].position = data[1]*factor
+        data[0].omni_range = data[3]*factor
+        data[0].light_energy = data[2]*2.05*pow(factor,.39)
+    for data in lamps:
+        data[0].position = data[1]*factor
+        data[0].scale = Vector3.ONE*factor

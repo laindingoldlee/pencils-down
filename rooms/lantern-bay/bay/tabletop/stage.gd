@@ -2,7 +2,15 @@ extends "res://tabletop/kit.gd"
 @export var adapter: Script
 @export var interior: PackedScene
 const Crew = preload("res://tabletop/crew.gd")
-const HEADS = [Vector3(-79,0,0),Vector3(0,0,-79),Vector3(79,0,0)]
+var HEADS = []
+var radius_cm = 79.
+var table_scale = 1.
+var settings
+var defaults
+var options = preload("res://tabletop/options.gd").new()
+var profile_key = ""
+var ready_for_layout = false
+var self_marker = ""
 const Link = preload("res://tabletop/link.gd")
 var link = Link.new()
 var voice = preload("res://voice/panel.gd").new()
@@ -67,27 +75,30 @@ func _ready():
     cam.add_child(quad)
     add_child(sfx)
     sfx.set_muted(config.get_value("view","muted",false))
-    for i in 3:
-        var character = Crew.new()
-        add_child(character)
-        character.position = HEADS[i]
-        character.rotation.y = [1.32,0.,-1.32][i]
-        crew.append(character)
-    add_child(local_crew)
-    local_crew.position = Vector3(0,0,79)
-    local_crew.rotation.y = PI
     game = adapter.new()
-    add_child(game)
     link.game_id = game.GAME_ID
+    if not load_settings():
+        push_error("Invalid table.json for "+game.GAME_ID)
+        set_process(false)
+        set_process_unhandled_input(false)
+        return
+    add_child(local_crew)
+    local_crew.setup(settings.effects,true)
+    local_crew.rotation.y = PI
+    add_child(game)
     game.build(self)
+    arrange(link.capacity)
     controls()
     add_child(voice)
     voice.link.free()
     voice.link = link
     voice.entry_label = "Friends  T"
     voice.configure(self,"One invite shares the table, characters and spatial voice.")
-    voice.mix.listener.position = Vector3(0,36,79)
-    for player in voice.mix.sources: player.bus = sfx.VOICE
+    add_child(options)
+    options.build(self)
+    ready_for_layout = true
+    position_audio()
+    link.layout_changed.connect(arrange)
     link.changed.connect(roster)
     link.snapshot.connect(receive)
     link.wave.connect(gesture.bind(true))
@@ -95,35 +106,147 @@ func _ready():
     roster()
     pose()
 
+func load_settings():
+    var path = adapter.resource_path.get_base_dir().path_join("table.json")
+    settings = JSON.parse_string(FileAccess.get_file_as_string(path))
+    if not settings is Dictionary: return false
+    for key in ["minSeats","maxSeats","defaultSeats"]:
+        var value = settings.get(key)
+        if typeof(value) not in [TYPE_INT,TYPE_FLOAT] or value!=int(value): return false
+    link.min_seats = int(settings.minSeats)
+    link.max_seats = int(settings.maxSeats)
+    link.requested_seats = int(settings.defaultSeats)
+    if link.min_seats<1 or link.max_seats>20 or not link.set_capacity(link.requested_seats):
+        return false
+    settings.seatSpacingCm = clampf(settings.get("seatSpacingCm",52.),48.,70.)
+    settings.cameraFov = clampf(settings.get("cameraFov",57.5),48.,75.)
+    settings.pieceSeconds = clampf(settings.get("pieceSeconds",.46),.1,1.5)
+    settings.liftCm = clampf(settings.get("liftCm",11.),0.,30.)
+    defaults = {"idle":true,"speaking":true,"gestures":true,"sparks":true,
+        "strength":1.,"accent":"ffcd79","speakingColor":"75e4cb"}
+    defaults.merge(settings.get("effects",{}),true)
+    settings.effects = defaults.duplicate()
+    profile_key = "effects_"+game.GAME_ID
+    for key in ["idle","speaking","gestures","sparks","strength"]:
+        settings.effects[key] = config.get_value(profile_key,key,defaults[key])
+    return true
+
+func save_effects():
+    for key in ["idle","speaking","gestures","sparks","strength"]:
+        if settings.effects[key]!=defaults[key]:
+            config.set_value(profile_key,key,settings.effects[key])
+        elif config.has_section_key(profile_key,key):
+            config.erase_section_key(profile_key,key)
+    config.save(PREFS)
+
+func restore_effects():
+    settings.effects.merge(defaults,true)
+    if config.has_section(profile_key): config.erase_section(profile_key)
+    config.save(PREFS)
+
+func preview_reaction():
+    # A local preview never emits a room command or alters the rules.
+    for i in crew.size():
+        var person = crew[(i+crew.size()/2)%crew.size()]
+        if person.kind>=0:
+            person.gesture(true)
+            return
+    local_crew.gesture(true)
+
+func choose_seats(n):
+    if not n is int or link.sock!=null or n<link.min_seats or n>link.max_seats: return false
+    if n==link.capacity: return true
+    link.requested_seats = n
+    link.set_capacity(n)
+    practicing = false
+    roster()
+    voice.update()
+    return true
+
+func position_audio():
+    voice.mix.listener.position = Vector3(0,36,radius_cm)
+    for player in voice.mix.sources:
+        player.bus = sfx.VOICE
+        player.unit_size = 103.*radius_cm/79.
+
+func arrange(n):
+    practicing = false
+    # Seat zero faces -Z. Guests proceed left to right from the local chair.
+    var step = TAU/n
+    radius_cm = 79.
+    if n>1:
+        radius_cm = maxf(79.,settings.seatSpacingCm/(2.*sin(PI/n))+10.)
+    table_scale = (radius_cm-10.)/69.
+    decor.arrange(n,radius_cm,table_scale)
+    for person in crew: person.free()
+    crew.clear()
+    HEADS.clear()
+    local_crew.position = Vector3(0,0,radius_cm)
+    for slot in n-1:
+        var turn = (slot+1)*step
+        var point = local_crew.position.rotated(Vector3.UP,-turn)
+        var person = Crew.new()
+        add_child(person)
+        person.setup(settings.effects)
+        person.position = point
+        person.rotation.y = PI-turn-.25*sin(turn)
+        HEADS.append(point)
+        crew.append(person)
+    game.scale = Vector3.ONE*table_scale
+    if game.has_method("resize_table"): game.resize_table(n)
+    if ready_for_layout:
+        voice.mix.arrange()
+        voice.arrange()
+        position_audio()
+        options.update()
+    pose()
+
 func seat_badge_position(slot, size):
-    # Keep labels clear of input targets, especially when leaning over the board.
-    var y = 78. if slot==1 or view>.35 else size.y*.65
-    return Vector2([19.,size.x*.5-82.,size.x-183.][slot],y)
+    # For large groups only active speakers get edge labels. The full roster scrolls.
+    if link.capacity>4:
+        var left = (slot+1)*2<=link.capacity
+        var row = slot if left else link.capacity-2-slot
+        return Vector2(15. if left else size.x-179.,80.+row*34.)
+    var side = (slot+1)*2-link.capacity
+    var y = 78. if side==0 or view>.35 else size.y*.65
+    return Vector2(19. if side<0 else (size.x-183. if side>0 else size.x*.5-82.),y)
 
 func roster():
+    options.update()
     if link.seat >= 0 or practicing: return
     practicing = true
     revision = -1
-    for i in 3:
-        crew[i].dress(i,i)
+    for i in crew.size():
+        crew[i].dress(i%Crew.ACTORS.size(),i)
         crew[i].pulse = 2.
+        crew[i].effects.started = 2.
     game.rotation.y = 0.
     decor.rotation.y = 0.
-    game.apply(game.practice(),true)
+    apply_board(game.practice(),true)
     note = ""
+
+func apply_board(board,initial):
+    game.apply(board,initial)
+    # Only the recipient's filtered board may specify persistent effects.
+    var states = board.get("avatarEffects",{})
+    self_marker = str(states.get(str(maxi(0,link.seat)),""))
+    local_crew.effects.set_status(self_marker)
+    for i in crew.size():
+        var seat = (maxi(0,link.seat)+i+1)%link.capacity
+        crew[i].effects.set_status(str(states.get(str(seat),"")) if crew[i].kind>=0 else "")
 
 func receive(msg):
     if link.seat<0 or int(msg.revision)<=revision: return
     var initial = revision<0
     practicing = false
     revision = int(msg.revision)
-    game.rotation.y = link.seat*PI/2
+    game.rotation.y = link.seat*TAU/link.capacity
     decor.rotation.y = game.rotation.y
-    for i in 3:
-        var id = int(msg.avatars[(link.seat+i+1)%4])
+    for i in crew.size():
+        var id = int(msg.avatars[(link.seat+i+1)%link.capacity])
         crew[i].dress(id,i)
     link.avatar = int(msg.avatars[link.seat])
-    game.apply(msg.board,initial)
+    apply_board(msg.board,initial)
     if not initial and msg.cue=="act": gesture(int(msg.actor))
     if not initial and msg.cue=="avatar": gesture(int(msg.actor),true)
 
@@ -136,18 +259,19 @@ func request(move):
     if result.is_empty():
         reject("That move is unavailable.")
         return
-    game.apply(result.board,false)
+    apply_board(result.board,false)
     gesture(result.actor)
 
 func gesture(actor,social=false):
-    var slot = Link.relative_slot(maxi(0,link.seat),actor)
+    if actor<0 or actor>=link.capacity: return
+    var slot = Link.relative_slot(maxi(0,link.seat),actor,link.capacity)
     if slot>=0:
         crew[slot].gesture(social)
     else:
         local_crew.gesture(social)
     if slot<0 and social:
         notify("You waved at the table")
-        if link.seat<0: crew[1].gesture(true)
+        if link.seat<0 and not crew.is_empty(): crew[crew.size()/2].gesture(true)
 
 func wave():
     if link.seat<0: gesture(0,true)
@@ -180,8 +304,8 @@ func controls():
     title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     cast_button = button(hud,"",344,17,153,44,cycle)
     button(hud,"Wave   W",508,17,101,44,wave)
-    sound_button = button(hud,"",-279,17,119,44,toggle_sfx,1.)
-    motion_button = button(hud,"",-149,17,131,44,toggle_motion,1.)
+    sound_button = button(hud,"",-217,17,90,44,toggle_sfx,1.)
+    motion_button = button(hud,"",-116,17,102,44,toggle_motion,1.)
     var bar = plate(hud,-334,-83,668,66,.5,1.,NAVY,"d8b67499",17)
     status = txt(bar,"",8,5,652,30,18,MILK,BOLD)
     mode = txt(bar,"",8,34,652,24,14,BRASS,SANS)
@@ -212,11 +336,15 @@ func pose():
     var ratio = get_viewport().get_visible_rect().size.aspect()
     var t = 0. if looking else smoothstep(0.,1.,view)
     var theta = lerpf(.297,1.46,t)
-    var radius = lerpf(119.,108.,t)*maxf(1.,1.73/ratio)
-    if looking: radius = 89.
+    cam.fov = lerpf(settings.cameraFov,60.,t)
+    var fit = maxf(1.,tan(deg_to_rad(57.5*.5))/tan(deg_to_rad(cam.fov*.5)))
+    var radius = lerpf(119.,108.,t)*maxf(1.,1.73/ratio)*fit
+    if looking: radius = (radius_cm+6.)/cos(.297)/table_scale
     cam.position = Vector3(0,lerpf(14.,1.,t)+radius*sin(theta),radius*cos(theta))
+    cam.position *= table_scale
+    if looking: cam.position.y = 40.
     cam.rotation = Vector3(look_pitch,look_yaw,0.) if looking else Vector3(-theta,0.,0.)
-    cam.fov = lerpf(57.5,60.,t)
+    film.set_shader_parameter("far_focus",200.*table_scale)
 
 func _notification(what):
     if looking and what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
@@ -226,6 +354,9 @@ func _exit_tree():
     if looking: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _unhandled_input(e):
+    if options.menu.visible:
+        if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_E,KEY_ESCAPE]: options.toggle()
+        return
     if voice.panel.visible:
         if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE: voice.toggle()
         return
@@ -241,6 +372,7 @@ func _unhandled_input(e):
         match e.keycode:
             KEY_SPACE: lean = not lean
             KEY_T: voice.toggle()
+            KEY_E: options.toggle()
             KEY_C: cycle()
             KEY_W: wave()
             KEY_M: toggle_sfx()
@@ -264,13 +396,14 @@ func _process(dt):
     else:
         view = move_toward(view,float(lean),1. if reduced else dt*2.6)
     pose()
-    if not looking and not voice.panel.visible: game.hover(get_viewport().get_mouse_position())
+    if not looking and not voice.panel.visible and not options.menu.visible: game.hover(get_viewport().get_mouse_position())
     film.set_shader_parameter("frame_time",0. if reduced else age*24.)
-    for i in 3:
+    for i in crew.size():
         crew[i].animate(dt,age,reduced,voice.mix.last_active[i]>Time.get_ticks_msec())
     if local_crew.kind != link.avatar:
         local_crew.dress(link.avatar,3)
         local_crew.head.hide()
+        local_crew.effects.set_status(self_marker)
         var cuffs = ShaderMaterial.new()
         cuffs.shader = preload("res://tabletop/cuffs.gdshader")
         local_crew.actor.find_child("Body*",true,false).material_override = cuffs
@@ -281,4 +414,4 @@ func _process(dt):
     mode.text = label+"     ·     L  Look around     ·     Space  "+("Sit back" if lean else "Lean in")+"     ·     T  Friends     ·     H  Hide"
     cast_button.text = "Me   /   "+Crew.NAMES[link.avatar]+"    C"
     sound_button.text = "SFX   "+("Off" if sfx.muted else "On")
-    motion_button.text = "Motion   "+("Low" if reduced else "Full")
+    motion_button.text = "Low FX" if reduced else "Full FX"

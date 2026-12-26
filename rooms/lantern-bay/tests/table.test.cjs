@@ -84,3 +84,38 @@ test('four seats share positions, avatar choice, gestures and voice with filtere
   assert.equal(snapshot.cue,'');
   assert.deepEqual(snapshot.board.berths,updates[0].board.berths);
 });
+
+test('per-game limits, default and host size, plus immutable capacity', {timeout:10000}, async t=>{
+  const server = require('node:http').createServer();
+  for(const [minSeats,maxSeats,defaultSeats] of [[0,5,2],[1,21,2],[4,3,4],[3,8,9],[3,8,3.5]]) {
+    assert.throws(()=>attach(server,{...harbor,settings:{minSeats,maxSeats,defaultSeats}}), RangeError);
+  }
+  let relay;
+  const sockets = [];
+  t.after(()=>{for(const ws of sockets) ws.terminate(); relay?.stop(); server.close();});
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  async function hello(name,seats,code) {
+    const ws = new WebSocket('ws://127.0.0.1:'+server.address().port+'/lantern/table/v1');
+    sockets.push(ws);
+    await once(ws,'open');
+    const next=once(ws,'message');
+    ws.send(JSON.stringify({op:code?'join':'create',code,game:'harbor',avatar:0,name,seats}));
+    return JSON.parse((await next)[0]);
+  }
+  relay = attach(server,{...harbor,settings:{minSeats:3,maxSeats:8,defaultSeats:5}});
+  assert.equal((await hello('Default')).names.length,5);
+  for (const invalid of [2,9,3.5,'4',null]) assert.equal((await hello('Invalid',invalid)).op,'error');
+  const host=await hello('Host',6);
+  assert.equal(host.names.length,6);
+  for (let i=1;i<6;i++) {
+    const guest=await hello('Guest'+i,8,host.code);
+    assert.equal(guest.seat,i);
+    assert.equal(guest.names.length,6);
+  }
+  assert.equal((await hello('Extra',8,host.code)).message,'All seats are taken');
+  relay.stop();
+  relay = attach(server,{...harbor,settings:{minSeats:7,maxSeats:7,defaultSeats:7}});
+  assert.equal((await hello('Fixed')).names.length,7);
+  assert.equal((await hello('Resize',8)).op,'error');
+});

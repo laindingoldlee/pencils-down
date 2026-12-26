@@ -1,5 +1,5 @@
 'use strict';
-// LAN and remote builds use the same short-lived, four-seat voice rooms.
+// LAN and remote builds use the same relay. Legacy voice rooms keep four seats.
 // No credentials in URLs, no microphone data on disk. TLS terminates at the host.
 const { randomBytes } = require('node:crypto');
 const { WebSocketServer, WebSocket } = require('ws');
@@ -23,7 +23,7 @@ module.exports = function attach(server, { maxRooms = 12, table = null } = {}) {
     const now = Date.now();
     admissions = Math.min(50, admissions + (now - last) / 500);
     last = now;
-    if (!allowed || wss.clients.size >= maxRooms * 4 + 8 || admissions < 1) {
+    if (!allowed || wss.clients.size >= maxRooms * (table?.maxSeats ?? 4) + 8 || admissions < 1) {
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
       return;
     }
@@ -66,16 +66,18 @@ module.exports = function attach(server, { maxRooms = 12, table = null } = {}) {
         let dest;
         if (msg.op === 'create') {
           if (pool.size >= maxRooms) return reject('Voice service is full');
+          const capacity = table ? table.capacity(msg) : 4;
+          if (!capacity) return reject('Seat count unavailable for this game');
           let code;
           do { code = invite(); } while (pool.has(code));
-          dest = { code, seats: Array(4).fill(null), created: Date.now() };
+          dest = { code, seats: Array(capacity).fill(null), created: Date.now() };
           pool.set(code, dest);
         } else if (msg.op === 'join' && typeof msg.code === 'string') {
           dest = pool.get(msg.code);
         }
         if (!dest) return reject('Check the invite or start a new room');
         seat = dest.seats.indexOf(null);
-        if (seat < 0) return reject('All four seats are taken');
+        if (seat < 0) return reject('All seats are taken');
         if (dest.seats.some(p => p && p.nick.toLowerCase() === msg.name.trim().toLowerCase())) return reject('Choose a different name');
         clearTimeout(waiting);
         room = dest;

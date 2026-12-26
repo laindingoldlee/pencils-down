@@ -5,6 +5,10 @@ const harbor = require('./harbor.cjs');
 
 const avatarOK = i => Number.isInteger(i) && i >= 0 && i < 3;
 function createTable(game) {
+  const { minSeats: min, maxSeats: max, defaultSeats: initial } = game.settings;
+  if (![min,max,initial].every(Number.isInteger) || min<1 || max>20 || initial<min || initial>max) {
+    throw RangeError('Expected 1 <= minSeats <= defaultSeats <= maxSeats <= 20');
+  }
   function snapshot(room, send, actor = -1, cue = '') {
     const { revision, avatars, board } = room.table;
     room.seats.forEach((peer, seat) => {
@@ -13,9 +17,14 @@ function createTable(game) {
     });
   }
   return {
+    maxSeats: max,
+    capacity(hello) {
+      const n = hello.seats === undefined ? initial : hello.seats;
+      return Number.isInteger(n) && n >= min && n <= max ? n : 0;
+    },
     accept: hello => hello.game === game.id && avatarOK(hello.avatar),
     enter(room, seat, hello) {
-      room.table ??= { revision: 0, avatars: Array(4).fill(-1), board: game.start() };
+      room.table ??= { revision: 0, avatars: Array(room.seats.length).fill(-1), board: game.start(room.seats.length) };
       room.table.avatars[seat] = hello.avatar;
       const peer = room.seats[seat];
       peer.tokens = 8;

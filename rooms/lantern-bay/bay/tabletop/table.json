@@ -1,0 +1,18 @@
+{
+  "minSeats": 1,
+  "maxSeats": 20,
+  "defaultSeats": 4,
+  "seatSpacingCm": 52,
+  "cameraFov": 57.5,
+  "pieceSeconds": 0.46,
+  "liftCm": 11,
+  "effects": {
+    "idle": true,
+    "speaking": true,
+    "gestures": true,
+    "sparks": true,
+    "strength": 1.0,
+    "accent": "ffcd79",
+    "speakingColor": "75e4cb"
+  }
+}

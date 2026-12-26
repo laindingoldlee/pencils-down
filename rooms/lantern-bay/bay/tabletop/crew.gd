@@ -11,6 +11,16 @@ var actor
 var rest
 var phase = 0.
 var wave = false
+var style
+var effects = preload("res://tabletop/reactions.gd").new()
+var is_local = false
+
+func setup(options, mine=false):
+    style = options
+    is_local = mine
+    add_child(effects)
+    effects.setup(options)
+
 
 static func model(asset):
     var obj = load("res://lamp/"+asset+".glb").instantiate()
@@ -37,6 +47,9 @@ func dress(id,slot):
         actor.free()
         actor = null
     kind = id
+    effects.visible = id>=0
+    effects.set_status("")
+    effects.started = 2.
     if id < 0: return
     actor = model(ACTORS[id])
     add_child(actor)
@@ -52,19 +65,22 @@ func dress(id,slot):
 func gesture(social=false):
     wave = social
     pulse = 0.
+    effects.trigger(social)
 
 func animate(dt, seconds, reduced, talking):
     if not actor: return
     pulse += dt
     var s = seconds+phase
     var u = minf(1.,pulse/(.95 if wave else .57))
-    var lift = 0. if reduced else sin(PI*u)
-    var idle = 0. if reduced else 1.
-    var talk = idle*float(talking)
-    eyes.scale.y = 1. if reduced else clampf(absf(fmod(s,4.61)-2.54)*10.,.06,1.)
+    var amount = clampf(style.strength,0.,1.5)
+    var lift = 0. if reduced or not style.gestures else sin(PI*u)*amount
+    var idle = 0. if reduced or not style.idle else amount
+    var talk = 0. if reduced or not style.speaking else amount*float(talking)
+    eyes.scale.y = 1. if idle==0 else clampf(absf(fmod(s,4.61)-2.54)*10.,.06,1.)
     head.rotation = Vector3(.08+.034*sin(s*1.36)*idle+.105*lift+talk*.04*sin(15*s),
             .108*sin(.77*s)*idle,.039*sin(1.2*s)*idle+.075*lift)
     head.position.y = 21.+idle*.35*sin(s*2.)+talk*.42*sin(18*s)
     hand.position = rest+Vector3(0.,2.1,2.35)*lift
     hand.rotation = Vector3(-lift*(1.07 if wave else .61),-.18*lift,
             lift*(sin(6*PI*u)*.48 if wave else .21))
+    effects.update(dt,hand.position,talking,reduced,is_local,seconds)

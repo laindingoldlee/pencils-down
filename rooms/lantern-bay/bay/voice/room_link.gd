@@ -2,12 +2,17 @@ extends Node
 # A small transport interface independent of the table, camera and mic.
 signal received(slot:int,frame:PackedByteArray)
 signal changed
+signal layout_changed(count:int)
 const URL="wss://pencils-down.onrender.com/lantern/voice/v1"
 const Codec=preload("res://voice/adpcm.gd")
 var endpoint=URL
 var sock:WebSocketPeer
 var seat=-1
 var names=["","",""]
+var capacity=4
+var requested_seats=4
+var min_seats=4
+var max_seats=4
 var invite=""
 var state="Offline"
 var hello=""
@@ -15,8 +20,17 @@ var started=0
 var samples_sent=0
 var samples_received=0
 
-static func relative_slot(my_seat:int,other:int)->int:
- return posmod(other-my_seat,4)-1
+static func relative_slot(my_seat:int,other:int,count:int=4)->int:
+ return posmod(other-my_seat,count)-1
+
+func set_capacity(count:int):
+ if count<min_seats or count>max_seats:return false
+ if count!=capacity:
+  capacity=count
+  names.resize(count-1)
+  names.fill("")
+  layout_changed.emit(count)
+ return true
 
 func allowed_endpoint():
  return endpoint==URL or endpoint.begins_with("ws://127.0.0.1:")
@@ -59,7 +73,8 @@ func leave(message="Offline"):
   sock.close()
   sock=null
  seat=-1
- names=["","",""]
+ set_capacity(requested_seats)
+ names.fill("")
  state=message
  invite=""
  hello=""
@@ -89,17 +104,20 @@ func _process(_dt):
     handle_extension(msg)
     if sock==null:return
     continue
-   if not msg.get("names") is Array or msg.names.size()!=4:continue
+   if not msg.get("names") is Array:continue
+   var count=msg.names.size()
    var mine=int(msg.get("seat",-1))
-   if mine<0 or mine>3:continue
+   if mine<0 or mine>=count or (seat>=0 and (seat!=mine or capacity!=count)) or not set_capacity(count):
+    leave("Room size does not match this game.")
+    return
    seat=mine
    invite=msg.get("code","")
-   for remote in 4:
-    if remote!=mine:names[relative_slot(mine,remote)]=str(msg.names[remote]).left(20)
+   for remote in capacity:
+    if remote!=mine:names[relative_slot(mine,remote,capacity)]=str(msg.names[remote]).left(20)
    state="Connected"
    changed.emit()
-  elif seat>=0 and packet.size()==Codec.BYTES and packet[0]<4 and packet[0]!=seat and packet[3]<=88:
-   var slot=relative_slot(seat,packet[0])
+  elif seat>=0 and packet.size()==Codec.BYTES and packet[0]<capacity and packet[0]!=seat and packet[3]<=88:
+   var slot=relative_slot(seat,packet[0],capacity)
    if names[slot]!="":
     samples_received+=1
     received.emit(slot,packet)

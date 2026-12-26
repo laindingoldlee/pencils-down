@@ -7,16 +7,20 @@ const {test}=require('node:test');
 test('scaffold two separate games and preserve edits', t=>{
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'lantern-'));
   t.after(()=>fs.rmSync(tmp,{recursive:true,force:true}));
-  for(const p of ['tabletop/new-game.cjs','tabletop/harbor.cjs','bay/tabletop/harbor.gd','bay/tabletop/harbor.tscn']){
+  for(const p of ['bay/tabletop/table.json','tabletop/new-game.cjs','tabletop/harbor.cjs','bay/tabletop/harbor.gd','bay/tabletop/harbor.tscn']){
     fs.mkdirSync(path.dirname(path.join(tmp,p)),{recursive:true});
     fs.copyFileSync(path.resolve(__dirname,'..',p),path.join(tmp,p));
   }
   const generate=require(path.join(tmp,'tabletop/new-game.cjs'));
   for(const id of ['../wrong','harbor','',undefined,'no spaces'])assert.throws(()=>generate(id));
   for(const id of ['ship-yard','festival']){
-    generate(id);
+    generate(id,id==='ship-yard'?'3-8':'6');
     const adapter=require(path.join(tmp,'tabletop/games',id,'rules.cjs'));
     assert.equal(adapter.id,id);
+    assert.deepEqual([adapter.settings.minSeats, adapter.settings.defaultSeats, adapter.settings.maxSeats],
+      id==='ship-yard' ? [3,4,8] : [6,6,6]);
+    assert.equal(adapter.start().berths.length,adapter.settings.defaultSeats);
+    for (const invalid of ['-1','0','21','2-1','3.5']) assert.throws(()=>generate('bad-size',invalid));
     const client=path.join(tmp,'bay/games',id);
     const scene=fs.readFileSync(path.join(client,'table.tscn'),'utf8');
     assert.ok(scene.includes('res://tabletop/stage.gd'));

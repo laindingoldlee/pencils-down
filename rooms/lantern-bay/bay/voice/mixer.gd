@@ -2,12 +2,12 @@ extends Node3D
 const Codec=preload("res://voice/adpcm.gd")
 var encoder=Codec.new()
 var sources=[]
-var queues=[[],[],[]]
-var cached=["","",""]
-var mute=[false,false,false]
-var last_packet=[0,0,0]
-var last_active=[0,0,0]
-var first_packet=[0,0,0]
+var queues=[]
+var cached=[]
+var mute=[]
+var last_packet=[]
+var last_active=[]
+var first_packet=[]
 var devices=[]
 var listener=AudioListener3D.new()
 var link
@@ -28,7 +28,21 @@ func configure(table,transport):
  add_child(listener)
  listener.position=Vector3(0,32.,53.)
  listener.make_current()
- for i in 3:
+ devices=AudioServer.get_input_device_list()
+ arrange()
+
+func arrange():
+ for source in sources:
+  source.stop()
+  source.free()
+ for a in [sources,queues,cached,mute,last_packet,last_active,first_packet]:a.clear()
+ for i in link.names.size():
+  cached.append("")
+  mute.append(false)
+  queues.append([])
+  last_packet.append(0)
+  last_active.append(0)
+  first_packet.append(0)
   var player=AudioStreamPlayer3D.new()
   player.name="Seat"+str(i+1)
   var gen=AudioStreamGenerator.new()
@@ -43,13 +57,12 @@ func configure(table,transport):
   add_child(player)
   player.position=room.HEADS[i]+Vector3.UP*29.
   sources.append(player)
- devices=AudioServer.get_input_device_list()
 
 func on_roster():
  if link.seat<0:
   armed=false
   stop_mic()
- for i in 3:
+ for i in sources.size():
   if cached[i]!=link.names[i]:
    cached[i]=link.names[i]
    set_mute(i,false)
@@ -112,7 +125,7 @@ func _process(dt):
  # The listener stays at the user's seat, including during tabletop zooms.
  listener.rotation=Vector3(room.look_pitch if room.looking else 0.,room.look_yaw if room.looking else 0.,0.)
  var now=Time.get_ticks_msec()
- for i in 3:
+ for i in sources.size():
   var player=sources[i]
   if player.playing and queues[i].is_empty() and now-last_packet[i]>250:player.stop()
   if mute[i] or queues[i].is_empty():continue

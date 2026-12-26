@@ -2,19 +2,26 @@ shader_type spatial;
 uniform int selected=-1;
 uniform int hover=-1;
 uniform int occupied=0;
-uniform vec3 hull[4];
+uniform vec3 hull[20];
+uniform int ships=4;
+uniform int own=-1;
+uniform int port_count=12;
 varying vec2 coord;
 void vertex(){coord=VERTEX.xz;}
 float line(float d,float w){float a=max(.023,fwidth(d)*.59);return 1.-smoothstep(w-a,w+a,abs(d));}
 void fragment(){
     vec2 p=coord;
     float r=length(p), t=atan(p.x,-p.y);
-    float phi=3.14159265/6.;
+    float phi=6.2831853/float(port_count);
+    float unit=12./float(port_count);
     float k=floor(t/phi+.5);
-    int slot=(int(k)+12)%12;
+    int slot=(int(k)+port_count)%port_count;
     float a=t-k*phi;
     vec2 q=vec2(sin(a),cos(a))*r;
-    float d=length(q-vec2(0.,34.));
+    float d=length(q-vec2(0.,34.))/unit;
+    k=floor(t*6./3.14159265+.5);
+    a=t-k*3.14159265/6.;
+    q=vec2(sin(a),cos(a))*r;
     vec3 gold=vec3(.92,.724,.407);
     float h=fract(52.982*fract(dot(floor(p*24.),vec2(.06711056,.00583715))));
     vec3 felt=mix(vec3(.052,.214,.238),vec3(.096,.344,.337),.75-.5*r/49.+.22*h);
@@ -34,14 +41,19 @@ void fragment(){
             inlay=max(inlay,line(d-6.34,.25));
             felt+=vec3(.09,.168,.114);
         }
+        if(slot==own){
+            felt+=vec3(.076,.25,.203);
+            inlay=max(inlay,line(d-5.9,.32));
+        }
         if(slot==hover||slot==selected){
             felt+=vec3(.196,.176,.047);
             inlay=max(inlay,line(d-7.,.51));
         }
     }
     float shade=0.;
-    for (int i=0;i<4;i++){
-        vec2 delta=(p-hull[i].xz)*vec2(.17,.31);
+    for (int i=0;i<20;i++){
+        if(i>=ships) break;
+        vec2 delta=(p-hull[i].xz)*vec2(.17,.31)/unit;
         shade+=.82*exp(-dot(delta,delta)*.98-max(0.,hull[i].y-1.)*.28);
     }
     ALBEDO=mix(felt,gold,inlay)*(1.-shade);

@@ -19,7 +19,7 @@ export function walnut() {
   return varnish;
 }
 
-export function createCues(element) {
+export function createCues(element, {liftCm=11,pieceSeconds=.46}={}) {
   const group = new Group(), active = new Map();
   let label;
   const cues = {
@@ -36,8 +36,8 @@ export function createCues(element) {
       if (prior) { prior.stop(); group.remove(prior); active.delete(piece); }
       const start=piece.position.clone(), end=destination.clone();
       if (cues.reduced) {piece.position.copy(end); land(); return;}
-      const arc=Math.min(.11,start.distanceTo(end)*.22);
-      const tween=new Tween({t:0},group).to({t:1},490).easing(Easing.Quadratic.InOut)
+      const arc=Math.min(Math.max(0,Math.min(liftCm,30))*.01,start.distanceTo(end)*.22);
+      const tween=new Tween({t:0},group).to({t:1},Math.max(.1,Math.min(pieceSeconds,1.5))*1000).easing(Easing.Quadratic.InOut)
         .onUpdate(({t})=>{
           piece.position.lerpVectors(start,end,t);
           piece.position.y+=arc*Math.sin(Math.PI*t);

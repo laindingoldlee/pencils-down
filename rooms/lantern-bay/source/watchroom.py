@@ -98,7 +98,9 @@ for y,r in [(-70,39),(-57,16),(-29,14),(-18,21)]:
 for j in range(96):
     turn = tau*j/96
     box('Gilt',0,.012,62,.24,.05,2.7 if j%4==0 else .95)
+# Keep the four-chair source composition. Runtime uses Chair0 as the prototype.
 for j in range(4):
+    zone = 'Chair'+str(j)
     turn = tau*j/4
     box('Leather',0,-25,-80,45,7,40,2)
     for x in [-18,18]:
@@ -173,7 +175,9 @@ for j in range(8):
     zone='Gallery'
 turn=0
 drum('Walnut',0,158,0,257,9,32)
+zone='Floor'
 drum('Walnut',0,-78,0,257,8,32)
+zone='Gallery'
 for r in (24,38,50):
     hoop('Brass',0,119,0,r,1.4,64)
 for j in range(6):

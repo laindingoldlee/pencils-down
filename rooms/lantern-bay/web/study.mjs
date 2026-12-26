@@ -3,7 +3,12 @@ import { GLTFLoader } from './vendor/examples/jsm/loaders/GLTFLoader.js';
 import { walnut, wool, createCues, beadPhysics } from './effects.mjs';
 const status=document.querySelector('[role=status]');
 const move=document.querySelector('#move'), drop=document.querySelector('#drop'), motion=document.querySelector('#motion');
-const cues=createCues(status);
+const settings=await (await fetch('../bay/tabletop/table.json')).json();
+const requested=Number(new URLSearchParams(location.search).get('seats'));
+const n=Number.isInteger(requested)&&requested>=settings.minSeats&&requested<=settings.maxSeats
+  ? requested : settings.defaultSeats;
+document.querySelector('header small').textContent+=' · '+(n===1?'Solo':n+' seats');
+const cues=createCues(status, settings);
 const scene=new T.Scene();
 const camera=new T.PerspectiveCamera(49,1,.008,60);
 const renderer=new T.WebGPURenderer({antialias:true,forceWebGL:true});
@@ -38,15 +43,22 @@ fill.position.set(.6,2,-3);
 scene.add(lamp,fill,new T.HemisphereLight(0xffefda,0x754532,1.16));
 const loader=new GLTFLoader();
 const load=async file=>(await loader.loadAsync('../bay/'+file+'.glb')).scene;
-const [room,ship,...crew]=await Promise.all(['tabletop/watchroom','lamp/boat0','lamp/fox','lamp/owl','lamp/raccoon'].map(load));
-scene.add(room,ship,...crew);
+const [room,ship,...models]=await Promise.all(['tabletop/watchroom','lamp/boat0','lamp/fox','lamp/owl','lamp/raccoon'].map(load));
+scene.add(room,ship);
+const chairs=[];
+// Use the same geometry proportions as the native table, in board-relative metres.
+const spacing=T.MathUtils.clamp(settings.seatSpacingCm,48,70)/100;
+const scale=n===1 ? 1 : Math.min(1,1.38*Math.sin(Math.PI/n)/spacing);
+const radius=.69+.10*scale;
 const wood=walnut();
 room.traverse(o=>{
   if(!o.isMesh)return;
+  if(o.name.startsWith('Chair')) chairs.push(o);
+  if(/^(Floor|Table)_/.test(o.name)) o.scale.y=scale;
   o.receiveShadow=true;
   if(o.material.name==='Walnut') o.material=wood;
 });
-for(const actor of [ship,...crew]){
+for(const actor of [ship,...models]){
   actor.scale.setScalar(actor===ship ? .019 : .01);
   actor.traverse(o=>{
     if(!o.isMesh)return;
@@ -61,7 +73,33 @@ for(const actor of [ship,...crew]){
     o.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.82});
   });
 }
-crew.forEach((o,i)=>{o.position.set([-.79,0,.79][i],0,i===1?-.79:0);o.rotation.y=[1.33,0,-1.33][i];});
+const chair=new T.Group(), up=new T.Vector3(0,1,0);
+for (const part of chairs) {
+  if(part.name.startsWith('Chair0_')) chair.attach(part);
+  else part.removeFromParent();
+}
+chair.scale.setScalar(scale);
+const heads=[];
+for(let i=0;i<n;i++) {
+  const a=i*2*Math.PI/n;
+  const seat=chair.clone();
+  seat.rotation.y=Math.PI-a;
+  seat.position.set(0,0,.79*scale-radius).applyAxisAngle(up,seat.rotation.y);
+  scene.add(seat);
+  if(!i) continue;
+  const actor=models[(i-1)%models.length].clone();
+  actor.scale.multiplyScalar(scale);
+  actor.position.set(0,0,radius).applyAxisAngle(up,-a);
+  actor.rotation.y=Math.PI-a-.25*Math.sin(a);
+  scene.add(actor);
+  const head=new T.Group();
+  actor.add(head);
+  head.position.y=21;
+  const parts=[];
+  actor.traverse(part=>{ if(part.isMesh&&/^(Head|Eyes)/.test(part.name)) parts.push(part); });
+  for(const part of parts) head.attach(part);
+  heads.push(head);
+}
 function add(geometry,material,x,y,z){
   const o=new T.Mesh(geometry,material);
   scene.add(o);o.position.set(x,y,z);o.receiveShadow=true;
@@ -121,6 +159,8 @@ move.onclick=()=>{
 drop.onclick=()=>{physics.drop();cues.status('Brass on felt');};
 renderer.setAnimationLoop(()=>{
   const now=performance.now();
+  const amplitude=(cues.reduced||!settings.effects.idle)?0:settings.effects.strength;
+  heads.forEach((head,i)=>{ head.rotation.y=.095*amplitude*Math.sin(.0008*now+1.72*i); });
   cues.update(now);
   physics?.update((now-last)/1000);
   last=now;

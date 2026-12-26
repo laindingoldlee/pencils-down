@@ -7,6 +7,8 @@ var avatar = 0
 var game_id = "harbor"
 
 func _init():
+    min_seats = 1
+    max_seats = 20
     endpoint = "ws://127.0.0.1:3459/lantern/table/v1"
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--table-url="):
@@ -19,6 +21,7 @@ func admission(who, key):
     var msg = super.admission(who, key)
     msg.game = game_id
     msg.avatar = avatar
+    if key=="": msg.seats = requested_seats
     return msg
 
 func send_command(msg):
@@ -32,5 +35,5 @@ func handle_extension(msg):
         "wave": wave.emit(int(msg.actor))
         "denied": denied.emit(str(msg.message))
         "table":
-            if msg.get("avatars") is Array and msg.avatars.size()==4 and msg.get("board") is Dictionary:
+            if msg.get("avatars") is Array and msg.avatars.size()==capacity and msg.get("board") is Dictionary:
                 snapshot.emit(msg)
