@@ -1,3 +1,5 @@
+import {controls} from './controls.mjs';
+import {createSound} from './sound.mjs';
 import {room} from './room.js';
 const titles = ['','古代巨龍','黑暗幽靈','甜蜜的夢','貓頭鷹','閃電暴風雨','暴風雪','火球','魔法藥水'];
 const info = ['','擲骰，其他人各失去 1～3 點生命。猜錯時，改由你擲骰承受傷害。',
@@ -16,6 +18,31 @@ export default function createGame(H) {
   let root,ui,st,table,controller,mode='seat',panel='',fallback=false,busy=false,loaded=false;
   let gallery=0,casting=0,cycle=false,timer;
   const characters=new Map();
+  let sound, replay=false, waveTimer, removeWave, connected=false;
+  const saved=key=>{try{return localStorage.getItem('abraca.'+key);}catch{return null;}};
+  const save=(key,value)=>{try{localStorage.setItem('abraca.'+key,value);}catch{}};
+  let still=H.S?.lowMotion||matchMedia('(prefers-reduced-motion: reduce)').matches||saved('still')==='on';
+  let effects=saved('effects')!=='off';
+  const participating=()=>!H.local&&!st.game.spectator&&!st.game.waiting;
+  function refresh(){
+    if(!root||!sound)return;
+    const talk=root.querySelector('.ab-talk');
+    if(!talk)return;
+    talk.hidden=!sound.armed;
+    talk.textContent=sound.live?'正在說話　放開結束':sound.held?'正在開啟麥克風…':'按住說話　V';
+    talk.classList.toggle('ab-live',sound.live);
+    for(const el of root.querySelectorAll('[data-speaker]')){
+      el.classList.toggle('ab-speaking',sound.talking(el.dataset.speaker));
+    }
+  }
+  function wave(id,pid){
+    if(!st||st.game.match!==id||!st.game.seats.some(s=>s.pid===pid))return;
+    table?.wave(pid);
+    clearTimeout(waveTimer);
+    const waveLabel=who(pid)+' 揮了揮手';
+    const node=root?.querySelector('.ab-wave');
+    if(node){node.innerHTML=waveLabel;waveTimer=setTimeout(()=>{node.textContent='';},1550);}
+  }
   function bindCharacter(pid,sockets){
     if(!sockets){characters.delete(pid);table?.bindCharacter(pid,null);return;}
     characters.set(pid,sockets);table?.bindCharacter(pid,sockets);
@@ -25,18 +52,18 @@ export default function createGame(H) {
   function show(number){
     if(!table)return;
     if(!gallery){mode='seat';table.reset();}
-    gallery=number;clearTimeout(timer);
+    gallery=number;clearTimeout(timer);sound?.cue('spell',st.you,number);
     table.demonstrate(number);paint();
   }
   function endPreview(){
-    clearTimeout(timer);gallery=0;cycle=false;
+    clearTimeout(timer);gallery=0;cycle=false;replay=false;
   }
   function effectsOverlay(g){
     const n=gallery||casting;
     const e=g.history.at(-1);
-    const label=gallery?'法術試演':who(e.pid)+'　施法成功';
+    const label=replay?'公開回放':gallery?'法術試演':who(e.pid)+'　施法成功';
     const choices=ids.map(i=>btn('demo:'+i,icon(i)+'<span><b>'+i+'</b> '+titles[i]+'</span>','ab-choice'+(i===n?' ab-selected':''),'aria-pressed="'+(i===n)+'"')).join('');
-    const bar=gallery?'<div class="ab-dock ab-studio"><div class="ab-line">'+
+    const bar=replay?btn('back','返回對局','ab-skip'):gallery?'<div class="ab-dock ab-studio"><div class="ab-line">'+
       btn('cycle',cycle?'停止連播':'全部連播')+btn('demo:'+gallery,'再播一次')+btn('back','回到遊戲')+
       '</div><div class="ab-choices">'+choices+'</div></div>':btn('skip','略過','ab-skip');
     return '<div class="ab-fx" style="--cast:'+swatch[n]+'"><div class="ab-spell" aria-live="polite"><small>'+label+'</small><strong>'+n+'　'+titles[n]+'</strong></div>'+bar+'</div>';
@@ -49,8 +76,10 @@ export default function createGame(H) {
     return list.slice(i).concat(list.slice(0,i));
   }
   const settings = state=>'<div class="setting"><span class="label">先手<br><small>建議由年紀最大的玩家擔任房主。</small></span><div class="t7set">'+
-    ['房主','隨機'].map((name,i)=>'<button type="button" data-act="ab-first" data-k="'+i+'" aria-pressed="'+(state.settings.abraca.randomFirst===!!i)+'" '+(host()?'':'disabled')+'>'+name+'</button>').join('')+'</div></div><div class="setting stack">請看其他玩家的魔法石，推測自己手上的咒語。先登上第八層的魔法師獲勝。</div>';
+    ['房主','隨機'].map((name,i)=>'<button type="button" data-act="ab-first" data-k="'+i+'" aria-pressed="'+(state.settings.abraca.randomFirst===!!i)+'" '+(host()?'':'disabled')+'>'+name+'</button>').join('')+'</div></div><div class="setting"><span class="label">允許中途觀戰<br><small>觀戰者只能看到公開資訊，無法加入語音。</small></span><button type="button" data-act="ab-watch" aria-pressed="'+!!state.settings.abraca.spectators+'" '+(host()?'':'disabled')+'>'+(state.settings.abraca.spectators?'已允許':'已關閉')+'</button></div><div class="setting stack">請看其他玩家的魔法石，推測自己手上的咒語。先登上第八層的魔法師獲勝。</div>';
   H.on('ab-first',(_,k)=>H.emit('settings',{game:'abraca',patch:{randomFirst:k==='1'}}));
+
+  H.on('ab-watch',()=>H.emit('settings',{game:'abraca',patch:{spectators:!H.st.settings.abraca.spectators}}));
 
   function describe(e){
     const name=who(e.pid);
@@ -60,7 +89,8 @@ export default function createGame(H) {
   }
   function summary(s){
     const i=st.game.seats.indexOf(s);
-    return face(i)+'<span><strong>'+who(s.pid)+'</strong>　<small>'+s.score+' 分</small><br>'+hearts(s.hp)+'</span>';
+    const avatar=H.player?.(s.pid)?.avatar&&H.avatar?H.avatar(s.pid,35):face(i);
+    return '<span class="ab-portrait" data-speaker="'+esc(s.pid)+'">'+avatar+'</span><span><strong>'+who(s.pid)+'</strong>　<small>'+s.score+' 分</small><br>'+hearts(s.hp)+'</span>';
   }
   function rack(s){
     const owner=s.pid===st.you;
@@ -83,7 +113,7 @@ export default function createGame(H) {
     }else if(kind==='seat'){
       title='魔法石';body=rack(g.seats[n]);
     }else if(kind==='history'){
-      title='施法紀錄';body=g.history.length?g.history.slice().reverse().map(e=>'<p>'+describe(e)+'</p>').join(''):'這一輪還沒有人施法。';
+      title='施法紀錄';body=g.history.length?g.history.slice().reverse().map((e,i)=>'<p>'+describe(e)+(e.hit&&table?'　'+btn('replay:'+(g.history.length-1-i),'回放'):'')+'</p>').join(''):'這一輪還沒有人施法。';
     }else if(kind==='board'){
       title='咒語圖板';body=boardView(g);
     }else if(kind==='cast'){
@@ -94,9 +124,18 @@ export default function createGame(H) {
       body='<div class="ab-big">'+icon(n)+'<div><p>'+info[n]+'</p><small>已看見 '+known+' 顆，共 '+n+' 顆。</small>'+
        (n>=5&&n<=7?'<p>目標　'+(n===6?who(order()[1].pid):n===7?who(last.pid):[...new Set([order()[1].pid,last.pid])].map(who).join('、'))+'</p>':'')+'</div></div>'+
        (mine&&n>=g.chain&&g.phase==='play'?btn('go:'+n,'施法　✦','ab-primary'):'<p>等輪到你時才能施法。</p>');
+    }else if(kind==='sound'){
+      title='桌邊語音與音效';
+      body='<div class="ab-menu">'+btn('sfx',sound.enabled?'遊戲音效　開':'遊戲音效　關')+
+        (participating()?btn('wave','揮手　G')+btn('listen',sound.joined?'離開語音':'加入語音')+
+        (sound.joined?btn('arm',sound.armed?'關閉麥克風':'啟用麥克風'):''):'')+'</div>';
+      if(participating()){
+        body+='<p>'+(sound.armed?'按住 V 或說話鍵才會收音，放開即停止。':sound.joined?'只收聽，麥克風關閉。':'加入後即可收聽。麥克風預設關閉。')+'</p>';
+        if(sound.joined)body+=g.seats.map((s,i)=>s.pid===st.you||H.player(s.pid)?.bot?'':'<div class="ab-result">'+summary(s)+btn('mute:'+i,sound.muted.has(s.pid)?'取消靜音':'靜音')+'</div>').join('');
+      }
     }else if(kind==='menu'){
       title='遊戲選單';
-      body='<p>拖曳環顧四周，點魔法石查看。選「小屋」可以繞桌欣賞房間，選「入座」回到原位。</p><div class="ab-menu">'+btn('closer','拉近')+btn('farther','拉遠')+btn('reset','回到座位')+btn('help','規則')+btn('history','紀錄')+'</div>';
+      body='<p>拖曳環顧四周，點魔法石查看。選「小屋」可以繞桌欣賞房間，選「入座」回到原位。</p><div class="ab-menu">'+btn('closer','拉近')+btn('farther','拉遠')+btn('reset','回到座位')+btn('help','規則')+btn('history','紀錄')+btn('sound','音效與語音')+btn('still',still?'減少動態　開':'減少動態　關')+'</div><p>數字鍵選咒語，B 切換俯視，G 揮手，T 語音，Esc 返回。</p>';
       if(table)body+='<h3>法術動畫</h3><div class="ab-menu">'+btn('animate',table.enabled?'已開啟　·　按此關閉':'已關閉　·　按此開啟')+btn('gallery','試演八種法術')+'</div>';
       if(H.local)body+='<h3>重新開局</h3><p>其餘座位由電腦玩家加入。</p><div class="ab-menu">'+[2,3,4,5].map(i=>btn('new:'+i,i+' 人')).join('')+'</div>';
       else if(host())body+='<p>房間代碼　'+esc(st.code)+'</p>'+btn('confirm','結束遊戲並返回房間');
@@ -111,7 +150,7 @@ export default function createGame(H) {
       title=over?g.winners.map(who).join('、')+' 登上塔頂！':'第 '+g.round+' 輪結算';
       body='<p>'+who(g.turn)+({miss:' 施法失敗，生命耗盡。',empty:' 施放了手上最後一顆魔法石！',attack:' 擊倒了對手！'})[g.reason]+'</p>';
       body+=g.seats.map(s=>'<div class="ab-result">'+summary(s)+'<span>'+(s.hp&&s.secrets.length?'含秘石 '+s.secrets.length+' 分　':'')+'+'+s.earned+'</span></div>').join('');
-      body+=host()?btn(over?'again':'next',over?'再玩一場':'進入下一輪','ab-primary'):'<p>等待房主繼續。</p>';
+      body+=host()&&me?btn(over?'again':'next',over?'再玩一場':'進入下一輪','ab-primary'):'<p>等待房主繼續。</p>';
       if(!H.local&&host())body+=btn('exit','回到房間');
     }else if(g.phase==='owl'&&mine){
       locked=true; title='貓頭鷹　✦　挑一顆秘石';
@@ -125,14 +164,14 @@ export default function createGame(H) {
     if(gallery||casting){ui.innerHTML=effectsOverlay(g);return;}
     const live=['play','owl'].includes(g.phase);
     const mine=live&&g.turn===st.you;
-    const prompt=!live?'本輪結束':mine?(g.phase==='owl'?'選擇秘石':g.chain?'可連鎖 '+g.chain+' 以上的咒語':'輪到你了，選擇咒語'):who(g.turn)+(g.phase==='owl'?' 正在挑選秘石':' 的回合');
+    const prompt=g.spectator?'觀戰中　·　'+who(g.turn)+' 的回合':!live?'本輪結束':mine?(g.phase==='owl'?'選擇秘石':g.chain?'可連鎖 '+g.chain+' 以上的咒語':'輪到你了，選擇咒語'):who(g.turn)+(g.phase==='owl'?' 正在挑選秘石':' 的回合');
     const last=g.history.at(-1);
     const tag=(s,i)=>btn('seat:'+g.seats.indexOf(s),summary(s),'ab-tag '+(s.pid===g.turn&&live?'ab-current':''),'data-badge="'+i+'"');
-    const compact=fallback||mode==='top';
+    const compact=fallback||mode==='top'||g.spectator;
     const list=ordered.filter(s=>s!==me);
     const scroll=ui.querySelector('.ab-card')?.scrollTop||0;
     ui.innerHTML='<div class="ab-banner"><div><h1>出包魔法師</h1><div class="ab-meta">第 '+g.round+' 輪　✦　牌堆 '+g.deck+'</div></div><nav>'+
-      btn('reset','入座',mode==='seat'?'ab-on':'')+btn('top','俯視',mode==='top'?'ab-on':'')+(fallback?'':btn('cottage','小屋')+(table?btn('gallery','特效'):''))+btn('board','圖板')+btn('help','規則')+btn('menu','☰','','aria-label="遊戲選單"')+'</nav></div>'+
+      btn('reset','入座',mode==='seat'?'ab-on':'')+btn('top','俯視',mode==='top'?'ab-on':'')+(fallback?'':btn('cottage','小屋')+(table?btn('gallery','特效'):''))+btn('board','圖板')+btn('help','規則')+btn('sound','聲音')+btn('menu','☰','','aria-label="遊戲選單"')+'</nav></div>'+
       (!loaded&&!fallback?'<div class="ab-load">✦　正在點亮林間小屋…</div>':'')+
       (compact?'<div class="ab-list">'+list.map(s=>btn('seat:'+g.seats.indexOf(s),summary(s)+row(s.hand),'ab-mini '+(s.pid===g.turn?'ab-current':''))).join('')+'</div>':
         ordered.map((s,i)=>i?tag(s,i):'').join(''))+
@@ -145,6 +184,7 @@ export default function createGame(H) {
     if(mode==='cottage'&&!fallback){
       ui.innerHTML='<div class="ab-escape">'+btn('reset','回到座位')+'</div>';
     }
+    refresh();
     if(scroll&&ui.querySelector('.ab-card'))ui.querySelector('.ab-card').scrollTop=scroll;
   }
   async function emit(event,data={}){
@@ -160,6 +200,30 @@ export default function createGame(H) {
     if(casting&&!gallery&&action!=='skip')return;
     if(gallery&&!['demo','cycle','back'].includes(action))return;
     const g=st.game;
+    if(action==='replay'){
+      const e=g.history[n];if(!e?.hit||!table)return;
+      mode='seat';panel='';table.reset();gallery=e.n;replay=true;table.demonstrate(e.n,e.pid);paint();return;
+    }
+    if(action==='wave'){
+      panel='';
+      if(participating())H.send('abWave',g.match);
+      else if(H.local)wave(g.match,st.you);
+      paint();return;
+    }
+    if(['listen','arm','mute','sfx'].includes(action)){
+      if(action==='sfx'){sound.enabled=!sound.enabled;save('sound',sound.enabled?'on':'off');}
+      else if(participating()){
+        if(action==='listen')sound.join();
+        if(action==='arm')sound.arm();
+        if(action==='mute')sound.mute(g.seats[n].pid);
+      }
+      panel='sound';paint();return;
+    }
+    if(action==='still'){
+      still=!still;save('still',still?'on':'off');table?.motion(still);
+      if(table)table.enabled=effects&&!still;
+      panel='menu';paint();return;
+    }
     if(action==='skip'){table?.cancel();return;}
     panel='';
     if(action==='gallery'){show(1);return;}
@@ -169,10 +233,10 @@ export default function createGame(H) {
       if(cycle&&!casting){show(gallery%8+1);return;}
     }else if(action==='back'){
       endPreview();table.cancel();mode='seat';table.reset();
-    }else if(action==='animate'){table.enabled=!table.enabled;panel='menu';}
+    }else if(action==='animate'){effects=!table.enabled;save('effects',effects?'on':'off');table.enabled=effects;panel='menu';}
     else if(action==='go'||action==='pass'||action==='owl'||action==='next'){
       if(action==='owl'&&!(g.turn===st.you&&g.phase==='owl')){panel='board';paint();return;}
-      emit('pick',{kind:action==='go'?'cast':action,n,rev:g.rev});
+      emit('pick',{kind:action==='go'?'cast':action,n,rev:g.rev,match:g.match});
     }else if(action==='restart'||action==='again')emit('again',{count:n});
     else if(action==='exit')emit('toRoom');
 
@@ -183,10 +247,18 @@ export default function createGame(H) {
     paint();
   }
   function stop(){
-    endPreview();casting=0;characters.clear();controller?.abort();root?.remove();root=null;ui=null;table=null;st=null;
+    clearTimeout(waveTimer);removeWave?.();removeWave=null;endPreview();casting=0;characters.clear();controller?.abort();root?.remove();root=null;ui=null;table=null;st=null;sound=null;connected=false;
     panel='';mode='seat';loaded=false;fallback=false;
   }
   function render(main,state){
+    if(state.game.waiting){
+      if(root)stop();
+      main.innerHTML='<section class="panel pad" lang="zh-Hant"><h2>對局進行中</h2><p>房主尚未開放觀戰。請等下一場再入座。</p>'+
+        (host()?'<button type="button" data-act="toRoomNow">結束對局並返回房間</button>':'')+
+        '<button type="button" data-act="leave">離開房間</button></section>';
+      return;
+    }
+    if(st&&st.game.match!==state.game.match)stop();
     const old=st?.game;
     st=state;
     if(!root||!main.contains(root)){
@@ -194,21 +266,19 @@ export default function createGame(H) {
       controller=new AbortController();
       const {signal}=controller;
       root=document.createElement('section');root.className='ab';root.lang='zh-Hant';
-      root.innerHTML='<canvas aria-label="女巫小屋魔法桌"></canvas><div class="ab-ui"></div>';
-      main.replaceChildren(root);ui=root.lastElementChild;
+      root.innerHTML='<canvas aria-label="女巫小屋魔法桌"></canvas><div class="ab-ui"></div><button type="button" class="ab-talk" hidden></button><div class="ab-wave" role="status"></div>';
+      main.replaceChildren(root);ui=root.querySelector('.ab-ui');
+      sound=createSound(H,signal,refresh);sound.enabled=saved('sound')!=='off';
+      removeWave=H.subscribe?.('abWave',wave);
       root.addEventListener('click',e=>{
         const b=e.target.closest('[data-ab]');
         if(b&&!b.disabled)tap(b.dataset.ab);
         else if(e.target.classList.contains('ab-scrim'))tap('close');
       },{signal});
-      window.addEventListener('keydown',e=>{
-        if(e.key==='Escape'){
-          if(gallery)tap('back');
-          else if(casting)table?.cancel();
-          else tap(panel?'close':'reset');
-        }
-      },{signal});
-      room(root,{tap,
+      controls(root,signal,{tap,sound,mode:()=>mode,canPlay:()=>!casting&&!gallery&&!panel&&mode!=='cottage',
+        escape(){if(gallery)tap('back');else if(casting)table?.cancel();else tap(panel?'close':'reset');}
+      });
+      room(root,{tap,still,effects,look:sound.look,speaking:sound.talking,avatar:pid=>H.player?.(pid)?.avatar,
         start(n,preview){casting=n;if(!preview)endPreview();},
         finish(){
           if(signal.aborted)return;
@@ -226,15 +296,24 @@ export default function createGame(H) {
       });
     }
     const g=state.game;
+    const online=H.local||H.S?.connected;
+    sound.sync(g,order().map(s=>s.pid),online);
+    if(connected&&online&&old&&old.round===g.round&&g.rev===old.rev+1){
+      const e=g.history.at(-1);
+      if(e)sound.cue(e.hit?'spell':e.n?'miss':'tile',e.pid,e.n);
+      if(e?.roll)sound.cue('roll',e.pid);
+    }
+    const resuming=online&&!connected;
+    connected=online;
     if(!old||g.round!==old.round||g.rev<old.rev)panel='';
     if(g.rev!==old?.rev){
       if(gallery){endPreview();table?.cancel();}
       if(g.phase==='owl' || panel.startsWith('cast:'))panel='';
       if(mode==='cottage'&&(g.phase!=='play'||g.turn===state.you)){mode='seat';table?.reset(mode);}
-      if(old?.phase==='owl'&&old.turn===state.you)panel='peek';
+      if(old?.phase==='owl'&&old.turn===state.you&&g.round===old.round&&g.rev===old.rev+1)panel='peek';
       if(['round','over'].includes(g.phase)&&panel!=='peek')panel='result';
     }
-    table?.update(g,order());paint();
+    table?.update(g,order(),resuming);paint();
   }
   return {title:'出包魔法師 3D',settings,render,stop,
     bindCharacter

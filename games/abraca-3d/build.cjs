@@ -4,8 +4,12 @@ const path=require('node:path');
 const {buildSync}=require('esbuild');
 const read=n=>fs.readFileSync(path.join(__dirname,'public',n));
 const files={};
-for(const n of fs.readdirSync(path.join(__dirname,'public')).filter(n=>/\.(webp|bin)$/.test(n))){
-  files[n]='data:'+(n.endsWith('.bin')?'application/octet-stream':'image/webp')+';base64,'+read(n).toString('base64');
+for(const n of fs.readdirSync(path.join(__dirname,'public')).filter(n=>/\.(webp|bin|glb)$/.test(n))){
+  files[n]='data:'+(!n.endsWith('.webp')?'application/octet-stream':'image/webp')+';base64,'+read(n).toString('base64');
+}
+for(const id of ['fox','owl','raccoon']){
+  const file=id+'.glb';
+  files[file]='data:model/gltf-binary;base64,'+fs.readFileSync(path.join(__dirname,'../../rooms/lantern-bay/bay/art',file)).toString('base64');
 }
 const js=buildSync({entryPoints:[path.join(__dirname,'offline.js')],bundle:true,write:false,minify:true,format:'iife'}).outputFiles[0].text;
 const css=read('style.css').toString().replace(/url\(([^)]+)\)/g,(_,name)=>'url('+files[name]+')');
