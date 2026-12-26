@@ -8,6 +8,8 @@
  * Sounds in games/starlight-signal/public/sounds/ (flip, bell-right, bell-wrong, comet, collect,
  * out, win) replace the built-in beeps.
  */
+import { bindControls } from './controls.mjs';
+
 export default function createGame(H) {
 const esc = H.esc;
 
@@ -223,16 +225,7 @@ async function flipCard() {
   const r = await H.emit('pick', { a: 'flip' });
   if (!r.ok && r.error) H.toast(r.error);
 }
-H.on('sl-ring', () => ringBell());
-H.on('sl-flip', () => flipCard());
-H.listen(document, 'keydown', e => {
-  const g = H.st && H.st.game;
-  if (!g || g.id !== 'sl' || e.ctrlKey || e.metaKey || e.altKey) return;
-  const tag = e.target && e.target.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-  if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) ringBell(); }
-  else if ((e.key === 'f' || e.key === 'F') && !e.repeat) { e.preventDefault(); flipCard(); }
-});
+bindControls(H, { ringBell, flipCard });
 
 /* ---------- rendering ---------- */
 function trackMine(g, st) {

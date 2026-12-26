@@ -28,6 +28,14 @@ For an optional browser check, install Playwright locally and run `node tools/ch
 
 To add a game, create a folder with a unique ID and URL prefix and restart the server. The registry and lobby discover it without edits to the shared HTML, hub or server. An invalid entry logs its folder and is skipped at startup. If a client fails to load, the host can pick another game.
 
+## Independent controls
+
+Keep a game's buttons, keyboard shortcuts, touch gestures and camera inputs in its own folder. For games with several bindings, export a function from `public/controls.mjs` and import it from that game's `public/client.js`. Call it once from the client factory and pass the actions it needs. Use `api.on` for delegated button actions and `api.listen` for listeners so closing the session releases both. Keep mutable state inside the factory. For continuously sampled controls, use `api.frame` and stop work on `api.signal`. Do not intercept typing or focus navigation. The server still validates all moves.
+
+[Signal Salvage](games/signal-salvage/public/controls.mjs) binds Space to scanning. [Starlight Signal](games/starlight-signal/public/controls.mjs) uses the same key for the bell. Neither game imports the other. A self-contained page such as Pencils Down owns its inputs in that page. Keep 3D-only camera bindings under the 3D presentation even when two versions share rules.
+
+Verify a change with `npm test -- signal-salvage` or the matching folder name. Then switch games, use the same key, return to the lobby and check that the previous game's listeners and overlays have gone. Run `npm test` to include cross-game checks.
+
 ## Shared code and releases
 
 - [Pencils Down](games/pencils-down) owns a separate page and socket namespace. Its adapter handles party room codes and scoreboard results.
