@@ -38,7 +38,7 @@ export function characterSockets(rackPos,V) {
 // The engine may broadcast the same snapshot on reconnect or player changes.
 // Never replay a historic cast, infer a hidden stone, or animate a failed guess.
 export function successfulCast(previous,current){
-  if(!previous||previous.round!==current.round||current.rev!==previous.rev+1)return null;
+  if(!previous||previous.match!==current.match||previous.round!==current.round||current.rev!==previous.rev+1)return null;
   const e=current.history.at(-1);
   if(!e?.hit||!Number.isInteger(e.n)||e.n<1||e.n>8)return null;
   if(current.board.length!==previous.board.length+1||current.board.at(-1)!==e.n)return null;
