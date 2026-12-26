@@ -1,3 +1,4 @@
+import {controls} from './controls.mjs';
 export default function createGame(A) {
 const {esc}=A;
 const names=pid=>pid==='hagal'?'House Hagal':esc(A.nameOf(pid));
@@ -31,7 +32,7 @@ const orderHelp={
 };
 let setupCode='',panel='',last='',selected=[],tab='board',busy=false,confirmMove=null;
 function settings(st){
-  return '<div class="setting stack">'+act('open','Open Dune setup','','du-main')+'<small>Practice table · 2–4 seats</small></div>';
+  return '<div class="setting stack">'+act('open','Open Dune setup','','du-main')+'<small>Online 3D table · 2–4 seats</small></div>';
 }
 function lobby(main,st) {
   if(setupCode!==st.code)return false;
@@ -64,14 +65,14 @@ function lobby(main,st) {
       <header class="du-title"><h1>Create game</h1><div><span>Room ${esc(st.code)}</span><button type="button" class="du-btn" data-act="copy">${ico('copy',15)} Invite</button></div></header>
       <code class="du-clip" id="inviteLink">${esc(location.origin+'/'+st.code)}</code>
       <div class="du-prep">
-        <div class="du-label">Dune: Imperium <span>Practice table</span></div>
+        <div class="du-label">Dune: Imperium <span>Online 3D table</span></div>
         <div class="du-seats">${seats}</div>
         <div class="du-label du-exp">Expansions</div>
         <div class="du-pair">${toggle('ix','Rise of Ix')}${toggle('imm','Immortality')}</div>
-        ${cycle('variant','Variant')}${cycle('style','AI type')}${cycle('difficulty','AI difficulty')}${cycle('draft','Leader selection')}
+        ${toggle('watch','Allow spectators')}${cycle('variant','Variant')}${cycle('style','AI type')}${cycle('difficulty','AI difficulty')}${cycle('draft','Leader selection')}
         <p class="du-tip">${orderHelp[o.draft]} ${tip}</p>
-        <p class="du-note">Includes provisional cards, leader powers and rewards.</p>
-        <p class="du-tip"><a class="du-btn" href="/games/dune/table-3d.html" target="_blank" rel="noopener">Open 3D table · Local play ↗</a></p>
+        <p class="du-note">Uses printed deck counts. Some effect timing and rival rules remain under review.</p>
+        <p class="du-tip"><a class="du-btn" href="/games/dune/table-3d.html" target="_blank" rel="noopener">Separate manual table · Local play ↗</a></p>
       </div>
       <footer>${act('back','Back','','du-back')}${host?'<button class="du-btn du-main" data-act="start" '+(!valid?'disabled':'')+'>Create game</button>':'<span>Waiting for '+names(st.hostPid)+'</span>'}</footer>
     </section>`;
@@ -92,12 +93,49 @@ const terms={
   fold:'take Foldspace',breed:'trash a card to draw 2',master:'permanent agent',council:'permanent +2 persuasion',
   speech:'+1 on reveal',mentat:'extra agent this round',sell:'sell 2–5 spice',negotiate:'tech −1 or negotiator',
   tech:'acquire tech',harvest:'spice',freight:'freighter move',ring:'signet power',consume:'trash this card',
-  ifGrafted:'if grafted, +1 Tleilaxu',reflex:'draw 1, or 2 with DNA I',returnMate:'return partner on reveal',
+  ifGrafted:'if grafted, +1 Tleilaxu',reflex:'DNA I → draw 2',returnMate:'return partner on reveal',
   double:'double faction influence',copy:'copy partner’s agent box',muster:'1 troop, or 2 with alliance',
-  musterPaid:'3 Solari → 2 troops',negotiator:'negotiator',smuggle:'2 spice → 1 VP',waterTrade:'1 water → troop and draw',
-  scheme:'1 Solari → intrigue',politics:'1 spice → influence',passage:'1 spice → freight',admin:'discard to trash a card',
+  musterPaid:'3 Solari → 2 troops',negotiator:'negotiator',smuggle:'2 spice → Guild influence and 3 Solari',waterTrade:'1 water → troop and draw',
+  scheme:'1 Solari → intrigue',politics:'1 spice → influence where behind',passage:'1 spice → freight',admin:'discard to trash a card',
   bargain:'tech or negotiator',exchange:'exchange an intrigue',invest:'7 Solari → 2 Tleilaxu',bribe:'2 Solari → influence',
-  wealthVP:'3+ spice → 1 VP',talents:'2 swords + 2 per DNA',dividend:'shipping income'
+  wealthVP:'10+ Solari → 1 VP',talents:'2 swords + 2 per DNA',dividend:'shipping income',
+  emperor:'Emperor influence',guild:'Guild influence',bene:'Bene Gesserit influence',fremen:'Fremen influence',
+  manipulate:'hold a market card for −1',conscript:'acquire a card costing up to 3',contacts:'1 Solari → Foldspace',
+  delivery:'7 Solari → influence, troop and spice',duplicity:'move influence to a Snooper track',
+  inspectPlot:'keep one intrigue and return the other',peekChoice:'draw or trash the top card',
+  discardTwo:'discard two cards',humanityChoice:'discard or lose a deployed troop',trashPlay:'trash a card in play',
+  spiceForTrashTroop:'1 spice → trash and troop',sisterChoice:'2 persuasion or 2 swords',
+  doubleHarvest:'double base harvest',bondFremen:'bond → Fremen influence',emperorAlliance:'Emperor alliance → 4 persuasion',
+  gripTrade:'2 Solari → non-Emperor influence',campTrade:'2 spice → 3 troops',bgSpice:'other BG → 2 spice',
+  guildOrSpice:'Guild influence or 2 spice',allianceSpiceVP:'Guild alliance and 3 spice → VP',flowDiscount:'Spice Must Flow costs 3 less',
+  raidGarrison:'opponents lose a garrisoned troop',spyTrade:'trash this → intrigue',anywhere:'move any agent to any space',
+  countFremen:'2 persuasion per Fremen',bgInfluence:'other BG → influence',opulenceTrade:'6 Solari → VP',
+  memoryDraw:'draw or recover a BG card',bgDiscard:'other BG → rivals discard two',shiftTrade:'lose influence and 2 spice → 2 influence',
+  bondReverend:'bond → 3 persuasion and spice',guildDraw:'Guild 2 → draw 2',testHumanity:'opponents discard or lose a troop',
+  silence:'block a space',wormSwords:'Fremen 2 → 4 swords, alliance +2',imperialTech:'Emperor 2 → tech with spice or Solari',
+  bountyBonus:'occupied → 2 Solari',exchangePlot:'exchange an intrigue',desertAmbush:'force retreats on deployment',
+  bgFreight:'other BG → ship twice',esmarTrade:'1 spice → Guild influence and draw',dreadSwords:'3 swords per deployed ship',
+  heighlinerDiscount:'Heighliner costs 2 less',guildAlliance:'Guild alliance → 3 spice',troopOrTrash:'troop or trash',
+  basharBonus:'extra sword per other sword card',imperialSwords:'agent at Emperor → 3 swords',shadowTrade:'BG 2 → discard for influence',
+  discardShip:'discard two → commission',engineerTrade:'3 tech → trash this for VP',fenceTrade:'exchange Solari and spice',
+  withdrawalTrade:'retreat three units → influence',discardWater:'discard → spice and water',waterVP:'3 water → VP',
+  bondPersuasion:'bond → 3 persuasion',trashTroops:'trash → 2 troops',discardSpice:'Fremen 2 → discard for 2 spice',
+  discardDraw:'discard → draw',webGains:'rewards for influence',extraTurn:'take another turn',dnaSpice:'DNA I → spice',
+  dnaPersuasion:'+1 persuasion per DNA',graftAccess:'grafted → faction icons',graftSpice:'grafted → 2 spice',
+  dissect:'trash partner → specimen',dnaBeetle:'DNA I → Tleilaxu',beneTrade:'BG alliance → lose influence for VP',
+  priorityChoice:'Guild 2 → draw or deploy',graftInfluence:'Emperor or Guild partner → influence',emperorSpice:'Emperor 2 → 2 spice',
+  bgFremen:'other BG → Fremen influence',chooseFactions:'two different faction advances',combatSpace:'may deploy this turn',
+  sellSpecimen:'specimen → 4 Solari',trashDraw:'trash → draw',graftRecruit:'grafted → troop and draw',redeploy:'deploy or retreat one troop',
+  fremenReturn:'Fremen alliance → return to hand',dnaAcquire:'DNA I → acquire up to 6',specimensTrade:'2 specimens → 2 Tleilaxu',
+  troopSpecimens:'lose two troops → 2 specimens',graftFaction:'on faction visit trash one for influence',
+  spiceGuild:'gain spice → Guild influence',graftLab:'grafted → research and specimen',dnaSelfVP:'DNA II → trash this for VP',
+  countMate:'Solari per partner icon',farmerTrade:'5 Solari → Tleilaxu',chooseHorror:'choose two rewards',bypass:'ignore enemy agents',
+  dnaPlot:'DNA II → intrigue',recallSent:'recall this agent',borrow:'may graft a market card',
+  intrigueOrSpice:'intrigue or spice',intrigueOrWater:'intrigue or water',arrakeenChoice:'choose two of intrigue, 2 spice, 3 Solari',
+  nextMentat:'Mentat next round',spiceVP:'4 spice → VP',solariVP:'6 Solari → VP',snoopDiscard:'discard → spice',
+  harvestBuy:'acquire one Tleilaxu card',forceRetreat:'choose an enemy unit',shadowInfluence:'choose another faction',
+  binduPass:'continue or pass',secondWave:'deploy up to two units',snoopers:'exchange intrigues',demand:'gain influence',
+  loseTroop:'lose one troop',invasion:'discard to bypass enemy agents'
 };
 const countable='solari spice water troop draw intrigue vp persuasion sword specimen harvest'.split(' ');
 function effect(str,short=false) {
@@ -105,18 +143,23 @@ function effect(str,short=false) {
   return str.split(' ').map(t=>{
     const [k,n='1']=t.split(':');
     if(k==='tech')return 'tech'+(+n?' −'+n:'');
-    if(!countable.includes(k))return terms[k]||esc(k);
+    if(k==='influence' && +n>1)return n+' influence on one track';
+    if(k==='beetle' && +n>1)return n+' Tleilaxu';
+    if(['retreat','deployTroop','deployFresh','bondSpice','bondSwords'].includes(k))
+      return ({retreat:'retreat up to ',deployTroop:'deploy up to ',deployFresh:'recruit and deploy ',bondSpice:'bond → spice ×',bondSwords:'bond → swords ×'})[k]+n;
+    if(!countable.includes(k))return terms[k]||esc(k.replace(/[A-Z]/g,x=>' '+x.toLowerCase()));
     const label=terms[k]+(+n>1 && ['troop','draw','sword','specimen'].includes(k)?'s':'');
     return short && symbols[k]?'<span class="du-cost du-'+k+'" title="'+label+'">'+ico(k,14)+n+'</span>':n+' '+label;
   }).join(' · ');
 }
-const phaseLabels={draft:'Leader selection',secret:'Secret factions',agent:'Agent turn',resolve:'Resolve turn',buy:'Reveal turn',
+const phaseLabels={intel:'Intelligence',setAside:'One Step Ahead',response:'Opponent effect',reward:'Conflict reward',
+  afterDeploy:'After deployment',win:'Victory',loss:'Troops lost',draft:'Leader selection',secret:'Secret factions',agent:'Agent turn',resolve:'Resolve turn',buy:'Reveal turn',
   combat:'Combat',occupy:'Control a location',defense:'Defend',end:'Endgame',final:'Final scores',rivalChoice:'House Hagal'};
 const byPid=(g,id)=>g.players.find(p=>p.pid===id);
 const person=(g,id)=>id?'<b class="du-person" '+tone(byPid(g,id))+'>'+names(id)+'</b>':'';
 const titleBar=(g,st)=>`<header class="du-title"><h1>${g.phase==='draft'?'Leader selection':'Dune: Imperium'}</h1>
   <div><span class="du-tag">${g.round?'Round '+g.round+' / 10 &nbsp; · &nbsp; '+g.goal+' VP':'Room '+esc(st.code)}</span>
-  ${act('panel','Log','log')}${act('panel','Rules','rules')}${A.isHost()?act('panel','Room','exit'):''}</div></header>`;
+  ${act('cinema','3D table')}${act('panel','Log','log')}${act('panel','Rules','rules')}${A.isHost()?act('panel','Room','exit'):''}</div></header>`;
 function draft(g) {
   const pass=g.step<g.players.length?1:2;
   const order=pass===1?g.draftOrder:[...g.draftOrder].reverse();
@@ -142,20 +185,20 @@ function draft(g) {
       return choice(g.moves.find(m=>m.leader===l.id),pic([3,8,6,0,5,4,2,7,11,1,10,5,7,0][i])+
         '<strong>'+l.name+'</strong><small>'+l.passive+'</small><span>◇ '+effect(l.ring)+'</span>'+(owner?'<em>Chosen by '+names(owner.pid)+'</em>':''),'du-leader'+(owner?' du-taken':''));
     }).join('')}</div>
-    <p class="du-note">Practice powers are shown above. ◇ triggers when you play Signet Ring.</p>
+    <p class="du-note">◇ triggers when you play Signet Ring.</p>
     ${g.cover?act('cover','Cover this choice with AI','','du-main'):''}
   </main>`;
 }
 const arts={ring:9,dagger:8,argument:4,experiment:10,diplomacy:0,seek:7,recon:5,dune:6,fold:1,flow:6,esmar:7,vanguard:11,drone:11};
 const describe=(g,id)=>{
   const c=g.cards[id];
-  return [c.name,c.icons.map(i=>g.groups[i]).join(' / '),c.graft?'Graft required':'',c.infiltrate?'Infiltration':'',
-    c.acquire?'On purchase · '+effect(c.acquire):'','Agent · '+effect(c.agent),'Reveal · '+effect(c.reveal)+(c.unload?' · Unload':'')].filter(Boolean).join('\n');
+  return [c.name,c.affiliations.map(i=>g.groups[i]).join(' + '),c.icons.map(i=>g.groups[i]).join(' / '),c.graft?'Graft required':'',c.infiltrate?'Infiltration':'',
+    c.trash?'When trashed · '+effect(c.trash):'',c.acquire?'On purchase · '+effect(c.acquire):'','Agent · '+effect(c.agent),'Reveal · '+effect(c.reveal)+(c.unload?' · Unload':'')].filter(Boolean).join('\n');
 };
 function face(g,id) {
   const c=g.cards[id],art=arts[id]??(c.graft?10:c.icons[0]??6);
   return pic(art)+'<strong>'+c.name+'</strong><small class="du-icons">'+
-    (c.graft?'Graft · ':'')+(c.infiltrate?'Infiltrate · ':'')+(c.icons.length===4 && c.icons[3]===3?'All factions':c.icons.map(i=>['Emp','Guild','BG','Fre','Land','City','Trade'][i]).join(' / ')||'Reveal only')+
+    (c.graft?'Graft · ':'')+(c.infiltrate?'Infiltrate · ':'')+(c.icons.length===4 && c.icons[3]===3?'All factions':c.icons.map(i=>['Emp','Guild','BG','Fre','Land','City','Trade'][i]).join(' / ')||(c.agent?'Special access':'Reveal only'))+
     '</small><small>'+effect(c.agent,true)+'</small><small class="du-rev">'+(c.unload?'Unload · ':'')+effect(c.reveal,true)+'</small>';
 }
 function player(g,p) {
@@ -196,7 +239,7 @@ function board(g) {
         const flag=g.blockade[s.name]?.pid||g.control[s.name];
         const cost=s.name==='Interstellar Shipping'?'Guild 2':s.name==='Sietch Tabr'?'Fre 2':
           s.name==='Sell Melange'?'2–5 spice':s.cost?effect(s.cost,true):'';
-        return act('space',`<strong>${s.combat?ico('sword',12):''}${s.name}</strong>
+        return act('space',`<strong>${s.combat?ico('sword',12):''}${s.name}${g.voices.some(v=>v.space===s.name)?' · Voice':''}</strong>
           <small>${cost?'<b>'+cost+'</b> → ':''}${effect(s.effect,true)}${g.bonus[s.name]?' + '+g.bonus[s.name]+' spice':''}</small>
           <span class="du-occupants">${flag?'<i '+tone(byPid(g,flag))+'>⚑</i>':''}${occupants.map(id=>'<i '+tone(byPid(g,id))+' title="'+names(id)+'">'+ico('agent',17)+'</i>').join('')}</span>`,
           s.name,'du-space'+(m?' du-destination':'')+(occupants.length?' du-occupied':''),false,
@@ -205,16 +248,20 @@ function board(g) {
   };
   return '<div class="du-board">'+[0,1,2,3,4,5,6].map(section).join('')+'</div>';
 }
+function priceFor(p,id,source,c) {
+  return Math.max(0,c.cost-(source==='held'?1:0)-(id==='flow'?(p?.discount||0):0));
+}
 function market(g) {
   const p=mine(g);
   const listing=(id,source,i)=>{
     const c=g.cards[id],legal=moves(g,'buy').some(m=>m.source===source && m.i===i);
-    return act('offer',face(g,id)+'<span class="du-price">'+c.cost+(source==='row'?' S':' P')+'</span>'+
+    return act('offer',face(g,id)+'<span class="du-price">'+priceFor(p,id,source,c)+(source==='row'?' S':' P')+'</span>'+
       (c.acquire?'<small>Acquire · '+effect(c.acquire)+'</small>':'')+(source==='reserve'?'<small>'+g.reserve[id]+' left</small>':''),
       source+' '+i,'du-card du-offer'+(legal?' du-legal':''),false,'title="'+esc(describe(g,id))+'"');
   };
   return `<div class="du-market"><h3>Imperium Row · ${g.deckSize} left <span>${p?.persuasion||0} persuasion</span></h3>
     <div>${g.market.map((id,i)=>listing(id,'market',i)).join('')}</div>
+    ${p?.held?.length?'<h3>Manipulate · held for this reveal</h3><div>'+p.held.map((id,i)=>listing(id,'held',i)).join('')+'</div>':''}
     <h3>Reserve ${g.opts.imm?'<span>Tleilaxu Row · '+(p?.specimen||0)+' specimens</span>':''}</h3>
     <div>${['liaison','flow'].map(id=>listing(id,'reserve',id)).join('')}
     ${g.opts.imm?'<section class="du-force"><b>Reclaimed Forces</b><small>3 specimens</small>'+(
@@ -228,8 +275,8 @@ function ix(g) {
     '<span>'+i+' · '+x+'<br>'+markers(g,q=>q.freighter===i)+'</span>').join('')}</div>
     <p>Recall to collect your current level and every level below it.</p>
     <h3>Ix · ${mine(g)?.negotiators||0} negotiators</h3><div class="du-tiles">${g.stacks.map(({tile:t,left},i)=>
-      t?`<div>${pic(11)}<strong>${t.name}</strong><small>${t.cost} spice · ${left} left</small>
-        <p>${t.gain?'Acquire · '+effect(t.gain):''}</p><p>${t.active?'Each round · '+effect(t.active):t.passive||''}</p>
+      t?`<div>${front(t)}<strong>${t.name}</strong><small>${t.cost} spice · ${left} left</small>
+        <p>${t.gain?'Acquire · '+effect(t.gain):''}</p><p>${t.passive||effect(t.active)}</p>
         ${g.moves.filter(m=>m.tile===i).map(m=>choice(m,m.label,'du-mini')).join('')}</div>`:'<div>Empty stack</div>').join('')}</div>
     <p>Each negotiator you return reduces the price by 1 spice. Commission at most two dreadnoughts.</p></div>`;
 }
@@ -250,20 +297,22 @@ function lab(g) {
 }
 function conflict(g) {
   const c=g.conflict;
-  if(!c)return '<div class="du-conflict"><h3>Before round one</h3><strong>Masterstroke</strong><small>The Baron chooses two factions in secret.</small></div>';
-  return `<div class="du-conflict">${pic(11)}<h3>Conflict ${['','I','II','III'][c.tier]}</h3><strong>${c.name}</strong>
+  if(!c)return '<div class="du-conflict"><h3>Before round one</h3><strong>'+phaseLabels[g.phase]+'</strong></div>';
+  return `<div class="du-conflict">${pic(11)}<h3>Conflict ${['','I','II','III'][c.tier]}</h3>${act('panel',esc(c.name),'conflict','du-mini')}
     ${c.rewards.slice(0,g.players.filter(p=>!p.rival).length===4?3:2).map((r,i)=>'<small>'+(i+1)+' · '+effect(r,true)+(!i && c.flag?' + control':'')+'</small>').join('')}
     <div class="du-line">${g.players.map(p=>'<b '+tone(p)+' title="'+names(p.pid)+'">'+names(p.pid)+' '+p.strength+'</b>').join('')}</div></div>`;
 }
-const help={agent:'Select a card, then a highlighted space.',resolve:'Choose units to deploy or end your turn.',buy:'Select a market card to buy it or finish your reveal.',
+const help={intel:'Keep one intrigue. The other goes back on top.',setAside:'Choose a card for your second turn.',
+  win:'Play a victory intrigue or continue.',loss:'Play Harvest Cells or continue.',afterDeploy:'Play a plot or end your turn.',
+  response:'Choose your response.',reward:'Choose your reward.',agent:'Select a card, then a highlighted space.',resolve:'Choose units to deploy or end your turn.',buy:'Select a market card to buy it or finish your reveal.',
   combat:'Play combat intrigues or pass. A new play reopens combat.',defense:'Use your control bonus?',end:'Play any endgame intrigues before confirming.',
   secret:'Choose two secret factions for Masterstroke.',rivalChoice:'Choose a tied faction for House Hagal.',occupy:'Place a dreadnought until next combat ends.'};
 function actions(g,p) {
   if(!turn(g))return '<h3>'+phaseLabels[g.phase]+'</h3><h2>'+person(g,g.turn)+'</h2><p>'+(p?'Waiting for their choice.':'You are watching this game.')+'</p>'+
     (g.cover?act('cover','AI covers one decision','','du-main'):'');
-  const standard=['deploy','pass','done','defense','finish','secret','rival','occupy'];
+  const standard=['aside','deploy','pass','done','defense','finish','secret','rival','occupy'];
   const effects=g.queue.map((token,i)=>'<div class="du-effect"><b>'+effect(token)+'</b>'+
-    g.moves.filter(m=>m.kind==='effect' && m.index===i).map(m=>choice(m,m.label+(m.reward?' · '+effect(m.reward):''),'du-mini')).join('')+'</div>').join('');
+    g.moves.filter(m=>m.kind==='effect' && m.index===i).map(m=>choice(m,esc(m.label)+(m.reward?' · '+effect(m.reward):''),'du-mini')).join('')+'</div>').join('');
   const partners=selected.length && !moves(g,'place').some(matches);
   const message=partners?'Choose a second card for Graft.':selected.length?'Choose a highlighted space.':help[g.phase];
   return `<h3>Your turn · ${phaseLabels[g.phase]}</h3>
@@ -295,14 +344,21 @@ function result(g) {
     '<p>Ties use Chaumurky, spice, Solari, water, then troops in garrison.</p>'+
     (A.isHost()?act('again','Play again','','du-main')+act('room','Return to room'):'Waiting for the host.')+'</div>';
 }
+function front(item) {
+  return '<img class="du-front" loading="lazy" alt="'+esc(item.name)+'" src="/games/dune/front/'+esc(item.printId)+'.webp">';
+}
 function cardDetails(g,id) {
-  return '<div class="du-details">'+pic(arts[id]??g.cards[id].icons[0]??6)+'<p>'+esc(describe(g,id))+'</p></div>';
+  return '<div class="du-details">'+front(g.cards[id])+'<p>'+esc(describe(g,id))+'</p></div>';
 }
 function dialogContent(g) {
+  const extra=table3.content(panel,g);
+  if(extra!=null)return extra;
   const p=mine(g);
-  if(panel==='rules')return `<h2>Practice table</h2>
+  if(panel==='conflict' && g.conflict)return front(g.conflict);
+  if(panel==='quick-zh'&&A.catalog?.dune)return '<h2>快速說明</h2>'+A.catalog.dune.rules.map(([,title,,text])=>'<h3>'+esc(title)+'</h3><p>'+esc(text)+'</p>').join('');
+  if(panel==='rules')return `<h2>Practice table</h2>${A.catalog?.dune?act('panel','繁體中文快速說明','quick-zh'):''}
     <p>${settingLabels[g.opts.variant]} · ${[g.opts.ix?'Rise of Ix':'',g.opts.imm?'Immortality':''].filter(Boolean).join(' + ')||'Base game'} · ${g.goal} VP</p>
-    <p>This build uses a practice inventory. Some market cards, leader powers, tech, intrigues, conflicts and House Hagal draws differ from the printed sets.</p>
+    <p>Cards use the printed inventory. Open Cards &amp; tech to inspect your hand. Some timing interactions and the two-player rival remain simplified.</p>
     <h3>Choose a leader</h3><p>${orderHelp[g.opts.draft]} Ties on the dice are rerolled within the tied group.</p>
     <h3>Send an agent</h3><p>Pick a card, then a glowing destination. Crossed blades mark combat spaces. Deploy any newly recruited units plus up to two from your garrison. Look for the cost before the arrow.</p>
     <p>Faction initials are E for Emperor, G for Guild, BG for Bene Gesserit and F for Fremen. Reach 2 for a point and 4 for the alliance. Pass its holder to claim it.</p>
@@ -312,17 +368,19 @@ function dialogContent(g) {
     <h3>Combat and endgame</h3><p>Troops give 2 strength. Swords count only with a unit in combat. Play intrigue or pass until everyone passes in succession. Tied players drop one reward tier. Third rewards require four seats.</p>
     <p>Finish the round when anyone reaches ${g.goal} VP or after conflict ten. Confirm endgame intrigues and compare scores.</p>`;
   if(panel==='exit')return '<h2>Return to the room?</h2><p>This ends the match for everyone. Your room and settings stay.</p>'+act('room','Return to room','','du-back');
-  if(panel==='log')return '<h2>Table log</h2>'+(g.battle?.length?'<h3>Last combat</h3><p>'+g.battle.map(v=>person(g,v.pid)+' · '+v.strength+' strength · '+effect(v.reward)).join('<br>')+'</p>':'')+
+  if(panel==='log')return '<h2>Table log</h2>'+(table3.ready?act('step','Replay previous move',-1,'',!g.rev):'')+(g.battle?.length?'<h3>Last combat</h3><p>'+g.battle.map(v=>person(g,v.pid)+' · '+v.strength+' strength · '+effect(v.reward)).join('<br>')+'</p>':'')+
     g.log.map(l=>'<div class="du-event"><small>'+(l.round?'R'+l.round:'Draft')+'</small> '+person(g,l.pid)+' '+esc(l.text)+'</div>').join('');
   if(panel==='intrigue' && p)return '<h2>Your intrigue</h2>'+ (p.intrigue.map((c,i)=>{
     const m=moves(g,'plot').find(o=>o.i===i);
-    return '<p><b>'+c.name+'</b> · '+c.when+'<br>'+effect(c.effect)+(m?choice(m,'Play'):'')+'</p>';
+    return '<div class="du-details">'+front(c)+'<p>'+esc(c.name)+'<br>'+esc(c.when)+(m?choice(m,'Play'):'')+'</p></div>';
   }).join('')||'<p>You have no intrigue cards.</p>');
   if(panel==='confirm')return '<h2>Use Family Atomics?</h2><p>Remove the entire Imperium Row for the rest of the game. You can do this only once.</p>'+choice(g.moves[confirmMove],'Replace row','du-back');
   if(panel.startsWith('p-')) {
     const q=byPid(g,panel.slice(2)),l=g.roster.find(l=>l.id===q.leader);
     const list=arr=>arr.map(id=>g.cards[id].name).join(' · ')||'—';
-    return '<h2>'+person(g,q.pid)+'</h2>'+(l?'<h3>'+l.name+'</h3><p>'+l.passive+' ◇ '+effect(l.ring)+'</p>':'')+
+    return '<h2>'+person(g,q.pid)+'</h2>'+(l?front(l)+'<h3>'+l.name+'</h3><p>'+l.passive+' ◇ '+effect(l.ring)+'</p>':'')+
+      (q.aside?'<p>Set aside · '+g.cards[q.aside].name+'</p>':'')+
+      (q.snoopers?'<p>Snoopers · '+q.snoopers.map(i=>g.groups[i]).join(' · ')+'</p>':'')+
       (q.secret?'<p>Secret · '+q.secret.map(i=>g.groups[i]).join(' + ')+'</p>':'')+
       '<p>'+q.points+' VP · '+q.agents+' agents · '+q.persuasion+' persuasion · '+q.sword+' swords<br>'+
       q.spice+' spice · '+q.solari+' Solari · '+q.water+' water<br>'+
@@ -331,31 +389,35 @@ function dialogContent(g) {
       (g.opts.ix?'<p>'+q.hangar+' ships ready · '+q.dreads+' deployed · Freight '+q.freighter+' · '+q.negotiators+' negotiators</p>':'')+
       (g.opts.imm?'<p>Research '+q.x+' · Tleilaxu '+q.beetle+' · '+q.specimen+' specimens · Atomics '+(q.atomics?'ready':'used')+'</p>':'')+
       '<p>'+[q.master?'Swordmaster':'',q.council?'High Council':''].filter(Boolean).join(' · ')+'</p>'+
-      q.tech.map(t=>'<p>'+t.name+' · '+(t.active?effect(t.active)+(t.used?' (used)':''):t.passive||'Acquired')+'</p>').join('')+
+      q.tech.map(t=>'<p>'+t.name+' · '+((t.passive||'Acquired')+(t.used?' (used)':''))+'</p>').join('')+
       '<h3>Cards</h3><p>'+q.handSize+' in hand · '+q.deckSize+' in deck · '+q.intrigueSize+' intrigue</p><p>Played · '+list(q.played)+'<br>Revealed · '+list(q.reveal||[])+'</p><p>Discard · '+list(q.discard)+'</p>'+
-      (q===p?q.hand.map(id=>'<p class="du-pre">'+esc(describe(g,id))+'</p>').join(''):'');
+      (q===p?q.hand.map(id=>cardDetails(g,id)).join(''):'');
   }
   if(panel.startsWith('space:')) {
     const s=g.spaces.find(x=>x.name===panel.slice(6));
-    const dest=moves(g,'place').filter(o=>o.space===s.name);
+    const dest=moves(g,'place').filter(o=>o.space===s.name && (!selected.length||matches(o)));
     return '<h2>'+s.name+'</h2><p>'+g.groups[s.group]+(s.group<4?' · +1 influence':'')+(s.combat?' · Combat':'')+'</p>'+
       '<p>Cost · '+(s.cost?effect(s.cost):'Free')+'<br>Gain · '+effect(s.effect)+'</p>'+
       (g.occupied[s.name]?'<p>Occupied by '+g.occupied[s.name].map(id=>person(g,id)).join(', ')+'</p>':'')+
       (g.control[s.name]||g.blockade[s.name]?'<p>Controlled by '+person(g,g.blockade[s.name]?.pid||g.control[s.name])+'</p>':'')+
-      (dest.length?'<h3>Send an agent with</h3>'+dest.map(o=>choice(o,o.indices.map(i=>g.cards[p.hand[i]].name).join(' + '))).join(''):
+      (dest.length?'<h3>Send an agent with</h3>'+dest.map(o=>choice(o,o.indices.map(i=>g.cards[p.hand[i]].name).join(' + ')+(o.detail?' · '+o.detail:''))).join(''):
       '<p>No legal placement here right now.</p>');
   }
   if(panel.startsWith('card:'))return cardDetails(g,panel.slice(5));
   if(panel.startsWith('offer:')) {
-    const [source,i]=panel.slice(6).split(' '),id=source==='reserve'?i:g[source][+i];
+    const [source,i]=panel.slice(6).split(' '),id=source==='reserve'?i:source==='held'?p.held[+i]:g[source][+i];
     const opts=moves(g,'buy').filter(o=>o.source===source && String(o.i)===i);
-    return cardDetails(g,id)+'<p>Cost · '+g.cards[id].cost+(source==='row'?' specimens':' persuasion')+'</p>'+
+    return cardDetails(g,id)+'<p>Cost · '+priceFor(p,id,source,g.cards[id])+(source==='row'?' specimens':' persuasion')+'</p>'+
       (opts.length?opts.map(o=>choice(o,'Acquire'+(o.top?' on top':' to discard'),'du-main')).join(''):'<p>Acquire during your reveal with enough resources.</p>');
   }
   return '';
 }
 function render(main,st) {
   const g=st.game,key=g.match+'-'+g.rev;
+  if(g.phase==='private'){
+    table3.stop();
+    main.innerHTML='<section class="du du-play"><div class="du-final"><h2>Private table</h2><p>The next game will be available when the group returns to the room.</p>'+(g.cover?act('cover','AI covers one decision','','du-main'):'')+(A.isHost()?act('room','Return to room'):'')+'</div></section>';return;
+  }
   const wasOurs=main.querySelector('.du-actions') && last.startsWith(g.match);
   const oldTab=tab;
   setupCode='';
@@ -364,14 +426,16 @@ function render(main,st) {
     if(!['rules','log','exit'].includes(panel)||g.phase==='final'||!last.startsWith(g.match))panel='';
     tab=!turn(g) && wasOurs?oldTab:g.queue.includes('research')?'lab':
       g.queue.some(t=>/^(tech|negotiate|freight|bargain)/.test(t))?'ix':
-      turn(g) && g.phase==='buy'?'market':'board';
+      turn(g) && (g.phase==='buy'||g.queue.includes('harvestBuy'))?'market':'board';
+    if(g.phase==='final'&&!table3.replay)panel='result';
     last=key;
   }
   const oldScroll=document.getElementById('du-dialog')?.scrollTop||0;
   const scroll=document.querySelector('.du-strip')?.scrollLeft||0;
   const pane=document.querySelector('.du-pane');
   const pos=oldTab===tab && pane?[pane.scrollLeft,pane.scrollTop]:null;
-  A.keepFocus(main,()=>{
+  const cinematic=table3.render(main,g,selected);
+  if(!cinematic)A.keepFocus(main,()=>{
     main.innerHTML='<section class="du du-play">'+titleBar(g,st)+(g.phase==='draft'?draft(g):g.phase==='final'?result(g):table(g))+
       '<dialog id="du-dialog" aria-label="Table details"></dialog></section>';
   });
@@ -379,19 +443,20 @@ function render(main,st) {
   if(strip)strip.scrollLeft=scroll;
   const newPane=main.querySelector('.du-pane');
   if(newPane && pos)[newPane.scrollLeft,newPane.scrollTop]=pos;
+  const dlg=document.getElementById('du-dialog');
+  if(!panel&&dlg.open)dlg.close();
   if(panel) {
-    const dlg=document.getElementById('du-dialog');
     dlg.innerHTML=act('close',ico('close'),'','du-x',false,'aria-label="Close"')+dialogContent(g);
-    dlg.addEventListener('cancel',e=>{e.preventDefault();close();});
-    dlg.addEventListener('click',e=>{if(e.target===dlg && !dlg.matches(':hover'))close();});
-    dlg.showModal();dlg.scrollTop=oldScroll;
+    dlg.oncancel=e=>{e.preventDefault();close();};
+    dlg.onclick=e=>{if(e.target===dlg && !dlg.matches(':hover'))close();};
+    if(!dlg.open)dlg.showModal();dlg.scrollTop=oldScroll;
   }
 }
 function close(){panel='';A.render();}
 function open(key){panel=key;A.render();}
 async function send(move,cover=false) {
   const g=play();
-  if(!g || busy)return;
+  if(!g || busy || table3.replay)return;
   busy=true;
   const r=await A.emit('pick',{match:g.match,rev:g.rev,move,cover});
   busy=false;
@@ -406,18 +471,23 @@ A.on('du-room',()=>{panel='';A.emit('toRoom');});
 A.on('du-again',async()=>{const r=await A.emit('again');if(!r.ok)A.toast(r.error||'Unable to start.');});
 A.on('du-offer',(_,k)=>open('offer:'+k));
 A.on('du-tab',(_,k)=>{tab=k;A.render();});
-A.on('du-card',(_,k)=>{
+function onCard(k){
   const g=play(),p=mine(g),i=+k,places=moves(g,'place');
   if(!places.some(m=>m.indices.includes(i)))return open('card:'+(g.phase==='buy' && turn(g)?p.reveal:p.hand)[i]);
   if(selected.includes(i))selected=selected.filter(j=>j!==i);
   else if(selected.length===1 && places.some(m=>m.indices.includes(i) && m.indices.includes(selected[0])))selected.push(i);
   else selected=[i];
   tab='board';A.render();
-});
-A.on('du-space',(_,k)=>{
+  if(selected.length&&places.some(matches))table3.view('board');
+}
+A.on('du-card',(_,k)=>onCard(k));
+A.on('du-reset',()=>{selected=[];table3.view('hand');A.render()});
+function onSpace(k){
   const g=play(),m=moves(g,'place').find(x=>x.space===k && matches(x));
-  if(m)send(m.move);
+  if(m && !m.detail && moves(g,'place').filter(x=>x.space===k && matches(x)).length===1)send(m.move);
   else open('space:'+k);
-});
-return {title:'Dune: Imperium',settings,lobby,render,myMove:st=>turn(st.game)?'Your turn · Dune: Imperium':''};
+}
+A.on('du-space',(_,k)=>onSpace(k));
+const table3=controls(A,{act,choice,names,open,send,player,phaseLabels,help,front,effect,result,onCard,onSpace,actions});
+return {stop:table3.stop,title:'Dune: Imperium',settings,lobby,render,myMove:st=>turn(st.game)?'Your turn · Dune: Imperium':''};
 }
