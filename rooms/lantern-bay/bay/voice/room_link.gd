@@ -8,6 +8,9 @@ const Codec=preload("res://voice/adpcm.gd")
 var endpoint=URL
 var sock:WebSocketPeer
 var seat=-1
+var spectating=false
+var watch_requested=false
+var roster_names=[]
 var names=["","",""]
 var capacity=4
 var requested_seats=4
@@ -57,7 +60,7 @@ func open(nick:String,code:String=""):
   leave("Unsupported voice server.")
   return
  sock=WebSocketPeer.new()
- sock.inbound_buffer_size=65536
+ sock.inbound_buffer_size=524288
  sock.outbound_buffer_size=8192
  sock.heartbeat_interval=10.
  started=Time.get_ticks_msec()
@@ -68,11 +71,20 @@ func open(nick:String,code:String=""):
   return
  changed.emit()
 
+func admitted(_msg):
+ pass
+
+func connected():
+ return seat>=0 or spectating
+
 func leave(message="Offline"):
  if sock:
   sock.close()
   sock=null
  seat=-1
+ spectating=false
+ watch_requested=false
+ roster_names=[]
  set_capacity(requested_seats)
  names.fill("")
  state=message
@@ -83,7 +95,7 @@ func leave(message="Offline"):
 func _process(_dt):
  if sock==null:return
  sock.poll()
- if seat<0 and Time.get_ticks_msec()-started>85000:
+ if not connected() and Time.get_ticks_msec()-started>85000:
   leave("Connection timed out. Try again.")
   return
  if sock.get_ready_state()==WebSocketPeer.STATE_OPEN and hello!="":
@@ -107,13 +119,18 @@ func _process(_dt):
    if not msg.get("names") is Array:continue
    var count=msg.names.size()
    var mine=int(msg.get("seat",-1))
-   if mine<0 or mine>=count or (seat>=0 and (seat!=mine or capacity!=count)) or not set_capacity(count):
+   var watching=msg.get("spectate",false)==true
+   var invalid=(mine!=-1 if watching else mine<0 or mine>=count)
+   if invalid or watching!=watch_requested or (connected() and (seat!=mine or capacity!=count)) or not set_capacity(count):
     leave("Room size does not match this game.")
     return
    seat=mine
+   spectating=watching
+   roster_names=msg.names.duplicate()
    invite=msg.get("code","")
    for remote in capacity:
-    if remote!=mine:names[relative_slot(mine,remote,capacity)]=str(msg.names[remote]).left(20)
+    if remote!=maxi(0,mine):names[relative_slot(maxi(0,mine),remote,capacity)]=str(msg.names[remote]).left(20)
+   admitted(msg)
    state="Connected"
    changed.emit()
   elif seat>=0 and packet.size()==Codec.BYTES and packet[0]<capacity and packet[0]!=seat and packet[3]<=88:

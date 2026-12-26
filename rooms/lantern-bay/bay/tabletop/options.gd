@@ -63,15 +63,18 @@ func build(stage):
 
 func update():
     var n = room.link.capacity
-    toggle_button.text = "%d seats  E"%n if n!=1 else "Solo   E"
+    toggle_button.text = (room.label("%d seats","%d 席")%n if n!=1 else room.label("Solo","單人"))+"  "+room.prefs.key_text(KEY_E)
+    for i in count.item_count:
+        var num=count.get_item_id(i)
+        count.set_item_text(i,room.label("  Solo","  單人") if num==1 else room.label("  %d players","  %d 位玩家")%num)
     count.select(count.get_item_index(n))
     var fixed = room.link.min_seats==room.link.max_seats
     count.disabled = fixed or room.link.sock!=null
-    if room.link.sock: explanation.text = "Seat count is locked while connected. Effects are local."
-    elif fixed: explanation.text = "This game uses a fixed seat count. Effects are local."
-    else: explanation.text = "Changing seats resets practice and sets the next room size."
+    if room.link.sock: explanation.text = room.label("Seat count is locked while connected. Effects are local.","連線時座位數固定。特效僅在本機生效。")
+    elif fixed: explanation.text = room.label("This game uses a fixed seat count. Effects are local.","遊戲座位數固定。特效僅在本機生效。")
+    else: explanation.text = room.label("Changing seats resets practice and sets the next room size.","變更座位數會重設練習，並設定下一個房間的大小。")
     for key in buttons:
-        buttons[key].text = "On" if room.settings.effects[key] else "Off"
+        buttons[key].text = room.label("On","開") if room.settings.effects[key] else room.label("Off","關")
     demo_button.disabled = room.reduced
 
 func toggle():

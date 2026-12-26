@@ -2,6 +2,7 @@ shader_type spatial;
 uniform int selected=-1;
 uniform int hover=-1;
 uniform int occupied=0;
+uniform int destinations=-1;
 uniform vec3 hull[20];
 uniform int ships=4;
 uniform int own=-1;
@@ -37,7 +38,7 @@ void fragment(){
         felt=mix(felt,vec3(.058,.175,.184),1.-smoothstep(6.9,7.12,d));
         inlay=max(inlay,max(line(d-7.,.135),line(d-7.62,.048)));
         bool full=(occupied & (1<<slot))!=0;
-        if(!full && selected>=0) {
+        if(!full && selected>=0 && (destinations & (1<<slot))!=0) {
             inlay=max(inlay,line(d-6.34,.25));
             felt+=vec3(.09,.168,.114);
         }

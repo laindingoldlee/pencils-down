@@ -6,6 +6,8 @@ const COLORS = ["Coral","Gold","Blue","Jade"]
 const Crew = preload("res://tabletop/crew.gd")
 var room
 var pieces = []
+var symbols = []
+var legal_mask = -1
 var berths = []
 var chosen = -1
 var felt = ShaderMaterial.new()
@@ -17,6 +19,7 @@ var unit = 1.
 
 func build(stage):
     room = stage
+    motion.room = room
     add_child(motion)
     var disk = MeshInstance3D.new()
     disk.mesh = CylinderMesh.new()
@@ -46,6 +49,7 @@ func resize_table(n):
         motion.cancel(piece)
         piece.free()
     pieces.clear()
+    symbols.clear()
     berths.clear()
     chosen = -1
     port_count = maxi(12,n+4)
@@ -54,6 +58,7 @@ func resize_table(n):
     felt.set_shader_parameter("hover",-1)
     felt.set_shader_parameter("ships",n)
     motion.duration = room.settings.pieceSeconds
+    if room.board.is_inside_tree(): motion.duration /= room.prefs.values.get("speed",1.)
     motion.lift = room.settings.liftCm
     for i in n:
         var piece = Crew.model("boat"+str(i%4))
@@ -61,22 +66,30 @@ func resize_table(n):
         piece.scale = Vector3.ONE*1.42*unit
         pieces.append(piece)
         add_child(piece)
-        if n>4:
-            var number = Label3D.new()
-            number.text = str(i+1)
-            number.font = room.BOLD
-            number.font_size = 46
-            number.outline_size = 14
-            number.outline_modulate = Color("071b24")
-            number.modulate = Color("fff0cf")
-            number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-            number.render_priority = 126
-            number.outline_render_priority = 125
-            number.position = Vector3.UP*10.
-            number.pixel_size = .074*clampf(port_count/19.,.66,1.)
-            piece.add_child(number)
+        var number = Label3D.new()
+        number.text = str(i+1)
+        number.font = room.BOLD
+        number.font_size = 46
+        number.outline_size = 14
+        number.outline_modulate = Color("071b24")
+        number.modulate = Color("fff0cf")
+        number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        number.render_priority = 126
+        number.outline_render_priority = 125
+        number.position = Vector3.UP*10.
+        number.pixel_size = .074*clampf(port_count/19.,.66,1.)
+        piece.add_child(number)
+        symbols.append(number)
+        number.visible = n>4 or room.prefs.values.get("colorblind",false)
+
+
+func focus_target():
+    return pieces[chosen if chosen>=0 else maxi(0,room.link.seat)] if not pieces.is_empty() else null
 
 func _process(_dt):
+    var labeled = pieces.size()>4 or room.prefs.values.get("colorblind",false)
+    for symbol in symbols: symbol.visible = labeled
+    felt.set_shader_parameter("destinations",legal_mask if room.prefs.values.get("legal",true) else 0)
     var positions = PackedVector3Array()
     for piece in pieces: positions.append(piece.position)
     positions.resize(20)
@@ -92,16 +105,21 @@ func port(k):
     return Vector3(34*sin(k*TAU/port_count),1.04,-34*cos(k*TAU/port_count))
 
 func ship_name(index):
-    if pieces.size()>4: return "Ship "+str(index+1)
-    return COLORS[index]
+    if pieces.size()>4 or room.prefs.values.get("colorblind",false):
+        return room.label("Ship ","船隻 ")+str(index+1)
+    return room.label(COLORS[index],["珊瑚色","金色","藍色","翡翠色"][index])
 
 func hint():
-    if chosen>=0: return ship_name(chosen)+"     /     Choose an open brass ring"
-    if room.link.seat>=0 and pieces.size()>4: return "Select ship %d, then an open ring"%[1+room.link.seat]
-    if room.link.seat>=0: return "Select your "+ship_name(room.link.seat).to_lower()+" ship, then an open ring"
-    return "Select a ship, then choose an open brass ring"
+    if chosen>=0: return ship_name(chosen)+room.label("     /     Choose an open brass ring","     /     選擇空泊位")
+    if room.link.seat>=0 and (pieces.size()>4 or room.prefs.values.get("colorblind",false)):
+        return room.label("Select ship %d, then an open ring","先選第 %d 艘船，再選擇空泊位")%[1+room.link.seat]
+    if room.link.seat>=0: return room.label("Select your %s ship, then an open ring","先選你的%s船，再選擇空泊位")%ship_name(room.link.seat).to_lower()
+    return room.label("Select a ship, then choose an open brass ring","先選一艘船，再選擇空泊位")
 
 func apply(board,initial):
+    legal_mask = 0 if room.link.connected() or board.has("legalBerths") else -1
+    for spot in board.get("legalBerths",[]):
+        if int(spot)>=0 and int(spot)<port_count: legal_mask |= 1<<int(spot)
     var mask = 0
     for i in pieces.size():
         var dest = int(board.berths[i])
@@ -109,6 +127,9 @@ func apply(board,initial):
         if initial or int(berths[i])!=dest:
             var target = port(dest)
             var land = func(): land_at(target)
+            if not initial:
+                motion.duration = room.settings.pieceSeconds/room.prefs.values.get("speed",1.)
+                room.board.track(pieces[i])
             motion.travel(pieces[i],target,not initial and not room.reduced,land)
             if not initial and room.reduced: room.sfx.cue("land",to_global(target))
     berths.assign(board.berths.map(func(n):return int(n)))
@@ -140,13 +161,20 @@ func pick(pos):
     var world = Plane(Vector3.UP,to_global(port(0)).y).intersects_ray(origin,ray)
     if world != null:
         var hit = to_local(world)
+        # Snap to the nearest anchor even in the small gap outside a ring.
+        var nearest = -1
+        var best = 9.15*unit
         for k in port_count:
-            if port(k).distance_to(hit)<7.9*unit: return k
+            var dist = port(k).distance_to(hit)
+            if dist<best:
+                nearest = k
+                best = dist
+        if nearest>=0: return nearest
     for i in pieces.size():
-        var center = pieces[i].global_position+Vector3.UP*4.3*unit*room.table_scale
+        var center = pieces[i].global_position+Vector3.UP*4.3*unit*room.decor.game_factor
         if room.cam.is_position_behind(center): continue
         var delta = center-origin
-        if (delta-ray*delta.dot(ray)).length()<5.6*unit*room.table_scale: return berths[i]
+        if (delta-ray*delta.dot(ray)).length()<5.6*unit*room.decor.game_factor: return berths[i]
     return -1
 
 func hover(pos):
@@ -160,13 +188,13 @@ func click(pos):
     var id = berths.find(k)
     if id>=0:
         if room.link.seat>=0 and id!=room.link.seat:
-            room.reject("Choose "+ship_name(room.link.seat)+".")
+            room.reject(room.label("Choose %s.","請選擇%s。")%ship_name(room.link.seat))
             return
         select(id if chosen!=id else -1)
         room.sfx.cue("pick",to_global(port(k)))
     elif chosen>=0:
         room.request({"kind":"sail","ship":chosen,"to":k})
-    else: room.reject("Select a ship first.")
+    else: room.reject(room.label("Select a ship first.","請先選船。"))
 
 func local_action(move):
     if move.kind!="sail" or not move.ship in range(pieces.size()) or not move.to in range(port_count) or move.to in berths:

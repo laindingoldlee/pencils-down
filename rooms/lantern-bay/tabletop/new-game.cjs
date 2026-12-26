@@ -28,7 +28,8 @@ function scaffold(id, seats) {
       .replace('"harbor"',JSON.stringify(id)).replace('"Lantern Bay"',JSON.stringify(title))],
     [server, 'rules.cjs',read('tabletop/harbor.cjs')
       .replace('../bay/tabletop/table.json','../../../bay/games/'+id+'/table.json')
-      .replace("'harbor'",JSON.stringify(id))]
+      .replace("'harbor'",JSON.stringify(id))
+      .replace('privateSeats:false','privateSeats:true')]
   ];
   for (const directory of [client,server]) fs.mkdirSync(directory,{recursive:true});
   for (const [dir,name,body] of files) fs.writeFileSync(path.join(dir,name),body,{flag:'wx'});

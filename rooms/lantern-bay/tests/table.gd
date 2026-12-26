@@ -99,6 +99,7 @@ func run():
     await create_timer(.12).timeout
     check(stage.revision==-1 and g.berths==[1,4,7,10],"clean return to practice")
     stage.queue_free()
+    await create_timer(.35).timeout
     await process_frame
     check(AudioServer.get_bus_index(&"Table SFX")==-1,"audio cleanup")
     quit(1 if failed else 0)

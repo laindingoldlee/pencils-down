@@ -54,8 +54,8 @@ func setup(options):
 
 func set_status(next):
     # Only accept semantic names. No asset paths, scripts or state from another client.
-    status = next if next in ["turn","shield","stunned","winner"] else ""
-    status_color = {"turn":tint,"shield":Color("77ceff"),"stunned":Color("e391fe"),"winner":Color("fff79d")}.get(status,tint)
+    status = next if next in ["turn","shield","stunned","winner","disconnected","eliminated","thinking","urgent"] else ""
+    status_color = {"turn":tint,"shield":Color("77ceff"),"stunned":Color("e391fe"),"winner":Color("fff79d"),"urgent":Color("ff835c"),"eliminated":Color("afe9ff"),"disconnected":Color("a2acbd")}.get(status,tint)
     marker.material_override.albedo_color = status_color
     marker.material_override.emission = status_color
 
@@ -76,6 +76,10 @@ func update(dt, point, speaking, reduced, local, time):
     marker.scale = Vector3.ONE*(1. if reduced else 1.+amount*.065*sin(time*4.))
     var emit = style.sparks and not reduced and amount>0.
     var u = minf(1., started/(1.15 if bright else .62))
+    if aura:
+        aura.visible = emit
+        aura.position = focus
+        aura.rotation.y = time*.94
     for i in sparks.size():
         var o = sparks[i]
         var permanent = status=="winner" or status=="stunned"
@@ -90,3 +94,43 @@ func update(dt, point, speaking, reduced, local, time):
             o.position = marker.position + Vector3(9.*cos(a),1.5*sin(3.*a),9.*sin(a))
             o.scale = Vector3.ONE*amount*(1. if i%2==0 else .57)
         o.rotation.z = a
+
+func set_accent(value):
+    if not value is String: return
+    tint = Color.from_string(value,Color("ffcd79"))
+    sparks[0].material_override.albedo_color = tint
+    sparks[0].material_override.emission = tint
+    set_status(status)
+
+var aura
+var aura_name = ""
+func set_aura(value):
+    if value==aura_name: return
+    aura_name = value
+    if aura: aura.free()
+    aura = null
+    var palette = preload("res://tabletop/atmosphere/bursts.gd").STYLES
+    if not palette.has(value): return
+    var batch = MultiMesh.new()
+    batch.transform_format = MultiMesh.TRANSFORM_3D
+    batch.use_colors = true
+    var star = SphereMesh.new()
+    star.radius = .44
+    star.height = 1.7
+    star.radial_segments = 4
+    star.rings = 2
+    var finish = StandardMaterial3D.new()
+    finish.vertex_color_use_as_albedo = true
+    finish.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    star.material = finish
+    batch.mesh = star
+    batch.instance_count = 12
+    for i in 12:
+        var a = i*TAU/12.
+        var p = Vector3(cos(a)*12.,sin(a*3.)*3.,sin(a)*10.)
+        batch.set_instance_color(i,Color(palette[value][i%2]))
+        batch.set_instance_transform(i,Transform3D(Basis(Vector3.FORWARD,a),p))
+    aura = MultiMeshInstance3D.new()
+    aura.multimesh = batch
+    aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    add_child(aura)

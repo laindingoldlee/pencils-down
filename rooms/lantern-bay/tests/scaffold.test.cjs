@@ -17,6 +17,14 @@ test('scaffold two separate games and preserve edits', t=>{
     generate(id,id==='ship-yard'?'3-8':'6');
     const adapter=require(path.join(tmp,'tabletop/games',id,'rules.cjs'));
     assert.equal(adapter.id,id);
+    assert.equal(adapter.privateSeats,true);
+    assert.ok(adapter.settings.layout.zones.includes('hand'));
+    assert.ok(adapter.settings.rules.length && adapter.settings.audio.duck);
+    assert.equal(adapter.settings.session.spectators,false);
+    const opts={...adapter.settings.session,expansions:['cargo']};
+    const board=adapter.start(adapter.settings.defaultSeats,opts);
+    assert.ok(adapter.act(board,0,{kind:'draw'},opts));
+    assert.equal(board.cargo.length,adapter.settings.defaultSeats);
     assert.deepEqual([adapter.settings.minSeats, adapter.settings.defaultSeats, adapter.settings.maxSeats],
       id==='ship-yard' ? [3,4,8] : [6,6,6]);
     assert.equal(adapter.start().berths.length,adapter.settings.defaultSeats);

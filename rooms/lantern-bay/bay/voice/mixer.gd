@@ -18,6 +18,12 @@ var mic_message=""
 var activated_at=0
 var last_mic_frame=0
 var gain=.85
+var gains=[]
+var automatic=false
+var threshold=.025
+var gate_until=0
+var sending=false
+var finger_down=false
 var room
 
 func configure(table,transport):
@@ -35,9 +41,10 @@ func arrange():
  for source in sources:
   source.stop()
   source.free()
- for a in [sources,queues,cached,mute,last_packet,last_active,first_packet]:a.clear()
+ for a in [sources,gains,queues,cached,mute,last_packet,last_active,first_packet]:a.clear()
  for i in link.names.size():
   cached.append("")
+  gains.append(1.)
   mute.append(false)
   queues.append([])
   last_packet.append(0)
@@ -64,6 +71,7 @@ func on_roster():
   stop_mic()
  for i in sources.size():
   if cached[i]!=link.names[i]:
+   gains[i]=1.
    cached[i]=link.names[i]
    set_mute(i,false)
 
@@ -110,6 +118,9 @@ func stop_mic():
   discard()
   AudioServer.set_input_device_active(false)
  active=false
+ sending=false
+ gate_until=0
+ finger_down=false
  level=0.
  encoder.reset()
 
@@ -128,8 +139,8 @@ func _process(dt):
  for i in sources.size():
   var player=sources[i]
   if player.playing and queues[i].is_empty() and now-last_packet[i]>250:player.stop()
+  player.volume_linear=gain*gains[i]
   if mute[i] or queues[i].is_empty():continue
-  player.volume_linear=gain
   if not player.playing:
    if queues[i].size()<3 and now-first_packet[i]<48:continue
    player.play()
@@ -138,7 +149,7 @@ func _process(dt):
   while not queues[i].is_empty() and playback.can_push_buffer(Codec.N):
    playback.push_buffer(queues[i].pop_front())
  if not active:return
- if not armed or link.seat<0 or not Input.is_key_pressed(KEY_V) or not get_window().has_focus():
+ if not armed or link.seat<0 or (not automatic and not finger_down and not Input.is_key_pressed(KEY_V)) or not get_window().has_focus():
   stop_mic()
   return
  var frames=roundi(AudioServer.get_input_mix_rate()*.02)
@@ -158,7 +169,9 @@ func _process(dt):
   last_mic_frame=now
   var packet=encoder.encode(data)
   level=maxf(level,encoder.peak)
-  link.publish(packet)
+  if encoder.peak>=threshold:gate_until=now+280
+  sending=not automatic or now<gate_until
+  if sending:link.publish(packet)
  if now-last_mic_frame>2000:
   mic_message="No input frames. Check the selected device."
   armed=false

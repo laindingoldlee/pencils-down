@@ -14,5 +14,156 @@
     "strength": 1.0,
     "accent": "ffcd79",
     "speakingColor": "75e4cb"
+  },
+  "layout": {
+    "shape": "round",
+    "seating": "even",
+    "boardRadiusCm": 49,
+    "personalDepthCm": 16,
+    "personalWidthCm": 32,
+    "zones": [
+      "hand",
+      "board",
+      "resources",
+      "purchases",
+      "deck",
+      "discard",
+      "objectives",
+      "score",
+      "abilities",
+      "dice"
+    ]
+  },
+  "camera": {
+    "autoFollow": false,
+    "transition": 0.35,
+    "minZoom": 0.8,
+    "maxZoom": 1.5
+  },
+  "session": {
+    "mode": "realtime",
+    "order": "clockwise",
+    "first": -1,
+    "teams": 0,
+    "clock": "none",
+    "seconds": 60,
+    "bots": 0,
+    "difficulty": "normal",
+    "personality": "balanced",
+    "undo": "safe",
+    "disconnect": "skip",
+    "late": "open",
+    "spectators": false,
+    "expansions": [],
+    "houseRules": [],
+    "victory": "sandbox",
+    "target": 5
+  },
+  "options": {
+    "expansions": {
+      "tide": [
+        "Tide • Double even berths",
+        "潮汐 • 偶數泊位雙倍得分"
+      ],
+      "cargo": [
+        "Cargo • Private cards and dice",
+        "貨物 • 手牌與骰子"
+      ]
+    },
+    "houseRules": {
+      "short": [
+        "Short trips • Three rings",
+        "短途 • 最多三格"
+      ]
+    }
+  },
+  "environment": {
+    "theme": "lighthouse",
+    "time": "sunset",
+    "weather": "clear",
+    "light": "lanterns",
+    "motion": true,
+    "quality": "ultra"
+  },
+  "audio": {
+    "acoustics": "wood",
+    "duck": true,
+    "voice": 1,
+    "music": 0.6,
+    "ambience": 0.35,
+    "weather": 0.5,
+    "pieces": 1,
+    "avatars": 0.7,
+    "ui": 0.8,
+    "announcements": 0.8
+  },
+  "avatar": {
+    "height": 1,
+    "size": 1,
+    "personality": "curious",
+    "idleRate": 1,
+    "gaze": true,
+    "accessory": "none",
+    "colors": false,
+    "clothing": "original",
+    "aura": "none"
+  },
+  "preferences": {
+    "language": "en",
+    "text": 1,
+    "colorblind": false,
+    "tooltips": true,
+    "legal": true,
+    "autoEnlarge": true,
+    "speed": 1,
+    "haptics": false,
+    "confirm": true,
+    "sensitivity": 1,
+    "shake": 0,
+    "trails": true,
+    "impact": false
+  },
+  "rules": [
+    [
+      "Practice",
+      "練習",
+      "Select any ship, then an empty ring. The crew reacts to the move. Open the workshop with B to try cards, tokens and dice.",
+      "選擇任一艘船，再選空泊位。按 B 開啟工作台，試用卡牌、籌碼和骰子。"
+    ],
+    [
+      "Playing online",
+      "線上遊戲",
+      "Pick seats with E. Set the game under Host, then use Friends to create a table or join with an invite. You control your own ship online.",
+      "按 E 選座位數。在房主設定遊戲，再從好友建立或加入房間。連線時只能控制自己的船。"
+    ],
+    [
+      "Scoring",
+      "計分",
+      "In a points game, sail to a free ring to score. Reach the target to win. Sandbox play has no finish line.",
+      "積分模式中，駛入空泊位即可得分。先達到目標者獲勝。自由模式無終點。"
+    ],
+    [
+      "Views",
+      "視角",
+      "Space leans over the board. L turns your head. Esc returns to your seat. Use the camera menu to inspect a seat or follow a move.",
+      "空白鍵俯視桌面。按 L 環顧四周，Esc 返回座位。透過鏡頭選單查看座位或追蹤動作。"
+    ],
+    [
+      "Save and return",
+      "儲存與返回",
+      "Use your original invite and name on this device. Keep the private recovery key separate from your invite. Host saves and history are under Timeline.",
+      "在原裝置輸入相同的邀請碼和名稱。私人復原金鑰須與邀請碼分開保存。在時間軸存檔或查看紀錄。"
+    ]
+  ],
+  "irreversible": [
+    "reveal",
+    "draw",
+    "roll"
+  ],
+  "motion": {
+    "anticipation": 0.06,
+    "overshoot": 0.018,
+    "secondary": true,
+    "dealDelay": 0.065
   }
 }

@@ -131,6 +131,7 @@ func run():
     check(stage.practicing and link.capacity==6 and not stage.options.count.disabled,"previous size restored")
     layout(6)
     stage.queue_free()
+    await create_timer(.35).timeout
     await process_frame
     if not failed: print("PASS final seat move, per-seat reactions, reduced motion, guest replacement and practice reset")
     quit(1 if failed else 0)

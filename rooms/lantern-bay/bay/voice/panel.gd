@@ -29,6 +29,13 @@ var flags=[]
 var toggles=[]
 var signal_bar
 var signal_text
+var watch
+var push
+var enhanced=false
+var levels=[]
+
+func word(en,zh):
+ return room.label(en,zh) if enhanced else en
 
 func field(x,y,w,placeholder,length):
  var edit=room.at(LineEdit.new(),box,x,y,w,43,0.,0.,true)
@@ -46,6 +53,7 @@ func field(x,y,w,placeholder,length):
 
 func configure(main,subtitle="Four seats   /   Invite friends on any network. Only voice is shared."):
  room=main
+ enhanced=room.has_method("seat_badge_position")
  add_child(link)
  add_child(mix)
  mix.configure(room,link)
@@ -66,6 +74,13 @@ func configure(main,subtitle="Four seats   /   Invite friends on any network. On
  join=room.button(box,"Join room",230,157,190,42,func():connect_room(false))
  copy=room.button(box,"Copy invite",30,157,190,42,copy_invite,0.,0.,true)
  leave=room.button(box,"Leave",440,157,190,42,func():link.leave())
+ if enhanced:
+  watch=room.button(box,"Watch",440,157,190,42,func():connect_room(false,true))
+  push=room.button(box,"Hold to talk",230,157,190,42,func():pass)
+  push.button_down.connect(func():
+   mix.finger_down=true
+   mix.start_mic())
+  push.button_up.connect(mix.stop_mic)
  result=room.txt(box,"",31,204,598,30,15,room.BRASS,room.BOLD,0)
  result.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
  room.plate(box,30,244,600,1,0.,0.,"ffffff22","00000000",0)
@@ -109,7 +124,7 @@ func configure(main,subtitle="Four seats   /   Invite friends on any network. On
 func arrange():
  for pair in flags:pair[0].free()
  for node in people.get_children():node.free()
- for a in [flags,positions,rows,toggles]:a.clear()
+ for a in [flags,positions,rows,toggles,levels]:a.clear()
  var count=link.names.size()
  scroll.scroll_vertical=0
  people.custom_minimum_size=Vector2(565,maxi(120,40*count))
@@ -122,9 +137,15 @@ func arrange():
   badge.hide()
   var y=i*40
   positions.append(room.txt(people,"",1,y,161,34,13,"9dbcbf",room.BOLD,0))
-  var line=room.txt(people,"",163,y,265,34,16,room.MILK,room.BOLD,0)
+  var line=room.txt(people,"",151,y,153 if enhanced else 265,34,16,room.MILK,room.BOLD,0)
   line.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
   rows.append(line)
+  if enhanced:
+   var level_control=room.at(HSlider.new(),people,310,y+6,108,25,0.,0.,true)
+   level_control.value=100
+   level_control.tooltip_text=word("Player volume","個別音量")
+   level_control.value_changed.connect(func(v):mix.gains[i]=v/100.)
+   levels.append(level_control)
   toggles.append(room.button(people,"Mute",434,y,128,34,func():
    mix.set_mute(i,not mix.mute[i])
    update()))
@@ -136,30 +157,33 @@ func toggle():
   room.hud.hide()
   update()
  else:
+  if enhanced:link.supplied_key=""
   nick.release_focus()
   code.release_focus()
   room.hud.visible=not room.hud_hidden
-func connect_room(host):
+func connect_room(host,observe=false):
  if link.sock:return
  nick.release_focus()
  code.release_focus()
  if not host and code.text.strip_edges()=="":
   result.text="Paste an invite first."
   return
+ link.watch_requested=observe
  link.open(nick.text,"" if host else code.text)
 func copy_invite():
- if link.seat<0:return
+ if not link.connected():return
  DisplayServer.clipboard_set(code.text)
  result.text="Invite copied. Send it privately to your friends."
 func arm():
  mix.stop_mic()
  mix.armed=link.seat>=0 and not mix.armed
  mix.mic_message=""
+ if mix.automatic and mix.armed:mix.start_mic()
  nick.release_focus()
  code.release_focus()
  update()
 func update():
- var joined=link.seat>=0
+ var joined=link.connected()
  create.visible=link.sock==null
  join.visible=link.sock==null
  leave.visible=link.sock!=null
@@ -172,17 +196,36 @@ func update():
   code.text="%s-%s-%s-%s"%[k.left(4),k.substr(4,4),k.substr(8,4),k.right(4)]
  result.text=link.state if not joined else "Connected     /     "+str(link.capacity-link.names.count(""))+" of "+str(link.capacity)+" seats"
  button.text=entry_label if not joined else ("Mic    V" if mix.armed else "Listen    T")
- talk.disabled=not joined
+ if enhanced:
+  watch.visible=link.sock==null
+  watch.text=word("Watch","旁觀")
+  create.text=word("Create room","建立房間")
+  join.text=word("Join room","加入房間")
+  copy.text=word("Copy invite","複製邀請碼")
+  leave.text=word("Leave","離開") if joined else word("Cancel","取消")
+  nick.placeholder_text=word("Your name","玩家名稱")
+  code.placeholder_text=word("Paste an invite to join","貼上邀請碼")
+  push.visible=link.seat>=0 and mix.armed and not mix.automatic
+  push.text=word("Hold to talk","按住說話")
+  if joined:
+   result.text=(word("Watching","旁觀中") if link.spectating else word("Connected","已連線"))+"   ·   %d / %d"%[link.capacity-link.roster_names.count(""),link.capacity]
+ talk.disabled=link.seat<0
  for i in link.names.size():
   var half=(i+1)*2
   var position="LEFT" if half<link.capacity else ("ACROSS" if half==link.capacity else "RIGHT")
   var number=(maxi(0,link.seat)+i+1)%link.capacity+1
+  if enhanced:
+   var a=room.decor.relative_angle(i+1)
+   position=word("ACROSS","對面") if is_equal_approx(a,PI) else (word("LEFT","左邊") if a<PI else word("RIGHT","右邊"))
+   levels[i].set_value_no_signal(mix.gains[i]*100)
+   levels[i].editable=link.names[i]!="" and not link.spectating
   positions[i].text=position if link.capacity==4 else "%02d   /   %s"%[number,position]
-  rows[i].text=link.names[i] if link.names[i]!="" else "Open seat"
-  toggles[i].disabled=link.names[i]==""
-  toggles[i].text="Unmute" if mix.mute[i] else "Mute"
+  rows[i].text=link.names[i] if link.names[i]!="" else word("Open seat","空位")
+  toggles[i].disabled=link.names[i]=="" or link.spectating
+  toggles[i].text=word("Unmute","取消靜音") if mix.mute[i] else word("Mute","靜音")
 func _input(e):
  if not (e is InputEventKey and e.keycode==KEY_V):return
+ if mix.automatic or (enhanced and room.prefs.busy()):return
  if not e.pressed:mix.stop_mic()
  elif not e.echo and mix.armed and not nick.has_focus() and not code.has_focus():
   mix.start_mic()
@@ -192,11 +235,19 @@ func _process(_dt):
  var joined=link.seat>=0
  var enabled=joined and mix.armed
  signal_bar.visible=mix.active
- if mix.active:signal_text.text="LIVE    /    Release V to stop"
- if joined:button.text="Mic    V" if enabled else "Listen    T"
+ if mix.active:
+  signal_text.text=word("LIVE   /   Release to stop","傳送中   /   放開停止")
+  if mix.automatic:signal_text.text=word("Voice activated   /   Live","語音啟動   /   傳送中") if mix.sending else word("Voice activated   /   Ready","語音啟動   /   待命")
+ if joined:button.text=word("Mic auto","自動麥克風") if enabled and mix.automatic else (word("Mic    V","麥克風 V") if enabled else word("Listen    T","聆聽 T"))
+ elif enhanced:button.text=word("Watch   T","旁觀 T") if link.spectating else word("Friends  T","好友 T")
  if panel.visible:
-  talk.text="Disable mic" if enabled else "Enable mic"
+  talk.text=word("Disable mic","關閉麥克風") if enabled else word("Enable mic","開啟麥克風")
   status.text="Join to listen. Your mic starts off." if not joined else ("Hold V to talk. Release to stop." if enabled else "Listening only. Enable the mic to use push-to-talk.")
+  if enhanced:
+   if link.spectating:status.text=word("Spectators have no voice access.","旁觀者無法使用語音。")
+   elif not joined:status.text=word("Join to listen. Your mic starts off.","加入後即可聆聽，麥克風預設關閉。")
+   elif mix.automatic:status.text=word("Voice detection is on. Disable mic to stop." if enabled else "Enabling your mic starts automatic voice detection.","語音偵測中。請關閉麥克風以停止。" if enabled else "開啟麥克風即啟用自動語音偵測。")
+   else:status.text=word("Hold V or the talk button. Release to stop.","按住 V 或說話按鈕，放開停止。") if enabled else word("Listen only. Enable the mic for push-to-talk.","僅聆聽。開啟麥克風後可按住說話。")
   if mix.mic_message!="":status.text=mix.mic_message
   level.size.x=598.*clampf(sqrt(mix.level)*1.8,0.,1.)
  for i in link.names.size():
