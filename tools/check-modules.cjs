@@ -23,7 +23,7 @@ async function run() {
   page.on('request', r => requested.push(r.url()));
   const games = registry.catalog.games;
   const click = async selector => page.locator(selector).first().click();
-  const pick = async id => click('[data-act=select][data-k="' + id + '"]');
+  const pick = async id => { await click('.shelfButton'); await click('[data-act=select][data-k="' + id + '"]'); };
   const emit = async (event, data) => {
     const r = await page.evaluate(([name, payload]) => Hub.api.emit(name, payload), [event, data]);
     assert.ok(r.ok, JSON.stringify(r));
@@ -34,9 +34,34 @@ async function run() {
     assert.equal(await page.locator('.gcard').count(), games.length);
     assert.equal(requested.filter(url => url.includes('/games/')).length, 0);
     await page.fill('#homeName', 'Module test');
+    await click('#nameForm label:has(input[value=owl])');
     await click('#goBtn');
     await page.waitForFunction(() => !!Hub.api.st);
     const code = await page.evaluate(() => Hub.api.st.code);
+    assert.equal(await page.evaluate(() => Hub.api.st.players[0].avatar), 'owl');
+    await click('[data-act=invite]');
+    await page.waitForFunction(() => document.querySelector('#invite img')?.naturalWidth > 0);
+    await click('#invite [data-act=close-panel]');
+    await click('[data-act=edit-me]');
+    await click('#profileDlg label:has(input[value=raccoon])');
+    await click('#profileDlg button[type=submit]');
+    await page.waitForFunction(() => Hub.api.st.players[0].avatar === 'raccoon');
+    const friend = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await friend.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
+    await friend.route('**/foyer/gallery.mjs', route => route.abort());
+    await friend.goto(origin + '/' + code);
+    await friend.waitForSelector('#goBtn:enabled');
+    await friend.fill('#homeName','Guest');
+    await friend.locator('#nameForm label:has(input[value=owl])').click();
+    await friend.click('#goBtn');
+    await friend.waitForFunction(() => window.Hub?.api.st?.players.length === 2);
+    await page.waitForFunction(() => Hub.api.st.players[1]?.avatar === 'owl');
+    await friend.reload();
+    await friend.waitForFunction(() => window.Hub?.api.st?.players[1]?.avatar === 'owl');
+    await friend.click('[data-act=leave]');
+    await page.waitForFunction(() => Hub.api.st.players.length === 1);
+    await friend.close();
+    console.log('PASS invite, character choice, fallback, rejoin and leave');
     await emit('addBot');
     await emit('addBot');
     await page.waitForFunction(() => Hub.api.st.players.length === 3);
@@ -48,7 +73,7 @@ async function run() {
         links.map(link => link.getAttribute('href'))), game.styles);
       await click('[data-act=start]');
       await page.waitForFunction(id => Hub.api.st.game?.id === id &&
-        document.title !== 'Game Night' && !!document.querySelector('#main > section:not([role=status])'), game.engine);
+        document.title !== 'Lantern Table' && !!document.querySelector('#main > section:not([role=status])'), game.engine);
       assert.ok((await page.locator('#main').innerText()).trim());
       await emit('toRoom');
       await page.waitForFunction(() => !Hub.api.st.game);

@@ -186,3 +186,70 @@ test('room and desktop voice health routes remain available', async () => {
   assert.equal(await (await fetch(origin + '/healthz')).text(), 'ok');
   assert.deepEqual(await (await fetch(origin + '/lantern/health')).json(), { voice: 1, seats: 4 });
 });
+
+test('the shared lobby serves its own room, loader, portraits and licenses without a game dependency', async () => {
+  const html = await (await fetch(origin)).text();
+  assert.match(html, /foyer\/room\.css/);
+  const root = path.join(__dirname, '../rooms/lantern-bay/web');
+  const deps = JSON.parse(fs.readFileSync(path.join(root, 'dependencies.json')));
+  const { createHash } = require('node:crypto');
+  for (const {file, sha256} of deps.filter(d => !d.file.startsWith('builds/'))) {
+    const response = await fetch(origin + '/bay/lib/' + file, { redirect: 'manual' });
+    assert.equal(response.status, 200, file);
+    assert.equal(createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex'), sha256);
+  }
+  for (const name of ['watchroom','boat','fox','owl','raccoon']) {
+    const response = await fetch(origin + '/bay/' + name + '.glb', { redirect: 'manual' });
+    const bytes = Buffer.from(await response.arrayBuffer());
+    assert.equal(bytes.toString('ascii',0,4), 'glTF', name);
+    assert.equal(bytes.readUInt32LE(8),bytes.length);
+  }
+  for (const id of ['fox','owl','raccoon','lantern-bay']) {
+    const pic = await fetch(origin + '/foyer/' + id + '.webp', { redirect: 'manual' });
+    assert.equal(pic.headers.get('content-type'), 'image/webp');
+    await pic.arrayBuffer();
+  }
+  for (const name of ['licenses/three.js.txt','licenses/anime.txt','licenses/tween.js.txt','DM-OFL.txt','Lora-OFL.txt']) {
+    const r = await fetch(origin + '/bay/' + name);
+    assert.ok(r.ok && (await r.text()).length > 200);
+  }
+  for (const url of ['/bay/server.cjs','/bay/bay/project.godot','/bay/tabletop/table.json'])
+    assert.equal((await fetch(origin+url, {redirect:'manual'})).status,404);
+});
+
+test('lobby characters belong to players through profile changes, games, reconnects and restore', async t => {
+  const [host,friend,legacy] = await Promise.all(['captain01','sailor002','visitor03'].map(id=>seat(t,id)));
+  const {code} = await host.ok('create',{...host.identity,avatar:'owl'});
+  await friend.ok('join',{...friend.identity,avatar:'owl',code});
+  await legacy.ok('join',{...legacy.identity,code});
+  await until(()=>host.state?.players.length===3);
+  const faces = c=>c.state.players.map(p=>p.avatar);
+  assert.deepEqual(faces(host),['owl','owl','raccoon']);
+  assert.equal((await friend.ask('profile',{avatar:'<img>',name:'Changed'})).ok,false);
+  await friend.ok('profile',{avatar:'fox',pid:host.identity.pid,color:5});
+  await until(()=>host.state.players[1].avatar==='fox');
+  assert.deepEqual(faces(host),['owl','fox','raccoon']);
+  assert.equal(host.state.players[1].name,friend.identity.name);
+  assert.ok(!host.state.players.some(p=>'secret' in p));
+  const choice=registry.catalog.games.find(g=>g.client);
+  if (choice) {
+    await host.ok('select',{game:choice.id});
+    await host.ok('start');
+    await until(()=>friend.state?.game);
+    assert.equal((await friend.ask('profile',{avatar:'raccoon'})).ok,false);
+    assert.deepEqual(faces(friend),['owl','fox','raccoon']);
+    await host.ok('toRoom');
+  }
+  friend.close();
+  const again=await seat(t,friend.identity.pid);
+  await again.ok('join',{...again.identity,code,avatar:'owl'});
+  await until(()=>again.state?.players.length===3);
+  assert.deepEqual(faces(again),['owl','fox','raccoon']);
+  await host.ok('addBot');
+  await until(()=>again.state.players.length===4);
+  assert.ok(['fox','owl','raccoon'].includes(again.state.players[3].avatar));
+  const fresh=await seat(t,'returner4');
+  await fresh.ok('restore',{...fresh.identity,code:'PTZZ',avatar:'raccoon'});
+  await until(()=>fresh.state?.players.length===1);
+  assert.deepEqual(faces(fresh),['raccoon']);
+});

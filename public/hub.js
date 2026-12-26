@@ -1,3 +1,4 @@
+import { setRoom, lookHome, setMotion } from './foyer/stage.mjs';
 import { openSession } from './game-session.mjs';
 
 // The catalog is built by the server from the installed game folders.
@@ -62,7 +63,18 @@ function codeFromUrl() {
   return m ? m[1].toUpperCase() : '';
 }
 
+const crew = { fox: 'Fern', owl: 'Otis', raccoon: 'Pip' };
+const castID = id => Object.hasOwn(crew, id) ? id : 'fox';
+// A remembered name alone never auto-joins an invitation from another tab.
+function sessionStorageRoom(code) {
+  try {
+    if (code !== undefined) sessionStorage.setItem('lt.room', code);
+    return sessionStorage.getItem('lt.room');
+  } catch { return null; }
+}
 const S = {
+  avatar: castID(store.get('lt.avatar')),
+  lowMotion: store.get('lt.still') === 'yes' || matchMedia('(prefers-reduced-motion: reduce)').matches,
   st: null, offset: 0, connected: false, everConnected: false,
   code: codeFromUrl(), name: store.get('pd.name') || '',
   joined: false, joining: false, homeError: '', built: '', arm: null,
@@ -92,20 +104,26 @@ function avatar(pid, size) {
   const nm = p ? p.name : '?';
   const initial = (Array.from(nm.trim())[0] || '?').toUpperCase();
   const crown = S.st && S.st.hostPid === pid ? '<span class="crown" title="Host"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 8.5l4.5 4L12 5l4.5 7.5 4.5-4-2 11H5z" fill="#FFD84A" stroke="#8A6500" stroke-width="1.4" stroke-linejoin="round"/></svg></span>' : '';
-  return `<span class="av${p && !p.connected ? ' off' : ''}" data-avatar="${esc(pid)}" style="--hue:${hueOf(pid)};${size ? `--s:${size}px` : ''}" aria-hidden="true">${esc(initial)}${crown}</span>`;
+  return `<span class="av${p && !p.connected ? ' off' : ''}" data-avatar="${esc(pid)}" style="--hue:${hueOf(pid)};${size ? `--s:${size}px` : ''}" aria-hidden="true">${p?.avatar ? portrait(p.avatar) : esc(initial)}${crown}</span>`;
 }
 
 /* ---------- connection ---------- */
 const socket = io({ autoConnect: false });
 socket.on('connect', () => {
   S.connected = true; S.everConnected = true;
-  if (S.code && S.name && (S.joined || !S.st)) join(S.code, S.name, true);
+  // A new invitation always gets a character choice. A returning seat resumes directly.
+  if (S.code && S.name && (S.joined || sessionStorageRoom() === S.code)) join(S.code, S.name, true);
   render();
 });
 socket.on('disconnect', () => { S.connected = false; render(); });
 socket.on('state', st => {
   S.offset = st.serverNow - Date.now();
   S.st = st;
+  const me = player(st.you);
+  if (me?.avatar) {
+    S.avatar = castID(me.avatar);
+    store.set('lt.avatar', S.avatar);
+  }
   S.joined = true;
   render();
 });
@@ -118,6 +136,7 @@ socket.on('fx', fx => {
   catch (err) { active.fail(err); }
 });
 socket.on('kicked', () => {
+  sessionStorageRoom('');
   S.st = null; S.joined = false; S.code = ''; S.built = '';
   S.homeError = 'The host removed you from that room.';
   history.replaceState(null, '', '/');
@@ -131,30 +150,32 @@ function emit(event, payload) {
   });
 }
 function joined(code) {
-  S.code = code; S.homeError = '';
+  S.code = code; S.homeError = ''; sessionStorageRoom(code);
   if (location.pathname !== '/' + code) history.replaceState(null, '', '/' + code);
 }
 async function join(code, name, quiet) {
+  if (S.joining) return;
   S.joining = true;
-  let res = await emit('join', { code, name, pid: PID, secret: SECRET, color: myColor() });
+  let res = await emit('join', { code, name, pid: PID, secret: SECRET, avatar: S.avatar, color: myColor() });
   // The server restarted and forgot the room: bring it back with the same code.
   if (!res.ok && res.gone && S.st && S.st.code === code) {
     const st = S.st;
-    res = await emit('restore', { code, name, pid: PID, secret: SECRET, hostPid: st.hostPid, hostName: nameOf(st.hostPid), selected: st.selected, settings: st.settings });
+    res = await emit('restore', { code, name, pid: PID, secret: SECRET, avatar: S.avatar, color: myColor(), hostPid: st.hostPid, hostName: nameOf(st.hostPid), selected: st.selected, settings: st.settings });
     if (res.ok && st.game) toast('The server restarted, so that game ended. You’re back in the room.');
   }
   S.joining = false;
   if (res.ok) joined(res.code);
   else {
     S.joined = false; S.st = null; S.built = '';
-    if (res.gone) { S.code = ''; history.replaceState(null, '', '/'); }
+    if (res.gone) { sessionStorageRoom(''); S.code = ''; history.replaceState(null, '', '/'); }
     S.homeError = res.error || (quiet ? '' : 'Couldn’t join that room.');
   }
   render();
 }
 async function create(name) {
+  if (S.joining) return;
   S.joining = true; render();
-  const res = await emit('create', { name, pid: PID, secret: SECRET, color: myColor(), prefs: savedPrefs() });
+  const res = await emit('create', { name, pid: PID, secret: SECRET, avatar: S.avatar, color: myColor(), prefs: savedPrefs() });
   S.joining = false;
   if (res.ok) joined(res.code);
   else S.homeError = res.error || 'Couldn’t start a room.';
@@ -198,7 +219,8 @@ function render() {
     S.built = '';
   }
   wasPlaying = !!st?.game;
-  document.title = 'Game Night';
+  document.title = 'Lantern Table';
+  if (!st || st.game) showFoyer(!st, st);
   $('roomchip').innerHTML = st ? `Room <b>${esc(st.code)}</b>` : '';
   if (!st) {
     renderHome(main);
@@ -210,7 +232,7 @@ function render() {
     if (!st.game) {
       renderRoom(main, st);
     } else if (active?.client?.render) {
-      document.title = (active.client.title || choice.name) + ' · Game Night';
+      document.title = (active.client.title || choice.name) + ' · Lantern Table';
       active.client.render(main, st);
     } else {
       const message = active && !active.error ? 'Loading game…' : 'This game could not load. Refresh to try again.';
@@ -253,7 +275,9 @@ function fitGame() {
 /* The room's sticky start bar sits just above the emote bar, whatever height that is. */
 if (window.ResizeObserver) new ResizeObserver(() => {
   const bar = $('emotebar');
-  document.documentElement.style.setProperty('--emote-h', (bar.hidden ? 0 : bar.offsetHeight) + 'px');
+  requestAnimationFrame(() => {
+    document.documentElement.style.setProperty('--emote-h', (bar.hidden ? 0 : bar.offsetHeight) + 'px');
+  });
 }).observe($('emotebar'));
 let fitT = null;
 window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitGame, 120); });
@@ -266,57 +290,105 @@ function renderNotice() {
   el.innerHTML = html; el.hidden = !html;
 }
 
-/* home */
+/* The room is independent of the match DOM. Keep the scene and inputs alive on
+   socket updates. A game or its own full-screen setup takes over the display. */
+function portrait(id) {
+  return `<img class="face" src="/foyer/${castID(id)}.webp" width="72" height="72" alt="">`;
+}
+function picker(selected) {
+  return `<fieldset class="cast"><legend>Choose your character</legend><div>${Object.entries(crew).map(([id, name]) =>
+    `<label><input type="radio" name="avatar" value="${id}" ${id === castID(selected) ? 'checked' : ''} aria-label="${name} the ${id}">
+      <span>${portrait(id)}<strong>${name}</strong></span></label>`).join('')}</div></fieldset>`;
+}
+function syncMotion() {
+  document.body.classList.toggle('still', S.lowMotion);
+  $('motion').setAttribute('aria-pressed',String(S.lowMotion));
+  setText('motion', S.lowMotion ? 'Resume motion' : 'Pause motion');
+  setMotion(S.lowMotion);
+}
+function setCharacter(id) {
+  if (S.st || S.joining) return;
+  S.avatar = castID(id);
+  store.set('lt.avatar', S.avatar);
+  const el = document.querySelector('#nameForm input[value="'+S.avatar+'"]');
+  if (el) el.checked = true;
+  showFoyer(true, null);
+}
+document.addEventListener('change', e => {
+  if (e.target.matches('#nameForm [name=avatar]')) setCharacter(e.target.value);
+});
+let shelfKey, lastRoom;
+function showFoyer(visible, st) {
+  const room = st?.code || '';
+  const library = $('library'), invite = $('invite');
+  document.body.classList.toggle('bay', visible);
+  document.body.classList.toggle('waitingRoom', !!(visible && st));
+  document.querySelector('.shelfButton').hidden = !visible;
+  if (!visible || lastRoom !== room) {
+    library.close(); invite.close();
+    if (lastRoom !== room || st?.game) $('profileDlg')?.close();
+    invite.replaceChildren();
+  }
+  lastRoom = room;
+  if (!visible) { setRoom(null); return; }
+  syncMotion();
+  setRoom({players:st?.players || [], you:st?.you, avatar:S.avatar, choose:setCharacter});
+  const key = [room, st?.selected, isHost()].join('/');
+  if (key !== shelfKey) {
+    shelfKey = key;
+    const filter = $('shelfSearch')?.value || '';
+    library.innerHTML = `
+      <div class="shelfTop"><div class="rowTitle"><h2 id="shelfTitle">Game library</h2>${closeButton}</div>
+      <input type="search" placeholder="Find a game" id="shelfSearch" aria-label="Find a game" value="${esc(filter)}">
+      <p class="muted">${!st ? 'Create a room to choose a game.' : isHost() ? 'Choose what to play together.' : 'Your host chooses the game.'}</p></div>
+      <div class="games">${GAME_LIST.map(g => gameCard(g,st)).join('')}</div>
+      <p id="noGames" hidden>No matching games.</p>`;
+    const search = () => {
+      let count = 0;
+      const query = $('shelfSearch').value.trim().toLowerCase();
+      library.querySelectorAll('.gcard').forEach(card => {
+        card.hidden = !card.textContent.toLowerCase().includes(query);
+        if (!card.hidden) count++;
+      });
+      $('noGames').hidden = count > 0;
+    };
+    $('shelfSearch').oninput = search;
+    search();
+  }
+  if (st && !invite.firstElementChild) {
+    invite.innerHTML = `<div class="rowTitle"><h2 id="inviteTitle">Invite friends</h2>${closeButton}</div>
+      <img src="/qr/${esc(room)}.svg" alt="Scan to join the room" width="188" height="188">
+      <strong class="bayCode">${esc(room)}</strong><code id="inviteLink">${esc(location.origin+'/'+room)}</code>
+      <button type="button" class="btn primary" data-act="copy">${ui('copy')}Copy invite link</button>
+      <p id="copyResult" role="status"></p>`;
+  }
+}
+const closeButton = '<button type="button" class="closeBay" data-act="close-panel" aria-label="Close">×</button>';
 function renderHome(main) {
   const key = 'home:' + S.code;
   if (S.built !== key) {
     S.built = key;
     main.innerHTML = `
-    <section class="hero">
-      <div class="herocopy">
-        <p class="kicker">Live party games in your browser</p>
-        <h1>Gather the group. <span>Pick a game.</span> Play.</h1>
-        <p class="lede">Start a room, send your friends the link, and play together on any phone or laptop. No accounts, just a name.</p>
-        <ul class="perks">
-          <li>${ui('check', 16)}No sign-ups</li>
-          <li>${ui('check', 16)}${GAME_LIST.filter(g => g.ready).length} games</li>
-          <li>${ui('check', 16)}Practice bots</li>
-        </ul>
-      </div>
-      <div class="entry">
-        <form id="nameForm" class="field">
-          <label for="homeName">Your name</label>
-          <input id="homeName" maxlength="20" autocomplete="nickname" enterkeyhint="go" placeholder="e.g. Mei" value="${esc(S.name)}" aria-describedby="homeError">
-        </form>
-        ${S.code ? `
-          <button type="submit" form="nameForm" class="btn primary big block" id="goBtn">Join room <b class="codefont">${esc(S.code)}</b>${ui('arrow')}</button>
-          <button type="button" class="linkbtn center" data-act="forget-code">Start a different room instead</button>` : `
-          <button type="submit" form="nameForm" class="btn primary big block" id="goBtn">Start a new room${ui('arrow')}</button>
-          <div class="divider"><span>or join a friend’s room</span></div>
-          <form id="codeForm" class="coderow">
-            <input id="homeCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Four-letter room code" enterkeyhint="go">
-            <button type="submit" class="btn big">Join</button>
-          </form>`}
-        <p class="formerror" id="homeError" role="alert"></p>
-      </div>
-    </section>
-    <section class="section">
-      <header class="sechead"><h2>The games</h2><p class="muted">Start a room, then the host picks one.</p></header>
-      <div class="games">${GAME_LIST.map(g => gameCard(g)).join('')}</div>
-    </section>
-    <section class="section">
-      <header class="sechead"><h2>How it works</h2></header>
-      <ol class="steps">
-        <li><b>Start a room</b><span>One person starts it and shares the link or QR code. Everyone else types a name. No accounts.</span></li>
-        <li><b>React</b><span>Tap the emotes at the bottom of the screen. They float up above your avatar for everyone.</span></li>
-        <li><b>Pick and play</b><span>The host picks a game, sets the house rules and starts it for the whole room.</span></li>
-        <li><b>Go again</b><span>When a game ends, play again or head back to the room and pick another one.</span></li>
-      </ol>
+    <section class="entryBay">
+      <div class="bayKicker">Lantern Bay</div>
+      <h1>${S.code ? 'Join '+esc(S.code) : 'Take a seat'}</h1>
+      <form id="nameForm">
+        ${picker(S.avatar)}
+        <label class="bayLabel" for="homeName">Your name</label>
+        <input id="homeName" maxlength="20" autocomplete="nickname" enterkeyhint="go" placeholder="Enter a name" value="${esc(S.name)}" aria-describedby="homeError">
+        <button type="submit" class="btn primary big block" id="goBtn">${S.code ? 'Join room' : 'Create a room'}${ui('arrow',20)}</button>
+      </form>
+      ${S.code ? '<button type="button" class="linkbtn center" data-act="forget-code">Start a different room</button>' : `
+      <div class="bayDivider">or join a friend</div>
+      <form id="codeForm">
+        <input id="homeCode" maxlength="4" placeholder="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Four-letter room code" enterkeyhint="go">
+        <button type="submit" class="btn big">Join</button>
+      </form>`}
+      <p class="formerror" id="homeError" role="alert"></p>
     </section>`;
   }
   setText('homeError', S.homeError);
-  const btn = $('goBtn');
-  if (btn) btn.disabled = S.joining || !S.connected;
+  main.querySelectorAll('button[type=submit],input[name=avatar]').forEach(b => b.disabled = S.joining || !S.connected);
 }
 
 /* "Your turn" while you're in another tab or app: a chime and a flashing tab title. */
@@ -394,33 +466,36 @@ function openProfile() {
   if (!me) return;
   const old = $('profileDlg'); if (old) old.remove();
   const cur = Number.isInteger(me.color) ? me.color : HUES.indexOf(hueOf(me.pid));
-  const d = document.createElement('div');
+  const d = document.createElement('dialog');
   d.id = 'profileDlg';
-  d.className = 'dlg';
+  d.setAttribute('aria-label','Your profile');
   d.innerHTML = `<form class="dlgcard" id="profileForm">
-    <h2>You</h2>
+    <h2>Your seat</h2>
+    ${st.game ? '' : picker(me.avatar)}
     <label class="field"><span class="label">Name</span><input id="pfName" maxlength="20" value="${esc(me.name)}" autocomplete="nickname"></label>
     <div class="field"><span class="label">Avatar colour</span><div class="swatches">${HUES.map((h, i) =>
       `<button type="button" class="sw" data-sw="${i}" style="--hue:${h}" aria-label="Colour ${i + 1}" aria-pressed="${i === cur}"></button>`).join('')}</div></div>
     <div class="dlgrow"><button type="submit" class="btn primary">Save</button><button type="button" class="btn" data-close>Cancel</button></div>
   </form>`;
   document.body.appendChild(d);
+  d.addEventListener('close', () => d.remove(), {once:true});
+  d.showModal();
   let pick = cur;
   d.addEventListener('click', e => {
     const sw = e.target.closest('[data-sw]');
     if (sw) { pick = Number(sw.dataset.sw); d.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', String(x === sw))); }
-    if (e.target === d || e.target.closest('[data-close]')) d.remove();
+    if (e.target === d || e.target.closest('[data-close]')) d.close();
   });
-  d.addEventListener('keydown', e => { if (e.key === 'Escape') d.remove(); });
   d.querySelector('form').addEventListener('submit', async e => {
     e.preventDefault();
     e.stopPropagation();
     const name = String($('pfName').value || '').replace(/\s+/g, ' ').trim().slice(0, 20);
     if (!name) { $('pfName').focus(); return; }
-    const r = await emit('profile', { name, color: pick });
+    const avatar = d.querySelector('input[name=avatar]:checked')?.value;
+    const r = await emit('profile', { name, color: pick, avatar });
     if (!r.ok) { toast(r.error || 'Couldn’t save that.'); return; }
     S.name = name; store.set('pd.name', name); store.set('gn.color', String(pick));
-    d.remove();
+    d.close();
   });
   $('pfName').focus();
   $('pfName').select();
@@ -429,18 +504,18 @@ function openProfile() {
 /* room */
 function renderRoom(main, st) {
   S.built = 'room:' + st.code;
-  if (active?.client?.lobby?.(main, st)) return;
+  if (active?.client?.lobby?.(main, st)) { showFoyer(false, st); return; }
+  showFoyer(true, st);
   const host = isHost();
-  const link = location.origin + '/' + st.code;
   const crowd = st.players.map(p => {
     const kick = host && p.pid !== st.you
       ? `<button type="button" class="linkbtn${armed('kick', p.pid) ? ' armed' : ''}" data-act="kick" data-k="${esc(p.pid)}">${armed('kick', p.pid) ? 'sure?' : 'remove'}</button>` : '';
     const promote = host && p.pid !== st.you && p.connected && !p.bot
       ? `<button type="button" class="linkbtn${armed('make-host', p.pid) ? ' armed' : ''}" data-act="make-host" data-k="${esc(p.pid)}">${armed('make-host', p.pid) ? 'make host?' : 'make host'}</button>` : '';
     const mine = p.pid === st.you;
-    return `<li>${mine ? `<button type="button" class="avbtn" data-act="edit-me" title="Change your name or colour" aria-label="Change your name or colour">${avatar(p.pid)}<span class="pen" aria-hidden="true">${ui('pen', 12)}</span></button>` : avatar(p.pid)}<span class="nm">${esc(p.name)}</span><span class="sub">${mine ? '<button type="button" class="linkbtn" data-act="edit-me">you · edit</button>' : (p.bot ? `<span class="pill">${ui('bot', 13)}bot</span>` : (p.connected ? '' : '<span class="pill away">away</span>'))}${promote}${kick}</span></li>`;
+    return `<li>${mine ? `<button type="button" class="avbtn" data-act="edit-me" title="Change character, name or colour" aria-label="Change character, name or colour">${avatar(p.pid)}<span class="pen" aria-hidden="true">${ui('pen', 12)}</span></button>` : avatar(p.pid)}<span class="nm">${esc(p.name)}</span><span class="sub">${mine ? '<button type="button" class="linkbtn" data-act="edit-me">you · edit</button>' : (p.bot ? `<span class="pill">${ui('bot', 13)}bot</span>` : (p.connected ? '' : '<span class="pill away">away</span>'))}${promote}${kick}</span></li>`;
   }).join('');
-  const cards = GAME_LIST.map(g => gameCard(g, st)).join('');
+
   const sel = choices.get(st.selected);
   const external = choices.get(st.external?.id);
   let settings = '';
@@ -455,34 +530,27 @@ function renderRoom(main, st) {
   }
   const online = st.players.filter(p => p.connected).length;
   const start = !sel ? '<span>No games are installed.</span>' : host
-    ? `<span class="startsel"><span class="gico" style="--gh:${sel.hue ?? 260}" aria-hidden="true">${svg(sel.icon || UI.pen)}</span><span><span class="eyebrow">Up next · ${online} player${online === 1 ? '' : 's'} here</span><b>${esc(sel.name)}</b></span></span><button type="button" class="btn primary big" data-act="start" ${active?.client ? '' : 'disabled'}>Start game${ui('arrow')}</button>`
-    : `<span class="startsel"><span class="gico" style="--gh:${sel.hue ?? 260}" aria-hidden="true">${svg(sel.icon || UI.pen)}</span><span><span class="eyebrow">Up next</span><b>${esc(sel.name)}</b></span></span><span class="muted waiting"><span class="dotpulse" aria-hidden="true"></span>Waiting for ${esc(nameOf(st.hostPid))} to start</span>`;
+    ? `<button type="button" class="btn primary big block" data-act="start" ${active?.client ? '' : 'disabled'}>Start game${ui('arrow')}</button>`
+    : `<p role="status">Waiting for ${esc(nameOf(st.hostPid))} to start</p>`;
+  const previousSettings = main.querySelector('details.bayOptions');
+  const settingsOpen = previousSettings?.dataset.id === st.selected ? previousSettings.open : !!active?.client?.lobby;
+  const rosterScroll = main.querySelector('.crowd')?.scrollTop || 0;
   keepFocus(main, () => {
     main.innerHTML = `
-    <section class="panel">
-      ${external ? `<div class="banner"><strong>${esc(external.name)} is open.</strong><a class="btn primary" href="${esc(st.external.url)}">Go to ${esc(external.name)}</a>${host ? '<span class="muted">Or pick another game below to bring everyone back.</span>' : ''}</div>` : ''}
-      <div class="invitebox">
-        <div class="invitetext">
-          <div class="eyebrow">Room code</div><div class="code">${esc(st.code)}</div>
-          <code id="inviteLink">${esc(link)}</code>
-          <div><button type="button" class="btn" data-act="copy">${ui('copy')}Copy invite link</button></div>
-        </div>
-        <figure class="qr"><img src="/qr/${esc(st.code)}.svg" alt="QR code for the invite link" width="132" height="132"><figcaption>Scan to join</figcaption></figure>
-      </div>
-    </section>
-    ${scoreboard(st)}
-    ${reactionBoard(st)}
-    <section class="panel">
-      <header class="panel-head"><h2>In the room <span class="count">${st.players.length}</span></h2>${host ? `<span class="row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn" data-act="addBot">${ui('bot')}Add a bot</button><span class="muted">Bots play by the rules, not well. Good for practice.</span></span>` : '<span class="muted">Tap an emote below to react</span>'}</header>
+    <section class="waitingBay">
+      <div class="rowTitle"><h1>Room <span class="bayCode">${esc(st.code)}</span></h1>
+      <button type="button" class="btn" data-act="invite">${ui('copy',16)} Invite</button></div>
+      ${external ? `<div class="banner"><a class="btn primary" href="${esc(st.external.url)}">Return to ${esc(external.name)}</a></div>` : ''}
+      <div class="rowTitle"><h2>At the table · ${online}</h2>${host ? `<button type="button" class="linkbtn" data-act="addBot">+ Add a bot</button>` : ''}</div>
       <ul class="crowd">${crowd}</ul>
-    </section>
-    <section class="panel">
-      <header class="panel-head"><h2>Pick a game</h2><span class="muted">${host ? 'You’re the host, so you choose.' : 'The host chooses.'}</span></header>
-      <div class="games">${cards}</div>
-      <div class="settings">${settings}</div>
-      <div class="leaverow"><button type="button" class="linkbtn" data-act="leave">Leave the room</button></div>
-    </section>
-    <div class="startrow" role="region" aria-label="Start the game">${start}</div>`;
+      <div class="rowTitle"><h2>Up next</h2><button class="linkbtn" data-act="library">${host ? 'Change game' : 'See games'}</button></div>
+      ${sel ? `<div class="baySelected"><span class="gico" style="--gh:${sel.hue ?? 260}" aria-hidden="true">${svg(sel.icon || UI.pen)}</span><span><strong>${esc(sel.name)}</strong><small>${esc(sel.players)}</small></span></div>` : ''}
+      ${settings ? `<details class="bayOptions" data-id="${active?.client ? esc(st.selected) : ''}" ${settingsOpen || active?.error ? 'open' : ''}><summary>${sel?.instructions ? 'How to play' : 'Game settings'}</summary><div class="settings">${settings}</div></details>` : ''}
+      ${start}
+      <button type="button" class="linkbtn center" data-act="leave">Leave room</button>
+      ${scoreboard(st)}${reactionBoard(st)}
+    </section>`;
+    main.querySelector('.crowd').scrollTop = rosterScroll;
   });
 }
 
@@ -498,14 +566,27 @@ document.addEventListener('click', async e => {
     catch (err) { session.fail(err); return; }
   }
   switch (act) {
+    case 'library': $('library').showModal(); $('shelfSearch').focus(); break;
+    case 'close-panel': b.closest('dialog').close(); break;
+    case 'invite': $('invite').showModal(); break;
+    case 'center': lookHome(); break;
+    case 'motion':
+      S.lowMotion = !S.lowMotion; store.set('lt.still', S.lowMotion ? 'yes' : 'no'); syncMotion(); break;
     case 'forget-code': S.code = ''; S.homeError = ''; history.replaceState(null, '', '/'); render(); break;
     case 'copy': {
       const link = location.origin + '/' + st.code;
-      try { await navigator.clipboard.writeText(link); toast('Invite link copied.'); }
-      catch (err) { const r = document.createRange(); r.selectNodeContents($('inviteLink')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Link selected. Copy it to send to friends.'); }
+      try { await navigator.clipboard.writeText(link); setText('copyResult', 'Invite link copied.'); toast('Invite link copied.'); }
+      catch (err) { const r = document.createRange(); r.selectNodeContents(document.querySelector('dialog[open] #inviteLink') || $('inviteLink')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); setText('copyResult','Link selected. Copy it to send to friends.'); toast('Link selected. Copy it to send to friends.'); }
       break;
     }
-    case 'select': st.selected = k; render(); emit('select', { game: k }); break;
+    case 'select':
+      if (!isHost() || st.game) break;
+      $('library').close();
+      if (st.selected !== k) {
+        const r = await emit('select', { game: k });
+        if (!r.ok) toast(r.error || 'Could not change games.');
+      }
+      break;
     case 'start': {
       b.disabled = true;
       const r = await emit('start');
@@ -521,6 +602,7 @@ document.addEventListener('click', async e => {
     case 'again': b.disabled = true; emit('again'); break;
     case 'leave':
       await emit('leave');
+      sessionStorageRoom('');
       S.st = null; S.joined = false; S.code = ''; S.built = ''; S.homeError = '';
       history.replaceState(null, '', '/');
       render();
@@ -531,14 +613,15 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   const id = e.target.id;
   if (id !== 'nameForm' && id !== 'codeForm') return;
+  if (S.joining) return;
   const name = String($('homeName').value || '').replace(/\s+/g, ' ').trim().slice(0, 20);
   if (!name) { S.homeError = 'Type your name first.'; render(); $('homeName').focus(); return; }
   S.name = name; store.set('pd.name', name);
   if (id === 'codeForm') {
     const code = String($('homeCode').value || '').trim().toUpperCase();
     if (!/^[A-Z]{4}$/.test(code)) { S.homeError = 'Room codes are four letters.'; render(); return; }
-    join(code, name);
-  } else if (S.code) join(S.code, name);
+    join(code, name); render();
+  } else if (S.code) { join(S.code, name); render(); }
   else create(name);
 });
 document.addEventListener('input', e => {
@@ -579,6 +662,7 @@ async function boot() {
     if (!response.ok) throw new Error('Unable to fetch games');
     S.catalog = await response.json();
     GAME_LIST = S.catalog.games;
+    setText('shelfCount',String(GAME_LIST.filter(g => g.ready).length));
     for (const game of GAME_LIST) choices.set(game.id, game);
     Shared.emotes.set(S.catalog.emotes);
   } catch (err) {

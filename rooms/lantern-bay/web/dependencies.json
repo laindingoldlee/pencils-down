@@ -1,0 +1,47 @@
+[
+  {
+    "file": "build/three.core.min.js",
+    "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/build/three.core.min.js",
+    "sha256": "61ba0df005b05991361d040d8ff670e1aadfd0ce7aeebd1fdb0725957a8957de"
+  },
+  {
+    "file": "build/three.webgpu.min.js",
+    "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/build/three.webgpu.min.js",
+    "sha256": "4164104213767dcf6933f86096a8f25d93b95723dab2cf420e2cb3209067698f"
+  },
+  {
+    "file": "build/three.tsl.min.js",
+    "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/build/three.tsl.min.js",
+    "sha256": "d1da99ed9d68cf5ec7d80d80b0ba7660bcd023296b98422e44b69ce29afc98b0"
+  },
+  {
+    "file": "examples/jsm/loaders/GLTFLoader.js",
+    "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/loaders/GLTFLoader.js",
+    "sha256": "67ac5551fdafa6e349bd80c8f8e5e39c136d6b2fb1ad647db9abb21dc86f9e4a"
+  },
+  {
+    "file": "examples/jsm/utils/BufferGeometryUtils.js",
+    "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/utils/BufferGeometryUtils.js",
+    "sha256": "fda7e946b8e0b5ab39b779206589e7a1079a22eb24efb89d7223e03fdfb1f751"
+  },
+  {
+    "file": "lib/anime.esm.min.js",
+    "url": "https://raw.githubusercontent.com/juliangarnier/anime/v4.1.3/lib/anime.esm.min.js",
+    "sha256": "0b6d17419a109847fbf583f9f2ec5036441eaac81379d9bd1a7e954074813c9b"
+  },
+  {
+    "file": "dist/tween.esm.js",
+    "url": "https://raw.githubusercontent.com/tweenjs/tween.js/v25.0.0/dist/tween.esm.js",
+    "sha256": "095e3b8c30a67342dbabf27887cedd50558e0c491adcf31655d6ee58b91e5b74"
+  },
+  {
+    "file": "builds/ammo.wasm.js",
+    "url": "https://raw.githubusercontent.com/kripken/ammo.js/c8779e60159d428f11ff1eb553dc9b6b6e2d317a/builds/ammo.wasm.js",
+    "sha256": "8481c5250507d3f2c0cecff7cc55a34727f52f96590a2304556a43ca4cf4e0b3"
+  },
+  {
+    "file": "builds/ammo.wasm.wasm",
+    "url": "https://raw.githubusercontent.com/kripken/ammo.js/c8779e60159d428f11ff1eb553dc9b6b6e2d317a/builds/ammo.wasm.wasm",
+    "sha256": "de36b300b25d244a79ae56ef0e7fee5efe2a3281f346a134945eef0b2fbaa5d8"
+  }
+]
