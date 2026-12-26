@@ -233,3 +233,9 @@ body:has(.du-play) .emotebar .elbl{color:#eee}
   body:has(.du-play) .etoggle{padding:2px;font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){.du *{transition:none!important}}
+.du-front{display:block;width:min(100%,320px);height:auto;max-height:54dvh;object-fit:contain;margin:6px auto 12px;border-radius:8px}
+.du-tiles .du-front{width:100%;margin:0 0 6px}
+.du-details{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:8px 0}
+.du-details .du-front{flex:1 1 200px;min-width:0}
+.du-details p{flex:1 1 160px;overflow-wrap:anywhere}
+.du-conflict .du-btn{display:block;text-align:left;font-weight:bold}

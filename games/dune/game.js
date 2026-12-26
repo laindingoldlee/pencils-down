@@ -11,7 +11,18 @@ module.exports = {
   base: '/games/dune',
   engine: require('./engine'),
   routes(router) {
-    let preview;
+    // Reuse the existing offline table's public WebP restorations. These
+    // endpoints have no access to the match, hidden piles or player state.
+    let preview,fronts;
+    router.get('/front/:id.webp',(req,res)=>{
+      const id=req.params.id;
+      if(!require('./dune-content').definitions.has(id))return res.sendStatus(404);
+      fronts ||= require('../../tools/dune/table-3d/build/cards.json');
+      const source=fronts[id]?.img;
+      if(!source?.startsWith('data:image/webp;base64,'))return res.sendStatus(404);
+      res.type('image/webp').set('Cache-Control','public, max-age=300')
+        .send(Buffer.from(source.split(',')[1],'base64'));
+    });
     router.get('/table-3d.html', async (_req, res, next) => {
       try {
         preview ||= require('../../tools/dune/table-3d/standalone.cjs')();

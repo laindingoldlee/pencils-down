@@ -16,19 +16,36 @@ Each expansion has a separate switch. Standard plays to 10. Rise of Ix enables E
 - Two seats get a non-scoring House Hagal rival. For solo practice, add at least one bot. Bots play normal seats. Military and Economic change placement preferences. Difficulty changes how much variation the bots allow in their move rankings.
 - Joining after the draft starts gives a spectator view. Reconnecting with the same browser identity resumes a seat. The host can cover a disconnected seat one decision at a time. As with the other in-room games, a server restart loses the match.
 
-## What's provisional
+## Printed components
 
-The rules and examples were adapted from the supplied 2020 game rules and both expansion booklets. The [publisher FAQ](https://www.direwolfdigital.com/assets/dune/DUNE_IMPERIUM_FAQ_22-12-14.pdf) covers extra timing clarifications. This is a practice implementation. Do not use its component text as a reference for the printed game.
+The online room uses 244 non-Hagal designs. Each rule has a permanent `printId` that identifies the corresponding front in the local 3D table. Opening a market card, the conflict title, a player's leader, your hand in **Cards & tech**, or your intrigues shows the corresponding restoration. The server sends only the requesting player's private choices and cards. Printed front requests contain a design ID and no room state.
 
-- The introductory inventory repeats examples and uses original practice cards to fill the deck sizes. The exact distributions, card faces, leader abilities, tech tiles, conflicts, intrigues and House Hagal draws still need checking against the physical sets. Counts alone do not establish card accuracy.
-- All 14 leader slots have playable abilities. Several use simplified powers, including Helena, Tessia, Hundro, Ilesa, Armand and Yuna. The leader selector describes the powers actually used by this build.
-- Straightforward effects resolve automatically. Interactive effects can be ordered in the choices panel. The engine does not yet handle every timing window, influence loss, interrupt, mandatory discard, win-triggered intrigue, or alternative way to pay a cost. In particular, this version handles voluntary specimen releases during the owner's turns. It uses a simplified two-player House Hagal deck and does not implement the separate solo campaign rules.
-- The desert background and illustrated vignettes are original artwork. No booklets, screenshots or commercial card images are shipped.
+| Component | Classic | Rise of Ix | Immortality |
+| --- | ---: | ---: | ---: |
+| Imperium copies | 67 | 35 | 30 |
+| Intrigue copies | 40 | 17 | 15 |
+| Conflict pool before tier selection | 18 | 4 | 0 |
+| Leaders | 8 | 6 | 0 |
+| Tech tiles | 0 | 18 | 0 |
+| Tleilaxu draw pile before dealing | 0 | 0 | 18 |
+
+Corrino Genes and From the Tanks cost one and two specimens respectively. Reclaimed Forces remains available outside the draw pile. Six Skirmishes have separate IDs. Starter and reserve substitutions follow the selected expansions and variant.
+
+## What still needs playtesting
+
+The online rules cover all printed designs, with targeted regression tests for individual interactions. The inventory tests check identities and quantities. A legal move or a finished bot match alone cannot establish that every outcome matches the printed game.
+
+- The engine resolves many unconditional effects immediately. It offers choices for costs, targets, opponents, combat rewards and some ordering decisions. Combinations of several automatic triggers may still need finer ordering, especially simultaneous gains, returning a card after a copy was trashed, and interrupted purchases.
+- Physical copies of one design share a key within a player's piles. Effects that move one of multiple identical cards may need per-copy tracking.
+- Voluntary specimen release is offered to the active decision maker. Two-player games still use the simplified non-scoring rival. Solo campaigns are outside this module.
+- **Open 3D table** still starts a separate, local, partly manual game. Its artwork is shared with the room. Its move resolver is separate.
 
 ## Development
 
-Run `npm test -- dune` with Node 18 or newer. Run the room normally with `npm ci` and `npm start`.
+Run `npm ci` and `npm test -- dune` from the repository root with Node 18 or newer. Use `GAME_MODULES=dune npm start` to run a Dune-only lobby.
 
-- `games/dune/dune-content.js` defines the practice components, board spaces and research paths.
-- `games/dune/engine.js` computes the legal moves for each match revision. Human and bot moves use the same resolver. Private zones stay on the server except for the owning player's hand, intrigue and special knowledge.
-- `games/dune/public/` contains the room client, isolated styles and compressed artwork. The lobby and game share the existing Socket.IO room, host and scoreboard.
+- `games/dune/printed.js` declares the effects and abilities keyed by printed ID. Use the exact inventory ID when adding or correcting a definition. Keep the short card and leader keys stable.
+- `games/dune/dune-content.js` checks IDs and deck membership, then builds the physical copy pools from `tools/dune/Dune-Imperium-Inventory.json`. A missing or duplicate rule prevents the module from loading.
+- `games/dune/engine.js` generates legal choices, checks seat and revision, and resolves human and bot decisions. Keep private selections and effect metadata out of other seats' views.
+- `games/dune/test/printed.test.js` checks the catalogue against the 3D front manifest and exercises printed examples through the public move API. Add a regression for each rule correction.
+- `games/dune/game.js` serves individual WebP fronts from the existing table bundle. Keep private scans and rulebooks out of the repository.
