@@ -9,8 +9,11 @@ Use the scenarios that exercise the change. Run temporary rooms against a local 
 3. Drag the table at default zoom, zoom under the cursor, pinch off center, lift one finger, rotate and recenter. A tap selects one object. A drag, pinch, canceled pointer or navigation key while typing spends nothing. Test equivalent focus and tap controls. Check for cropped text, overlapping prompts and controls trapped beneath a drawer.
 4. Inspect another seat. Hover previews, tap pins, cycle targets and return to the saved camera. Repeat with touch, keyboard and reduced motion. Opening a public board must preserve any draft in the player's own hand.
 5. At each seat rotation, customize the zoom and stage a move. Inspect a printed piece. Its text should be upright. Press Back once and verify that the view, pending choice and game revision are unchanged.
+6. Fill all private hand slots. At default zoom in each camera, test the centre, price and action symbol of every card against the actual visible hit polygon. A tilted rectangle can project into a trapezoid with bare table inside its bounding box. Check that the player panel, zoom controls and turn bar leave each target reachable in portrait and landscape.
 
 ## Does each action tell the truth?
+
+- Deal a position with two available actions on one piece, just one on another, a blocked move, a partially met objective and a fully met one. Check the marks as the turn changes, the hand fills, a discount changes, a player undoes a move or a spectator joins. Compare the count on each objective with the engine. Check that hidden pieces never carry another seat’s private eligibility marks.
 
 - Try zero, one, maximum and mixed unit or payment choices. Walk the full server-legal set, including exact exchange totals and optional skips. Check legal highlights and the projected cost, reward, source and destination. Verify a preview leaves the authoritative revision unchanged, a single confirmation advances it once, and a repeated or stale confirmation cannot charge twice.
 - Run the tutorial using physical targets rather than relying entirely on Next. Start it before a draft and during play. Try skipping, restarting, switching languages, disconnecting and leaving. Confirm the sample cannot send real actions and return uses the latest live revision.
