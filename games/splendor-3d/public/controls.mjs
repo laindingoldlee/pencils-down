@@ -1,0 +1,101 @@
+// The WebGL renderer uses a focal multiplier. In overhead view the market
+// runs from z = -49 to +36 and the bank sits in front of it. Fit both
+// between the top and bottom controls even when the screen is very short.
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+const mix = (a, b, t) => a + (b - a) * t;
+export const home = () => ({ x: 0, z: 0, zoom: 1 });
+export function tableCamera(w, h, t, offset) {
+  const aspect = w / h, compact = aspect < 1.22;
+  const available = clamp((h - 125) / h, .48, .864);
+  // In portrait the private ledger also provides direct access to cards at
+  // the edges. Give the central playing area the available horizontal space.
+  const top = 242 * Math.min(.91 * aspect / (compact ? 88 : 139), available / 95);
+  const seated = compact ? Math.min(1.43, 2.37 * aspect) : Math.min(1.87, aspect * 1.39, 1.07 + h / 900);
+  return {
+    w, h, pitch: mix(compact ? -1.14 : -.705, -Math.PI / 2, t),
+    eye: [offset.x, mix(compact ? 112 : 88, 121, t), mix(compact ? 49 : 106, -3.8, t) + offset.z],
+    fov: mix(seated, top, t) * offset.zoom
+  };
+}
+
+// Invert the same fixed-yaw projection that places the accessible controls.
+// Keeping y = 0 under the cursor makes a pinch and a pan one operation.
+export function tablePoint({ w, h, pitch, eye, fov }, point) {
+  const x = (2 * point.x - w) / (fov * h), y = (h - 2 * point.y) / (fov * h);
+  const c = Math.cos(pitch), s = Math.sin(pitch), den = -(s + c * y);
+  if (den < .045) return null;
+  const range = eye[1] / den;
+  return { x: eye[0] + x * range, z: eye[2] + (-c + y * s) * range };
+}
+export function navigate(w, h, t, offset, from, to, factor) {
+  const next = { ...offset, zoom: clamp(offset.zoom * factor, .69, 3.75) };
+  const a = tablePoint(tableCamera(w, h, t, offset), from);
+  const b = tablePoint(tableCamera(w, h, t, next), to);
+  if (a && b) {
+    next.x = clamp(offset.x + a.x - b.x, -74, 74);
+    next.z = clamp(offset.z + a.z - b.z, -68, 59);
+  }
+  return next;
+}
+
+export function bindManipulation(area, { available, shift, fit }) {
+  const fingers = new Map();
+  let origin, dragging = false;
+  function point(e) {
+    const bounds = area.getBoundingClientRect();
+    return { x: e.clientX - bounds.left, y: e.clientY - bounds.top };
+  }
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  function sample() {
+    const [p, q] = fingers.values();
+    return q ? { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, span: Math.max(12, distance(p, q)) }
+      : { ...p, span: 0 };
+  }
+  function startDrag() {
+    dragging = true;
+    area.classList.add('lb-dragging');
+    // Transfer capture away from the card or chip after the drag threshold.
+    // The subsequent click can no longer activate the original button.
+    for (const id of fingers.keys()) if (!area.hasPointerCapture(id)) area.setPointerCapture(id);
+  }
+  const valid = e => available() && !e.target.closest('.sj-player');
+  area.addEventListener('pointerdown', e => {
+    if (!valid(e) || e.button !== 0 || fingers.size >= 2) return;
+    fingers.set(e.pointerId, point(e));
+    origin = sample();
+    if (fingers.size > 1) startDrag();
+  });
+  area.addEventListener('pointermove', e => {
+    if (!fingers.has(e.pointerId) || !available()) return;
+    fingers.set(e.pointerId, point(e));
+    const p = sample();
+    if (!dragging) {
+      if (distance(origin, p) < (e.pointerType === 'touch' ? 8 : 5)) return;
+      startDrag();
+    }
+    shift(origin, p, origin.span ? p.span / origin.span : 1);
+    origin = p;
+    e.preventDefault();
+  });
+  function finish(e) {
+    if (!fingers.delete(e.pointerId)) return;
+    if (fingers.size) origin = sample();
+    else {
+      dragging = false;
+      area.classList.remove('lb-dragging');
+    }
+  }
+  area.addEventListener('pointerup', finish);
+  area.addEventListener('pointercancel', finish);
+  area.addEventListener('lostpointercapture', e => { if (e.target === area) finish(e); });
+  area.addEventListener('pointerleave', e => { if (!dragging) finish(e); });
+  area.addEventListener('wheel', e => {
+    if (!valid(e)) return;
+    e.preventDefault();
+    const p = point(e), unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? area.clientHeight : 1;
+    shift(p, p, Math.exp(-clamp(e.deltaY * unit * (e.ctrlKey ? .008 : .0016), -.55, .55)));
+  }, { passive: false });
+  area.addEventListener('dblclick', e => {
+    if (valid(e) && !e.target.closest('button')) fit();
+  });
+}

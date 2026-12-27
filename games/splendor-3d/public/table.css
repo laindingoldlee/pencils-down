@@ -223,7 +223,7 @@ body:has(.lb-solid){overflow:hidden}
  .lb-solid .sj-party .sj-player.lb-me:not(:hover):not(:focus-visible) .sj-ledger{display:none}
 }
 .lb-loupe{position:fixed;inset:0;margin:0;border:0;padding:0;background:transparent;color:#ffefd7;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;touch-action:none;cursor:grab}
-.lb-loupe::backdrop{background:transparent}
+.lb-loupe::backdrop,.lb-solid.lb-showcase .sj-reveal::backdrop{background:transparent;backdrop-filter:none}
 .lb-loupe:active{cursor:grabbing}
 .lb-loupe>div{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);display:flex;gap:15px;align-items:center;padding:8px 12px 8px 18px;border:1px solid #d5b57588;background:#0e2029ed;border-radius:17px;width:max-content;max-width:95vw;font:15px Georgia,serif;pointer-events:none}
 .lb-loupe button{pointer-events:auto;white-space:nowrap}
@@ -236,3 +236,62 @@ body:has(.lb-solid){overflow:hidden}
 .lb-solid.lb-showcase .sj-reveal[data-begin] .sj-reveal-title{position:absolute;top:7%;left:50%;transform:translateX(-50%);width:max-content}
 .lb-solid.lb-showcase .sj-reveal[data-begin] .sj-reveal-time{position:absolute;bottom:13%;left:50%;transform:translateX(-50%)}
 .lb-solid:has(.sj-reveal[open]) :is(.sj-party,.sj-header,.sj-dock,.lb-ptt,.lb-call){visibility:hidden}
+
+/* Projected pieces and the felt share one draggable input surface. */
+.lb-solid.lb-room .lb-projection{pointer-events:auto;touch-action:none;cursor:grab}
+.lb-solid .sj-stage button.lb-hit{touch-action:none}
+/* Project the same affordability star as the classic market, inside the
+   live hit polygon. Anchoring it to the corner leaves the prices clear. */
+.lb-solid .sj-stage button.lb-hit.sj-afford::before{
+ display:grid!important;place-items:center;pointer-events:none;position:absolute;
+ right:8%;bottom:8%;width:clamp(13px,22cqw,22px);height:clamp(13px,22cqw,22px);
+ font-size:clamp(12px,19cqw,21px);line-height:1;color:#fff2ae;border-radius:50%;
+ background:#271605de;box-shadow:inset 0 0 0 1px #f9cc6c
+}
+.lb-solid .lb-projection.lb-dragging,.lb-solid .lb-projection.lb-dragging *{cursor:grabbing!important}
+.lb-room .lb-zoom{display:none}
+.lb-solid:not(.lb-looking):not(:has(dialog[open])) .lb-zoom{
+ display:flex;align-items:center;position:absolute;right:max(14px,1.5vw);bottom:max(78px,10.2svh);
+ z-index:16;background:#091922eb;border:1px solid #d8b4747d;border-radius:12px;box-shadow:0 7px 19px #02071057;
+ overflow:hidden
+}
+.lb-solid .lb-zoom button{
+ display:flex;justify-content:center;align-items:center;gap:6px;min-width:43px;height:42px;
+ font:21px/1 Georgia,serif;color:#ffedc7;border-radius:0
+}
+.lb-solid .lb-zoom [data-zoom=fit]{font-size:15px;padding:0 9px;border-inline:1px solid #f0c28244}
+.lb-solid .lb-zoom output{font-size:12px;color:#c2dbda;min-width:33px;font-variant-numeric:tabular-nums}
+.lb-solid .lb-zoom button:hover:enabled{background-color:#93e9d327}
+.lb-solid .lb-zoom button:disabled{opacity:.4}
+.lb-solid .lb-zoom button:focus-visible{outline-offset:-3px}
+.lb-room .sj-more summary,.lb-room .sj-options,.lb-room .sj-preview{background:#0b202bf5}
+.lb-room .sj-menu .sj-options .lb-detail:not([hidden]){display:block}
+.lb-solid .sj-party button.sj-player:not(.lb-me){min-height:37px}
+.lb-solid .sj-party .sj-player:not(.lb-me):is(:hover,:focus-visible) .sj-ledger{display:none}
+.lb-solid .lb-dragging~.sj-preview{display:none}
+@media(max-width:860px),(max-height:610px){
+ .lb-solid .lb-zoom button{min-width:38px;height:37px}
+ .lb-solid .lb-zoom output{display:none}
+ .lb-solid:not(.lb-looking):not(:has(dialog[open])) .lb-zoom{right:8px;bottom:71px}
+ .lb-solid.lb-tall:not(.lb-looking):not(:has(dialog[open])) .lb-zoom{bottom:147px}
+ .lb-solid .sj-header .sj-round{padding:4px}
+ .lb-solid .sj-party .sj-player.lb-me{bottom:81px}
+ .lb-solid .sj-party button.sj-player:not(.lb-me){min-height:35px}
+ .lb-solid.lb-tall .sj-party .sj-player:not(.lb-me){top:53px}
+ .lb-solid.lb-tall .sj-party .sj-player.lb-me{bottom:86px;gap:4px;padding:5px}
+}
+@media(max-width:560px){
+ .lb-solid .sj-header{flex-wrap:nowrap}
+ .lb-solid.lb-room .sj-header h1{font-size:19px}
+ .lb-solid .sj-header .sj-menu{flex-wrap:nowrap;gap:4px}
+ .lb-solid.lb-room .sj-header .sj-round{display:none}
+}
+@media(max-width:360px){
+ .lb-solid.lb-room .sj-header h1{font-size:15px}
+ .lb-solid.lb-room .sj-header .sj-menu .sj-btn{padding-inline:5px!important}
+}
+@media(max-height:530px){
+ .lb-solid .sj-stage .sj-pile.lb-hit::after{
+   right:-2px;bottom:-3px;min-width:1.3em;padding:1px 3px;font-size:11px
+ }
+}

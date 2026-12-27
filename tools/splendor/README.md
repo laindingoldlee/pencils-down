@@ -4,7 +4,7 @@ This unofficial personal-room adaptation includes the base game, The Silk Road a
 
 ## Choose your artwork
 
-Select **Illuminated Manuscript**, **Medieval Tapestry** or **Original Metalwork** in the room after choosing Splendor. Each player can choose independently. **Art** changes your view during a game without sending any moves. Your browser remembers your choice if storage is enabled.
+Select **Illuminated Manuscript**, **Medieval Tapestry** or **Original Metalwork** in the room after choosing Splendor. Each player can choose independently. To change artwork during a game, open **•••** and select **Artwork**. Your browser remembers your choice if storage is enabled.
 
 ## Playing at the table
 
@@ -13,9 +13,19 @@ Select **Illuminated Manuscript**, **Medieval Tapestry** or **Original Metalwork
 3. Keep at most ten chips after each turn. Return any excess, then choose a visitor if you qualify for more than one noble. A single visitor arrives automatically. The next person may act once the turn has been settled.
 4. In the base game, at 15 prestige, everyone finishes the current round. The winner is the player with highest prestige, then fewest developments, with shared wins if still tied.
 
-The total on each player's ledger counts physical chips, including gold. **Undo** removes the last chip you selected. After confirmation, **Undo take** returns the chips and restores your turn. You can step back through your choices until another player acts, a card is reserved, someone peeks at a deck, a new card appears or the game ends. Bots wait five seconds after a reversible turn.
+The total on each player's ledger counts physical chips, including gold. Tap any chip in the selection tray to put it back. **Clear** empties the tray. Only **Take** confirms the selection. After confirmation, **Undo take** returns the chips and restores your turn. You can step back through your choices until another player acts, a card is reserved, someone peeks at a deck, a new card appears or the game ends. Bots wait five seconds after a reversible turn.
+
+When you open a development, check **You pay** for the final price after discounts. **Gold** replaces one gem of that colour. **Undo** restores it. If the card is out of reach, the preview shows the missing gems and how much gold would still be needed.
 
 Tap any player's portrait for their entire collection. The chip counts sit above overlapping columns of developments. Use **Spread cards** to reveal every full card or select an individual card to enlarge it. Other players see the tier and back of a reservation. Only its owner sees the face. The gold column holds unspent virtual gold cards as well as the physical gold count. The little numbers under the chip counts are permanent bonuses. Gold outlines and stars indicate affordable cards. **Log** lists up to 40 recent actions. **Overhead** removes the table tilt on a desktop. The game honours reduced motion.
+
+### Moving and inspecting
+
+- Hover over a player or a face-up development for a quick preview on larger screens. Tap or click to open the full details. Switch seats from the collection header, with **[** and **]**, or with the arrow keys inside a collection.
+- Press **1** through **5** to select gems in bank order. **Backspace** removes your most recent pick. **Esc** clears the tray or closes the current pop-up.
+- **O** switches between seated and overhead views. At the 3D table, drag to pan. Pinch or use the wheel to zoom around your fingers or pointer. The zoom buttons and **+** or **−** also work. Use **Fit** or **0** to recenter.
+- Right-click a 3D piece or focus it and press **I** to inspect it. Drag to turn it, scroll to zoom, then press **Esc** to put it down. **L** lets you look around the room. **Esc** returns to your table.
+- **•••** also holds the log, rules and host controls. At the 3D table, use **Graphics** to adjust the detail setting locally.
 
 The room supports spectators who arrive after play starts. A disconnected player can reconnect with the same browser identity. The host can cover one absent player's decision at a time. A rematch includes all connected players, so return to the room first to change the group. As with the other in-room games, server restarts discard an unfinished match.
 
@@ -38,6 +48,7 @@ The 2025 English booklets provided for this project govern the effects and their
 - Printed prices use white, blue, green, red, black order. Gold is always last in chip arrays. The client overlays the matching price, gem and prestige symbols for each of the 120 developments. In the manuscript and tapestry sets, the 12 noble images include their requirements in noble ID order. Original Metalwork uses the individual prints in `shared/splendor/public/art/` with a top band for prestige and the gem. Its two expansion nobles reuse existing portraits with their own costs. Keep them in sync with the deck and the two bonus nobles.
 - The host can select the first player without collecting birth dates. In the exceptional case with no available legal action the server allows a pass, so a table cannot be blocked by a player without a move.
 - Run `npm test -- splendor splendor-3d` with Node 18 or later. Start the unchanged app with `npm ci` and `npm start`. No new runtime dependency is needed.
+- For an optional local browser check, make Playwright available to Node and run `node tools/splendor/check-table.cjs`. Set `CHROMIUM_PATH` to use your own headless executable. The check opens one loopback room, plays a real purchase in both presentations and saves captures under `tools/splendor/checks/`. Add `--motion` to test animated transitions or `--quick` to skip the extra viewports and four-player games.
 - To rebuild the original WebP components from the project root, use Blender 4.3 with Cycles and the bundled studio lighting environment. Run `blender -b -P tools/splendor/chips.py` followed by `blender -b -P tools/splendor/cards.py`. Use `-- --developments` or `-- --accessories` after the cards script to rebuild a subset. For the manuscript and tapestry editions, the Blender renders live in `shared/splendor/public/art/medieval/`. Each edition has development faces (5 × 3), decks (3 × 1), nobles (4 × 3) and locations (3 × 4). Both share a sheet of marks (7 × 7) and player portraits (3 × 4, two rows per edition). The two original print sheets are in `prints/`. The shop is a separate environment plate. The browser animates the rendered components using DOM geometry and the Web Animations API. Blender is not needed on the server or the players' devices.
 
 ## References
