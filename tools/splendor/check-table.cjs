@@ -20,15 +20,15 @@ async function check() {
   const origin = 'http://127.0.0.1:' + server.address().port;
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH || undefined,
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--num-raster-threads=2']
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--num-raster-threads=2']
   });
   const page = await browser.newPage({
     viewport:{width:1280,height:800}, reducedMotion: reduced ? 'reduce' : 'no-preference', hasTouch:true
   });
-  page.setDefaultTimeout(12000);
+  page.setDefaultTimeout(35000);
   const errors = [];
   let variant = 'start';
-  const snap = name => page.screenshot({ path:join(__dirname,'checks',variant+'-'+name+'.png') });
+  const snap = name => page.screenshot({ path:join(__dirname,'checks',variant+'-'+name+'.png'),timeout:60000 });
   const locator = sel => page.locator(sel).first();
   const click = sel => locator(sel).click();
   const button = (act, key) => '[data-act="sj-' + act + '"]' + (key == null ? '' : '[data-k="' + key + '"]');
@@ -45,7 +45,8 @@ async function check() {
   async function joinSeat(name, index) {
     const peer = connect(origin, { transports:['websocket'],reconnection:false,forceNew:true });
     guests.push(peer);
-    const result = await peer.timeout(3000).emitWithAck('join', {code, pid:'merchant'+index, secret:'testmerchant'+index, name});
+    const avatar=['fox','owl','raccoon','owl'][index];
+    const result = await peer.timeout(5000).emitWithAck('join', {code, pid:'merchant'+index, secret:'testmerchant'+index, name,avatar});
     assert.ok(result.ok,JSON.stringify(result));
   }
   async function select(id) {
@@ -58,13 +59,16 @@ async function check() {
     await page.waitForSelector('.bayOptions ' + button('mod'), { state:'attached' });
   }
   async function start() {
+    const began=Date.now();
     await click('[data-act=start]:enabled');
     await wait('.sj-table');
     await ownTurn();
     if (variant.startsWith('room')) {
-      await page.waitForSelector('.lb-solid .sj-card.lb-hit',{timeout:24000});
+      // A cold shader cache under software WebGL can take longer than the DOM table.
+      await page.waitForSelector('.lb-solid .sj-card.lb-hit',{timeout:100000});
       await page.waitForFunction(() => !!document.querySelector('.sj-card.lb-hit').style.left);
     }
+    console.log(variant,'market ready in',Date.now()-began,'ms');
     await settle();
     await snap('opening');
   }

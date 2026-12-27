@@ -11,8 +11,11 @@ export function tableCamera(w, h, t, offset) {
   // the edges. Give the central playing area the available horizontal space.
   const top = 242 * Math.min(.91 * aspect / (compact ? 88 : 139), available / 95);
   const seated = compact ? Math.min(1.43, 2.37 * aspect) : Math.min(1.87, aspect * 1.39, 1.07 + h / 900);
+  // Keep tall ears and antlers above the far seat in frame. The glass and
+  // felt stay at their original scale. Short screens already have spare sky.
+  const angle = compact ? 1.14 : Math.min(.705, .168 + Math.atan(.945 / seated));
   return {
-    w, h, pitch: mix(compact ? -1.14 : -.705, -Math.PI / 2, t),
+    w, h, pitch: mix(-angle, -Math.PI / 2, t),
     eye: [offset.x, mix(compact ? 112 : 88, 121, t), mix(compact ? 49 : 106, -3.8, t) + offset.z],
     fov: mix(seated, top, t) * offset.zoom
   };

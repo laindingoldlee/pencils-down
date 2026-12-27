@@ -18,7 +18,8 @@ function session(st,api){
  const voice=createVoice(api,st.game.match,signal);
  let table, lens, hint, stage, rotation, active=false, drag, focus=0, pitch=0, yaw=0, scene, dead=false;
  let prev=0,frame,slot=-1,moved=-900,w=0,h=0,speakers={},time=0;
- let faces=[1,2,3],occupied=[],compact=innerWidth/innerHeight<1.22;
+ let faces=[],occupied=[],compact=innerWidth/innerHeight<1.22;
+ const avatarOf=(s,pid)=>s.players.find(p=>p.pid===pid)?.avatar;
  let detail='Auto', scale=1, slow=0;
  let offset=home(), adjusting=0, wasFlat, rail;
  const reduced=()=>motion.matches||api.S?.lowMotion;
@@ -50,12 +51,16 @@ function session(st,api){
   console.warn('Lantern Bay reduced view',err.message);
  }
  try{
-   scene=createScene(canvas);
+   const guests=st.game.players.filter(p=>p.pid!==st.you).slice(0,3);
+   scene=createScene(canvas,guests.map(p=>avatarOf(st,p.pid)));
    scene.loaded.then(()=>{if(!dead)view.classList.add('lb-ready')}).catch(fail);
  }catch(e){fail(e)}
  function adjust(){
   w=window.innerWidth;h=window.innerHeight;
   canvas.style.height=h+'px';
+  const seated=tableCamera(w,h,0,home());
+  const drop=Math.max(0,.705+seated.pitch)*h;
+  table?.style.setProperty('--lb-seat-drop',drop+'px');
  }
  function showLook(){
   table.classList.toggle('lb-looking',active);
@@ -120,9 +125,9 @@ function session(st,api){
   const ratio=detail==='Ultra'?Math.min(Math.max(1.65,devicePixelRatio),2.25,Math.sqrt(8350000/Math.max(1,w*h))):detail==='High'?Math.min(2,devicePixelRatio):detail==='Low'?.65:Math.min(devicePixelRatio,1.3,Math.sqrt(2700000/Math.max(1,w*h)))*scale;
   if(view.classList.contains('lb-no-gpu'))return;
   // The seated camera and overhead view share one continuous optical axis.
-  const lensState=active?{w,h,pitch:-.705+pitch,eye:[0,88,106],fov:1.86*clamp(w/(h*1.36),.66,1)}:
+  const lensState=active?{w,h,pitch:-.635+pitch,eye:[0,88,106],fov:1.86*clamp(w/(h*1.36),.66,1)}:
     tableCamera(w,h,focus,offset);
-  const cam={...lensState,ratio,looking:active,yaw,move:moves,talk,occupied,faces,shadow};
+  const cam={...lensState,ratio,looking:active,yaw,move:moves,talk,occupied,faces,shadow,still};
   const drawn=scene?.paint(time,cam);
   if(detail==='Auto'&&drawn===false&&++slow>=8){
     scale=Math.max(.65,scale-.13);slow=0;
@@ -135,11 +140,9 @@ function session(st,api){
   const others=me<0?g.players.slice(0,3):g.players.slice(me+1).concat(g.players.slice(0,me));
   const places=[[1],[0,2],[0,1,2]][others.length-1]||[];
   occupied=[0,1,2].map(i=>places.includes(i));
-  faces=[1,2,3];
+  faces=Array(3).fill(null);
   others.forEach((q,i)=>{
-    const avatar=s.players.find(p=>p.pid===q.pid)?.avatar;
-    const model=['fox','owl','raccoon'].indexOf(avatar);
-    if(model>=0)faces[places[i]]=model+1;
+    faces[places[i]]=avatarOf(s,q.pid);
   });
   speakers=Object.fromEntries(others.map((q,i)=>[q.pid,places[i]]));
   state.newMove=state.rev!==g.rev;

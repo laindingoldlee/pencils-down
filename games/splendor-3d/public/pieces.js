@@ -321,7 +321,7 @@ function inspector(root,items,still){
  return (cam,now)=>{
    if(!held)return null;
    const t=closeAt?1-clamp((now-closeAt)/230):clamp((now-start)/315);
-   if((closeAt&&t<=0)||cam.looking){held=null;return null;}
+   if((closeAt&&(still||t<=0))||cam.looking){held=null;return null;}
    const weight=still?Number(!closeAt):smooth(t);
    const dist=38;
    const d=2*dist/cam.fov*Math.min(.62,.72*cam.w/cam.h*held.p.d/held.p.w)*zoom;
@@ -340,7 +340,7 @@ export default (gl,view,buffer)=>{
  const shadowCards=mesh(gl,view,buffer,false),shadowDiscs=mesh(gl,view,buffer,true);
  let root,edition,rects,previous,revision,generation=0,disposed=false,ready=false;
  let items=[],flights=[],actions=[],showcase,lastCamera='',hot=new Map(),lastPrint='';
- let elapsed=0,still=false,lastTick=0,inspect,lastCam,zoom=0;
+ let elapsed=0,still=false,lastTick=0,inspect,lastCam,zoom=0,stillFrame='';
  const spec=new Map();
  function register(id,print){spec.set(id,print);return id;}
  const back=n=>register('back'+n,{type:'back',n});
@@ -352,7 +352,7 @@ export default (gl,view,buffer)=>{
    const before=previous,changed=revision!==g.rev;
    const step=before&&revision+1===g.rev&&!reduced;
    still=reduced;
-   items=[];actions=[];spec.clear();lastCamera='';
+   items=[];actions=[];spec.clear();lastCamera='';stillFrame='';
    function add(id,p,print,kind=0,reverse=null,tag=null){
      const item={id,p,print,kind,reverse,tag};
      items.push(item);
@@ -549,7 +549,7 @@ export default (gl,view,buffer)=>{
      const current=++generation;
      atlas.load(style).then(()=>{
        if(current!==generation||disposed)return;
-       rects=atlas.draw(spec);ready=true;
+       rects=atlas.draw(spec);ready=true;stillFrame='';
      }).catch(error=>{if(current===generation&&!disposed)options.fail(error);});
    }
    inspect=inspector(root,actions,reduced);
@@ -563,7 +563,9 @@ export default (gl,view,buffer)=>{
    for(const item of actions)aim(item.button,item.p,cam,item.kind===1||item.kind===6);
  }
  function update(cam){
-   if(!ready||!root)return;
+   // Keep the playable layout until the atlas is ready. Drawing an empty
+   // salon first queues an expensive extra frame ahead of the actual market.
+   if(!ready||!root)return false;
    root.classList.add('lb-solid');
    // Use time between frames actually submitted to the GPU. When a device
    // stalls, keep enough intermediate poses to see the flight and landing.
@@ -571,6 +573,14 @@ export default (gl,view,buffer)=>{
    elapsed+=Math.min(135,now-lastTick);
    let inspecting=inspect(cam,now);
    const reveal=showcase&&root.querySelector('.sj-reveal[open]');
+   // A stationary table needs no further GPU submissions. Keep polling focus
+   // and the camera so keyboard inspection and gestures still work when still.
+   if(still&&cam.still&&!reveal){
+     const lit=actions.filter(({button})=>button&&!button.disabled&&button.matches(':hover,:focus-visible')).map(a=>a.id);
+     const stamp=JSON.stringify([cam,lit,inspecting]);
+     if(stillFrame===stamp)return false;
+     stillFrame=stamp;
+   }else stillFrame='';
    if(reveal&&reveal.dataset.begin&&!cam.looking){
      const {enter,hold,exit}=SplendorRules.revealTime;
      const age=now-Number(reveal.dataset.begin);

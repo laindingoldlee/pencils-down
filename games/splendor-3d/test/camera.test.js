@@ -10,6 +10,15 @@ function project(cam, p) {
   const scale = cam.fov * cam.h / 2 / (s * y - c * z);
   return { x: cam.w / 2 + scale * x, y: cam.h / 2 - scale * (c * y + s * z) };
 }
+test('The seated camera clears the tallest guest while keeping the bank in reach', async () => {
+  const { tableCamera, home } = await import('../public/controls.mjs');
+  for (const [w,h] of [[844,390],[1130,760],[1280,800],[1440,900],[2560,1080]]) {
+    const cam=tableCamera(w,h,0,home());
+    const crown=project(cam,{x:0,y:50,z:-111});
+    const bank=project(cam,{x:0,y:2,z:36});
+    assert.ok(crown.y>0 && bank.y<h-55,`Seated view at ${w} × ${h}`);
+  }
+});
 test('True overhead contains the market and the chip stacks on phones and large desktops', async () => {
   const { tableCamera, home } = await import('../public/controls.mjs');
   for (const [w,h] of [[320,568], [390,844], [844,390], [1024,768], [1440,900], [2560,1080]]) {
