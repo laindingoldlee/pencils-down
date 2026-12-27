@@ -1,0 +1,2 @@
+# The browser vendor manifest verifies upstream JS bytes on every host.
+rooms/lantern-bay/web/vendor/**/*.js text eol=lf
