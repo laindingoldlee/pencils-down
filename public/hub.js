@@ -1,4 +1,5 @@
 import { setRoom, lookHome, setMotion } from './foyer/stage.mjs';
+import { shelfEntries, panorama } from './foyer/library.mjs';
 import { openSession } from './game-session.mjs';
 
 // The catalog is built by the server from the installed game folders.
@@ -16,6 +17,8 @@ const UI = {
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
   pen: '<path d="M4 20l4.2-1L19.5 7.7a2.1 2.1 0 0 0-3-3L5.2 15.8z"/><path d="M14.5 6.5l3 3"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  crown: '<path d="M4 17 2 6l6 5 4-8 4 8 6-5-2 11H4zm1 4h14"/>',
+  remove: '<path d="M6 6l12 12M6 18 18 6"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
 };
 const ui = (k, size) => svg(UI[k], ` class="ic" width="${size || 18}" height="${size || 18}"`);
@@ -23,15 +26,24 @@ const ui = (k, size) => svg(UI[k], ` class="ic" width="${size || 18}" height="${
    in the room only the selected game shows its description. */
 const compactGames = matchMedia('(max-width: 620px)');
 function gameCard(g, room) {
-  const style = `style="--gh:${g.hue ?? 260}"`;
+  const style = `style="--gh:${g.hue ?? 260}" data-title="${esc(g.id)}"`;
+  const print = panorama(g.id);
   const head = tag => `<span class="gico" aria-hidden="true">${svg(g.icon || UI.pen)}</span>
       <span class="gtext"><${tag} class="gtitle">${esc(g.name)}</${tag}><span class="tag">${g.ready ? ui('users', 14) + esc(g.players) : 'Coming soon'}</span></span>`;
   const blurb = `<p>${esc(g.blurb)}</p>`;
   if (!room) {
     return `<details class="gcard${g.ready ? '' : ' soon'}" ${style}${compactGames.matches ? '' : ' open'}>
-      <summary class="ghead">${head('h3')}<svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>${blurb}</details>`;
+      <summary class="ghead">${head('h3')}<svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>${print}${blurb}</details>`;
   }
-  return `<button type="button" class="gcard" ${style} data-act="select" data-k="${g.id}" aria-pressed="${room.selected === g.id}" ${g.ready && isHost() ? '' : 'disabled'}><span class="ghead">${head('span')}</span>${blurb}</button>`;
+  if (g.variations) {
+    const chosen = g.variations.some(v => v.id === room.selected);
+    const switches = g.variations.map(v => {
+      const title = v.id === 'splendor3d' ? '3D table' : 'Classic';
+      return `<button type="button" data-act="select" data-k="${v.id}" aria-label="Splendor · ${title}" aria-pressed="${v.id === room.selected}" ${isHost() && v.ready ? '' : 'disabled'}>${title}</button>`;
+    }).join('');
+    return `<section class="gcard bayVersions${chosen?' bayChosen':''}" ${style} aria-label="Splendor">${print}<span class="ghead">${head('span')}</span>${blurb}<div role="group" aria-label="Choose presentation">${switches}</div></section>`;
+  }
+  return `<button type="button" class="gcard" ${style} data-act="select" data-k="${g.id}" aria-pressed="${room.selected === g.id}" ${g.ready && isHost() ? '' : 'disabled'}>${print}<span class="ghead">${head('span')}</span>${blurb}</button>`;
 }
 // On a wide screen every home-page card stays open; going narrow folds them up again.
 document.addEventListener('toggle', e => {
@@ -63,8 +75,9 @@ function codeFromUrl() {
   return m ? m[1].toUpperCase() : '';
 }
 
-const crew = { fox: 'Fern', owl: 'Otis', raccoon: 'Pip' };
-const castID = id => Object.hasOwn(crew, id) ? id : 'fox';
+const {names:crew, titles, valid} = globalThis.LanternCast;
+const castID = id => valid(id) ? id : 'fox';
+const characterLabel = id => crew[castID(id)]+' · '+titles[castID(id)];
 // A remembered name alone never auto-joins an invitation from another tab.
 function sessionStorageRoom(code) {
   try {
@@ -297,8 +310,9 @@ function portrait(id) {
 }
 function picker(selected) {
   return `<fieldset class="cast"><legend>Choose your character</legend><div>${Object.entries(crew).map(([id, name]) =>
-    `<label><input type="radio" name="avatar" value="${id}" ${id === castID(selected) ? 'checked' : ''} aria-label="${name} the ${id}">
-      <span>${portrait(id)}<strong>${name}</strong></span></label>`).join('')}</div></fieldset>`;
+    `<label title="${characterLabel(id)}"><input type="radio" name="avatar" value="${id}" ${id === castID(selected) ? 'checked' : ''} aria-label="${characterLabel(id)}">
+      <span>${portrait(id)}<strong>${name}</strong></span></label>`).join('')}</div>
+    <output aria-live="polite">${characterLabel(selected)}</output></fieldset>`;
 }
 function syncMotion() {
   document.body.classList.toggle('still', S.lowMotion);
@@ -311,10 +325,15 @@ function setCharacter(id) {
   S.avatar = castID(id);
   store.set('lt.avatar', S.avatar);
   const el = document.querySelector('#nameForm input[value="'+S.avatar+'"]');
-  if (el) el.checked = true;
+  if (el) {
+    el.checked = true;
+    el.closest('.cast').querySelector('output').textContent = characterLabel(S.avatar);
+  }
   showFoyer(true, null);
 }
 document.addEventListener('change', e => {
+  if (e.target.matches('#profileDlg .cast [name=avatar]'))
+    e.target.closest('.cast').querySelector('output').textContent = characterLabel(e.target.value);
   if (e.target.matches('#nameForm [name=avatar]')) setCharacter(e.target.value);
 });
 let shelfKey, lastRoom;
@@ -347,7 +366,10 @@ function showFoyer(visible, st) {
       let count = 0;
       const query = $('shelfSearch').value.trim().toLowerCase();
       library.querySelectorAll('.gcard').forEach(card => {
-        card.hidden = !card.textContent.toLowerCase().includes(query);
+        const title = choices.get(card.dataset.title);
+        const aliases = title && GAME_LIST.find(g => g.id === title.id)?.variations?.map(v => v.name).join(' ');
+        const words = [card.textContent, aliases, card.dataset.title].join(' ').toLowerCase();
+        card.hidden = !words.includes(query);
         if (!card.hidden) count++;
       });
       $('noGames').hidden = count > 0;
@@ -508,10 +530,15 @@ function renderRoom(main, st) {
   showFoyer(true, st);
   const host = isHost();
   const crowd = st.players.map(p => {
-    const kick = host && p.pid !== st.you
-      ? `<button type="button" class="linkbtn${armed('kick', p.pid) ? ' armed' : ''}" data-act="kick" data-k="${esc(p.pid)}">${armed('kick', p.pid) ? 'sure?' : 'remove'}</button>` : '';
+    function control(action, icon, label, question) {
+      const confirm=armed(action,p.pid);
+      const text=esc((confirm?'Confirm · ':'')+label);
+      return `<button type="button" class="linkbtn seatOption${confirm?' armed':''}" title="${text}" aria-label="${text}"
+        data-act="${action}" data-k="${esc(p.pid)}">${confirm?question:ui(icon,17)}</button>`;
+    }
+    const kick = host && p.pid !== st.you ? control('kick','remove','Remove '+p.name,'Remove?') : '';
     const promote = host && p.pid !== st.you && p.connected && !p.bot
-      ? `<button type="button" class="linkbtn${armed('make-host', p.pid) ? ' armed' : ''}" data-act="make-host" data-k="${esc(p.pid)}">${armed('make-host', p.pid) ? 'make host?' : 'make host'}</button>` : '';
+      ? control('make-host','crown','Make '+p.name+' host','Make host?') : '';
     const mine = p.pid === st.you;
     return `<li>${mine ? `<button type="button" class="avbtn" data-act="edit-me" title="Change character, name or colour" aria-label="Change character, name or colour">${avatar(p.pid)}<span class="pen" aria-hidden="true">${ui('pen', 12)}</span></button>` : avatar(p.pid)}<span class="nm">${esc(p.name)}</span><span class="sub">${mine ? '<button type="button" class="linkbtn" data-act="edit-me">you · edit</button>' : (p.bot ? `<span class="pill">${ui('bot', 13)}bot</span>` : (p.connected ? '' : '<span class="pill away">away</span>'))}${promote}${kick}</span></li>`;
   }).join('');
@@ -661,9 +688,9 @@ async function boot() {
     const response = await fetch('/catalog.json', { cache: 'no-cache' });
     if (!response.ok) throw new Error('Unable to fetch games');
     S.catalog = await response.json();
-    GAME_LIST = S.catalog.games;
+    GAME_LIST = shelfEntries(S.catalog.games);
     setText('shelfCount',String(GAME_LIST.filter(g => g.ready).length));
-    for (const game of GAME_LIST) choices.set(game.id, game);
+    for (const game of S.catalog.games) choices.set(game.id, game);
     Shared.emotes.set(S.catalog.emotes);
   } catch (err) {
     console.error(err);

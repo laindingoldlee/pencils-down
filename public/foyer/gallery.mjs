@@ -4,7 +4,7 @@ import { walnut, wool } from '/bay/effects.mjs';
 import { Group, Tween, Easing } from '@tweenjs/tween.js';
 import { animate } from 'animejs';
 
-const cast = ['fox','owl','raccoon'];
+const cast = globalThis.LanternCast;
 const up = new T.Vector3(0,1,0);
 const recenter = document.getElementById('recenter');
 const brass = 0xf3b55d;
@@ -87,10 +87,10 @@ export async function createGallery(fail) {
   let models;
   try {
     await renderer.init();
-    models=await Promise.all(['watchroom','boat',...cast].map(async name=>(await loader.loadAsync('/bay/'+name+'.glb')).scene));
+    models=await Promise.all(['watchroom','boat'].map(async name=>(await loader.loadAsync('/bay/'+name+'.glb')).scene));
   } catch(error) { renderer.dispose(); throw error; }
-  const [room,boat,...actors]=models;
-  for (const actor of [boat,...actors]) finishActor(actor);
+  const [room,boat]=models, actors=new Map(), pending=new Map();
+  finishActor(boat);
   const chair = environment(scene,room);
   scene.add(boat);
   boat.scale.setScalar(.023);
@@ -105,6 +105,37 @@ export async function createGallery(fail) {
   scene.add(seats);
   const view={heading:0,tilt:0,distance:1.28};
   let root, state, key='', people=[], drag, paused=false, dirty=true, closed=false, last=0, cue, fly;
+  // A portrait click can overtake an earlier download. Populate only actors
+  // still at the table and share the GPU buffers between identical guests.
+  function seatActor(id,actor,head) {
+    function mount(model) {
+      if(closed || actor.parent!==seats) return;
+      const clone=model.clone(), parts=[];
+      clone.traverse(part=>{if(part.isMesh&&/^(Head|Eyes)/.test(part.name))parts.push(part);});
+      const joint = new T.Group();
+      joint.position.y=21;
+      for(const part of parts)joint.attach(part);
+      joint.position.y=0;
+      head.add(joint);
+      actor.add(clone);
+      dirty=true;
+    }
+    if (actors.has(id)) return mount(actors.get(id));
+    if (!pending.has(id)) {
+      const job=loader.loadAsync('/bay/'+id+'.glb').then(({scene:model})=>{
+        finishActor(model);
+        if (closed) {
+          model.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
+          return;
+        }
+        actors.set(id,model);
+        return model;
+      }).catch(error=>{if(!closed)console.warn('Missing character',id,error);})
+        .finally(()=>pending.delete(id));
+      pending.set(id,job);
+    }
+    pending.get(id).then(model=>{if(model)mount(model);});
+  }
   function center() {
     view.heading=view.tilt=0;
     recenter.hidden=true;
@@ -113,7 +144,7 @@ export async function createGallery(fail) {
   function players(update) {
     state=update;
     const home=!state.players.length;
-    const row=home ? [state.avatar,...cast.filter(c=>c!==state.avatar)].map(avatar=>({avatar,connected:true}))
+    const row=home ? [state.avatar,...cast.companions(state.avatar)].map(avatar=>({avatar,connected:true}))
       : [...state.players].sort((a,b)=>Number(b.pid===state.you)-Number(a.pid===state.you));
     const next=JSON.stringify([home,row.map(p=>[p.pid,p.avatar,p.connected,p.name])]);
     if (next===key) return;
@@ -122,42 +153,44 @@ export async function createGallery(fail) {
     for (const p of people) p.label.remove();
     const count=row.length, scale=Math.min(1, 5.65/count);
     const radius=.69+.1*scale;
+    const spacing=count<=3?.84:count===4?.65:count===5?.6:Math.PI*2/(count+1);
     people = row.map((p,i)=>{
-      const angle=i===0 ? 0 : (i%2 ? 1:-1)*Math.ceil(i/2)*(count<=3 ? .84 : count<=5 ? .76 : Math.PI*2/(count+1));
+      const side=(i%2?1:-1)*Math.ceil(i/2);
+      const angle=(side-(count%2===0?.5:0))*spacing;
       const seat=chair.clone();
       seat.scale.setScalar(scale);
       seat.rotation.y=angle;
       seat.position.set(0,0,.79*scale-radius).applyAxisAngle(up,angle);
       seats.add(seat);
-      const actor = actors[Math.max(0,cast.indexOf(p.avatar))].clone();
+      const actor = new T.Group();
       const head = new T.Group();
       actor.add(head);
       head.position.y=21;
-      const parts=[];
-      actor.traverse(part=>{if(part.isMesh&&/^(Head|Eyes)/.test(part.name))parts.push(part);});
-      for(const part of parts)head.attach(part);
       actor.scale.setScalar(scale*.01);
       actor.position.set(0,0,-radius).applyAxisAngle(up,angle);
       actor.rotation.y=angle*(count>5?1:.74);
       actor.visible=p.connected;
       seats.add(actor);
+      if(p.connected) seatActor(cast.valid(p.avatar)?p.avatar:'fox',actor,head);
       const label=document.createElement('span');
       label.textContent=p.pid===state.you?'You':p.name || '';
       label.className='atSeat';
       if (!home && p.connected && count<=5) root?.append(label);
-      return {actor,head,label,id:p.avatar,anchor:actor.position.clone().add(new T.Vector3(0,.54*scale,0))};
+      return {actor,head,label,id:p.avatar,anchor:actor.position.clone().add(new T.Vector3(0,.61*scale,0))};
     });
-    const distance=count>5 ? 1.6 : count>3 ? 1.46 : home ? 1.22 : 1.13;
+    const distance=count>=5 ? 1.66 : count===4 ? 1.5 : home ? 1.22 : count===3 ? 1.26 : 1.13;
     fly?.stop();
     timing.removeAll();
     if (paused) view.distance=distance;
     else fly=new Tween(view,timing).to({distance},670).easing(Easing.Cubic.Out).start();
     center();
   }
+  let viewWidth=0;
   const observer=new ResizeObserver(resize);
   function resize() {
     const w=root.clientWidth, h=root.clientHeight;
     if(!w || !h)return;
+    viewWidth=w;
     renderer.setPixelRatio(Math.min(1.5,devicePixelRatio,Math.sqrt(1620000/(w*h))));
     renderer.setSize(w,h,false);
     camera.aspect=w/h;
@@ -181,14 +214,29 @@ export async function createGallery(fail) {
       });
       boat.rotation.y=-.72+(paused ? 0 : .14*Math.sin(.00058*time));
       renderer.render(scene,camera);
+      const labels=[];
       people.forEach(({label,anchor})=>{
         if(!label.isConnected)return;
         const v=anchor.clone();
         if (innerWidth<=800) v.y=.042;
         v.project(camera);
-        label.hidden=v.z>1||v.z<0||Math.abs(v.x)>.97||Math.abs(v.y)>.94;
-        label.style.left=((v.x+1)*50)+'%';
+        const behindSidebar=innerWidth>800&&v.x<-.75;
+        label.hidden=behindSidebar||v.z>1||v.z<0||Math.abs(v.x)>.94||Math.abs(v.y)>.94;
+        if(label.hidden)return;
+        const x=(v.x+1)*viewWidth/2;
+        labels.push({x,label});
+        label.style.left=x+'px';
         label.style.top=((1-v.y)*50)+'%';
+      });
+      // Bound each tag by the seats on either side, including when the
+      // camera is turned. Full names remain in the accessible player list.
+      labels.sort((a,b)=>a.x-b.x);
+      labels.forEach(({x,label},i)=>{
+        const left=i?x-labels[i-1].x:2*(x-(innerWidth>800?viewWidth*.09:0));
+        const right=i+1<labels.length?labels[i+1].x-x:2*(viewWidth-x);
+        const width=Math.floor(Math.min(left,right))-4;
+        if(width<33)label.hidden=true;
+        else label.style.setProperty('--tag-space',width+'px');
       });
       if (!root.dataset.live) {
         root.dataset.live='true';
@@ -240,7 +288,7 @@ export async function createGallery(fail) {
       closed=true;signaler.abort();observer.disconnect();timing.removeAll();cue?.cancel();
       renderer.setAnimationLoop(null);
       const resources=new Set();
-      for(const group of [scene,chair,...actors])group.traverse(o=>{
+      for(const group of [scene,chair,...actors.values()])group.traverse(o=>{
         if (o.isMesh) {resources.add(o.geometry);resources.add(o.material);}
         if(o.shadow)resources.add(o.shadow);
       });

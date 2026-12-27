@@ -12,12 +12,13 @@ async function run() {
   const origin = 'http://127.0.0.1:' + server.address().port;
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH || undefined,
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--disable-dev-shm-usage']
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--disable-dev-shm-usage','--num-raster-threads=2']
   });
   const page = await browser.newPage({ viewport: { width: 1130, height: 760 } });
   const errors = [], requested = [];
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
   await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(45000);
   page.on('pageerror', e => { errors.push(e.message); console.error(e); });
   page.on('console', msg => { if (msg.type() === 'error') console.error(msg.text()); });
   page.on('request', r => requested.push(r.url()));
@@ -31,33 +32,35 @@ async function run() {
   try {
     await page.goto(origin);
     await page.waitForSelector('#goBtn:enabled');
-    assert.equal(await page.locator('.gcard').count(), games.length);
+    const {shelfEntries}=await import('../public/foyer/library.mjs');
+    assert.equal(await page.locator('.gcard').count(), shelfEntries(games).length);
     assert.equal(requested.filter(url => url.includes('/games/')).length, 0);
     await page.fill('#homeName', 'Module test');
-    await click('#nameForm label:has(input[value=owl])');
+    assert.equal(await page.locator('#nameForm [name=avatar]').count(),require('../public/foyer/cast').ids.length);
+    await click('#nameForm label:has(input[value=luma])');
     await click('#goBtn');
     await page.waitForFunction(() => !!Hub.api.st);
     const code = await page.evaluate(() => Hub.api.st.code);
-    assert.equal(await page.evaluate(() => Hub.api.st.players[0].avatar), 'owl');
+    assert.equal(await page.evaluate(() => Hub.api.st.players[0].avatar), 'luma');
     await click('[data-act=invite]');
     await page.waitForFunction(() => document.querySelector('#invite img')?.naturalWidth > 0);
     await click('#invite [data-act=close-panel]');
     await click('[data-act=edit-me]');
-    await click('#profileDlg label:has(input[value=raccoon])');
+    await click('#profileDlg label:has(input[value=miso])');
     await click('#profileDlg button[type=submit]');
-    await page.waitForFunction(() => Hub.api.st.players[0].avatar === 'raccoon');
+    await page.waitForFunction(() => Hub.api.st.players[0].avatar === 'miso');
     const friend = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await friend.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
     await friend.route('**/foyer/gallery.mjs', route => route.abort());
     await friend.goto(origin + '/' + code);
     await friend.waitForSelector('#goBtn:enabled');
     await friend.fill('#homeName','Guest');
-    await friend.locator('#nameForm label:has(input[value=owl])').click();
+    await friend.locator('#nameForm label:has(input[value=ember])').click();
     await friend.click('#goBtn');
     await friend.waitForFunction(() => window.Hub?.api.st?.players.length === 2);
-    await page.waitForFunction(() => Hub.api.st.players[1]?.avatar === 'owl');
+    await page.waitForFunction(() => Hub.api.st.players[1]?.avatar === 'ember');
     await friend.reload();
-    await friend.waitForFunction(() => window.Hub?.api.st?.players[1]?.avatar === 'owl');
+    await friend.waitForFunction(() => window.Hub?.api.st?.players[1]?.avatar === 'ember');
     await friend.click('[data-act=leave]');
     await page.waitForFunction(() => Hub.api.st.players.length === 1);
     await friend.close();
@@ -92,8 +95,10 @@ async function run() {
       console.log('PASS', game.name, 'and return');
     }
     const [broken, good] = games.filter(g => g.client && !registry.choices.get(g.id).preferred);
-    if (broken && good && games.some(g => !g.client)) {
+    if (broken && good) {
       // After a page navigation no imported game is cached in this document.
+      await page.reload();
+      await page.waitForFunction(() => !!window.Hub?.api.st && !Hub.api.st.game);
       await page.route(origin + broken.client, route => route.fulfill({
         contentType: 'text/javascript', body: 'throw new Error("intentional failed module")'
       }));

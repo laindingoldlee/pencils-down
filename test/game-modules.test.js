@@ -19,9 +19,11 @@ before(async () => {
 });
 after(() => new Promise(resolve => io.close(resolve)));
 
-test('every installed folder registers exactly once and only exposes browser files', async () => {
+test('every enabled folder registers exactly once and only exposes browser files', async () => {
+  const archived = require('../archive/games.json');
+  const enabled = process.env.GAME_MODULES?.split(',');
   const folders = fs.readdirSync(path.join(__dirname, '../games'), { withFileTypes: true })
-    .filter(d => d.isDirectory() && (!process.env.GAME_MODULES || process.env.GAME_MODULES.split(',').includes(d.name)));
+    .filter(d => d.isDirectory() && (enabled ? enabled.includes(d.name) : !archived.includes(d.name)));
   assert.deepEqual(registry.errors, []);
   assert.equal(registry.choices.size, folders.length);
   const res = await fetch(origin + '/catalog.json');
@@ -44,6 +46,35 @@ test('every installed folder registers exactly once and only exposes browser fil
       assert.notEqual(r.status, 200);
     }
   }
+});
+
+test('the five games share six presentation routes and the archive is reversible', async t => {
+  if(process.env.GAME_MODULES)return t.skip('The test runner selected a particular group of modules');
+  const archived = require('../archive/games.json');
+  const {shelfEntries} = await import('../public/foyer/library.mjs');
+  const games = registry.catalog.games;
+  const entries = shelfEntries(games);
+  assert.deepEqual(entries.map(g=>g.id).sort(),['abraca','dewan','dune','fifth','splendor']);
+  assert.deepEqual(entries.slice(0,2).map(g=>g.id),['dune','dewan']);
+  assert.deepEqual(entries.find(g=>g.id==='splendor').variations.map(g=>g.id),['splendor3d','splendor']);
+  assert.equal(games.length,6);
+  for(const g of games)assert.deepEqual(shelfEntries([g]),[g]);
+  assert.equal(archived.length,new Set(archived).size);
+  for(const folder of archived) {
+    const g=require('../games/'+folder+'/game');
+    assert(!registry.choices.has(g.id));
+    assert(!Object.hasOwn(registry.catalog,g.id));
+    const file=g.page?'index.html':g.entry||'client.js';
+    const response=await fetch(origin+g.base+'/'+file,{redirect:'manual'});
+    assert.equal(response.status,g.page?302:404,folder);
+    if(g.page)assert.equal(response.headers.get('location'),'/');
+  }
+  const tempIO = new (require('socket.io').Server)();
+  const archive=loadGames({only:archived,io:tempIO,codeTaken:()=>false,onFinal(){}});
+  assert.deepEqual(archive.errors,[]);
+  assert.deepEqual([...archive.choices.values()].map(c=>c.folder).sort(),[...archived].sort());
+  assert.equal(archive.catalog.games.length,archived.length);
+  for(const c of archive.choices.values())assert(!registry.choices.has(c.id));
 });
 
 test('a missing client, broken import, bad defaults and duplicate ID cannot block a valid game', t => {
@@ -188,7 +219,9 @@ test('room and desktop voice health routes remain available', async () => {
 });
 
 test('the shared lobby serves its own room, loader, portraits and licenses without a game dependency', async () => {
+  const {ids}=require('../public/foyer/cast');
   const html = await (await fetch(origin)).text();
+  assert.match(html,/foyer\/cast\.js/);
   assert.match(html, /foyer\/room\.css/);
   const root = path.join(__dirname, '../rooms/lantern-bay/web');
   const deps = JSON.parse(fs.readFileSync(path.join(root, 'dependencies.json')));
@@ -198,16 +231,23 @@ test('the shared lobby serves its own room, loader, portraits and licenses witho
     assert.equal(response.status, 200, file);
     assert.equal(createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex'), sha256);
   }
-  for (const name of ['watchroom','boat','fox','owl','raccoon']) {
+  for (const name of ['watchroom','boat',...ids]) {
     const response = await fetch(origin + '/bay/' + name + '.glb', { redirect: 'manual' });
     const bytes = Buffer.from(await response.arrayBuffer());
     assert.equal(bytes.toString('ascii',0,4), 'glTF', name);
     assert.equal(bytes.readUInt32LE(8),bytes.length);
   }
-  for (const id of ['fox','owl','raccoon','lantern-bay']) {
+  for (const id of [...ids,'lantern-bay']) {
     const pic = await fetch(origin + '/foyer/' + id + '.webp', { redirect: 'manual' });
     assert.equal(pic.headers.get('content-type'), 'image/webp');
     await pic.arrayBuffer();
+  }
+  if(registry.catalog.games.some(g=>g.id==='splendor3d')){
+    for (const id of ids) {
+      const bytes=Buffer.from(await (await fetch(origin+'/games/splendor/room/'+id+'.glb')).arrayBuffer());
+      assert.equal(bytes.toString('ascii',0,4),'glTF',id);
+      assert.equal(bytes.readUInt32LE(8),bytes.length);
+    }
   }
   for (const name of ['licenses/three.js.txt','licenses/anime.txt','licenses/tween.js.txt','DM-OFL.txt','Lora-OFL.txt']) {
     const r = await fetch(origin + '/bay/' + name);
@@ -247,9 +287,9 @@ test('lobby characters belong to players through profile changes, games, reconne
   assert.deepEqual(faces(again),['owl','fox','raccoon']);
   await host.ok('addBot');
   await until(()=>again.state.players.length===4);
-  assert.ok(['fox','owl','raccoon'].includes(again.state.players[3].avatar));
+  assert.equal(again.state.players[3].avatar,'sprig');
   const fresh=await seat(t,'returner4');
-  await fresh.ok('restore',{...fresh.identity,code:'PTZZ',avatar:'raccoon'});
+  await fresh.ok('restore',{...fresh.identity,code:'PTZZ',avatar:'miso'});
   await until(()=>fresh.state?.players.length===1);
-  assert.deepEqual(faces(fresh),['raccoon']);
+  assert.deepEqual(faces(fresh),['miso']);
 });
