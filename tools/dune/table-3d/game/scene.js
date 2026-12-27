@@ -2,6 +2,34 @@
 const gold='#c69a53',felt='#203b3b',ivory='#fffdf7'
 function homePiece(i){return [BW/2+7.3+i*4.5,32]}
 function stamp(x,y,z,w,d,c){flat(x,y,z,w,.18,c,5);flat(x,y,z+d,w,.18,c,5);flat(x-w/2,y,z+d/2,.18,d,c,5);flat(x+w/2,y,z+d/2,.18,d,c,5)}
+function troopSlot(i,j,battle){
+ const slot=clamp(j,0,11),q=positions[battle?'battlefield':'garrison-'+(i+1)]
+ const x=q.x+(slot%3-1)*1.9,z=q.z
+ return battle?[x+(i%2-.5)*6.1,.62+Math.floor(slot/6)*1.7,z+(Math.floor(slot/3)%2-.5)*1.85+(Math.floor(i/2)-.5)*6]:
+  [x,.62+Math.floor(slot/9)*1.77,z+(Math.floor(slot/3)%3-1)*1.88]
+}
+function stageStack(i,battle,p,now){
+ const mine=order?.index===i,prop=battle?'battle':'troops'
+ const count=mine?order.plan[prop]:p[prop],move=mine&&order.move
+ for(let j=0;j<Math.min(count,12);j++){
+  let point=troopSlot(i,j,battle)
+  if(move&&move.toBattle===battle&&j===count-1){
+   const t=clamp((now-move.start)/move.duration,0,1),f=t*t*(3-2*t)
+   point=point.map((v,k)=>move.origin[k]+(v-move.origin[k])*f)
+   point[1]+=Math.sin(t*Math.PI)*4.2
+  }
+  troop(...point,mine&&j>=p[prop]?'#bbf7f8':p.color)
+ }
+}
+function frameTarget(q,active){
+ const {x,z,w,d}=q
+ const length=Math.min(w,d)*.21,ink=active?'#b8f8ff':'#ffc763'
+ flat(x,.602,z,w,d,'#77ddee',8)
+ for(const a of [-1,1])for(const b of [-1,1]){
+  flat(x+a*(w-length)/2,.609,z+b*d/2,length,.2,ink)
+  flat(x+a*w/2,.609,z+b*(d-length)/2,.2,length,ink)
+ }
+}
 function scene(now){
  const me=player(),edge=BW/2
  flat(0,-.6,0,1200,1200,'#ffffff',2)
@@ -66,15 +94,20 @@ function scene(now){
   let x=q.x+((i%2)-.5)*sz,z=q.z+(sz?(Math.floor(i/2)-.5)*Math.min(1.65,q.d*.4):0)
   shade(x,.6,z,rad*2.3);piece(kind,x,.607,z,p.color,2*rad/diam)
  }
+ if(order){
+  frameTarget(positions['garrison-'+(order.index+1)],hot?.kind==='garrison')
+  frameTarget(positions.battlefield,hot?.kind==='combat')
+ }
  S.players.forEach((p,i)=>{
   marker('vp-'+p.vp,p,i)
-  marker('combat-'+Math.min(20,p.battle*2),p,i,.52,1.12,'combat',1.312)
+  const battle=order?.index===i?order.plan.battle:p.battle
+  marker('combat-'+Math.min(20,battle*2),p,i,.52,1.12,'combat',1.312)
   p.influence.forEach((a,j)=>{let q=positions[spaces[j]+'-influence-'+a];troop(q.x+(i-1.5)*1.6,.6,q.z,p.color,1.2)})
   let q=positions['garrison-'+(i+1)]
-  for(let j=0;j<Math.min(p.troops,12);j++)troop(q.x+((j%3)-1)*1.9,.62+Math.floor(j/9)*1.77,q.z+(Math.floor(j/3)%3-1)*1.88,p.color)
-  hit('Deploy or return troops',q.x,1,q.z,q.w,q.d,'garrison',i)
+  stageStack(i,false,p,now)
+  hit(p.name+' · '+p.troops+' in garrison · Deploy or withdraw',q.x,1,q.z,q.w,q.d,'garrison',i)
   if(p.council)marker('high-council-seat-'+(i+1),p,0,.95,0,'councilor',1.397)
-  for(let j=0;j<Math.min(p.battle,12);j++)troop(positions.battlefield.x+(j%3-1)*1.9+(i%2-.5)*6.1,.62+Math.floor(j/6)*1.7,positions.battlefield.z+(Math.floor(j/3)%2-.5)*1.85+(Math.floor(i/2)-.5)*6,p.color)
+  stageStack(i,true,p,now)
   if(ixOn()){
    marker('shipping-'+p.freight,p,i,.74,1.9,'freighter',1.442)
    for(let j=0;j<p.ships;j++){let x=q.x+4.4*j-2.2,z=q.z+4.6;shade(x,.6,z,4.3);piece('dreadnought',x,.615,z,p.color,1.53,.07*j)}
@@ -84,7 +117,10 @@ function scene(now){
    for(let j=0;j<Math.min(6,p.specimen);j++)troop(tank.x+(i-1.5)*1.8,.64+Math.floor(j/3)*1.65,tank.z+(j%3-1)*1.85,p.color,1.6)
   }
  })
- hit('Combat · Manage troops',positions.battlefield.x,.7,positions.battlefield.z,13,17,'combat',0)
+ const field=positions.battlefield
+ hit('Combat · Deploy or withdraw',field.x,.7,field.z,field.w,field.d,'combat',0)
+ if(!order&&hot?.kind==='combat')frameTarget(field,true)
+ if(!order&&hot?.kind==='garrison')frameTarget(positions['garrison-'+(hot.id+1)],true)
  if(hot?.kind==='action'){let q=positions[hot.id];flat(q.x,.62,q.z,q.w,q.d,'#ffce69',8);stamp(q.x,.64,q.z-q.d/2,q.w,q.d,'#ffe288')}
 }
 

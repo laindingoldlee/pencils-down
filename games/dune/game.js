@@ -9,7 +9,7 @@ module.exports = {
   blurb: "3D table · Roll for seats and leaders, send agents and fight for Arrakis. Choose Rise of Ix and Immortality independently.",
   icon: "<circle cx=\"15\" cy=\"8\" r=\"4\"/><path d=\"M2 18Q9 7 22 18M2 21Q12 12 22 20M2 14l4-4 2 2\"/>",
   hue: 28,
-  order: 20,
+  order: 5,
   base: '/games/dune',
   engine: require('./engine'),
   socket(socket,context,io) {

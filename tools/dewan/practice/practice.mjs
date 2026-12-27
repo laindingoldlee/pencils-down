@@ -2,7 +2,8 @@ import makeClient from 'practice/client.js';
 export function start(licenses){
  let g,client,state,ctl,timer,actions,loading=true,timeout,storage='dewan.riverwatch.save1';
  const main=document.getElementById('main');
- const roster=[['You','fox'],['Mira','owl'],['Sol','raccoon'],['Fenn','fox']].map(([name,avatar],i)=>({pid:'p'+i,name,avatar,bot:i>0,connected:true}));
+ const {companions}=globalThis.LanternCast;
+ const roster=['You','Mira','Sol','Fenn'].map((name,i)=>({pid:'p'+i,name,avatar:globalThis.LanternCast.ids[i],bot:i>0,connected:true}));
  let size=3,opts={variant:'base',photo:true,difficulty:'normal'},historyHandler=()=>{};
  const ctx={onlineIds:()=>roster.slice(0,size).map(p=>p.pid),isHost:id=>id==='p0',broadcast:refresh};
  function toast(text){const el=document.getElementById('notice');el.hidden=false;el.textContent=text;clearTimeout(timeout);timeout=setTimeout(()=>el.hidden=true,2800)}
@@ -41,7 +42,9 @@ export function start(licenses){
     if(loading&&size===n&&opts.variant===variant&&opts.photo===photo&&roster[0].avatar===avatar&&opts.difficulty===difficulty){
      loading=false;refresh();return
     }
-    size=n;opts={variant,photo,difficulty};roster[0].avatar=avatar;boot(false);
+    size=n;opts={variant,photo,difficulty};roster[0].avatar=avatar;
+    companions(avatar,3).forEach((id,i)=>{roster[i+1].avatar=id;});
+    boot(false);
    },refresh,licenses
   };
   client=makeClient(api);refresh();

@@ -1,9 +1,10 @@
 // All solid geometry is exported from Blender. Printed paper is fitted to it at run time.
 import * as T from './three.module.js';
 import {createSpellcraft} from './spellcraft.js';
-import {successfulCast} from './spell-rig.mjs';
+import {successfulCast,owlPoint} from './spell-rig.mjs';
 import {loadCompany} from './company.mjs';
 import {frozenView} from './frozen-view.js';
+import {rackPos,tableFrame,lens,moveLens,gestures} from './framing.mjs';
 const pi = Math.PI, vec = (x=0,y=0,z=0) => new T.Vector3(x,y,z);
 const colors = [0xff287e,0x426aff,0xe1eb29,0x19c888,0xaeb4c9];
 const asset = name => window.ABRACA_FILES?.[name] || '/games/abraca-3d/'+name;
@@ -66,7 +67,7 @@ export async function room(host,callbacks,signal) {
     if(!res.ok) throw Error('Missing Blender geometry');
     return new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json();
   };
-  const [[palette,models],[finish,frame],pack,woods,shop,board,spells,faces,guide]=await Promise.all([
+  const [[palette,models],[finish,cottage],pack,woods,shop,board,spells,faces,guide]=await Promise.all([
     kit('kit.bin'),kit('cottage.bin'),kit('seals.bin'),...['woods','apothecary','tower','spellstones','wizards','guide'].map(n=>loader.loadAsync(asset(n+'.webp')))
   ]);
   if(signal.aborted)return;
@@ -75,7 +76,7 @@ export async function room(host,callbacks,signal) {
   const simple=debug&&/SwiftShader|llvmpipe/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
   const resources=new Set([woods,shop,board,spells,faces,guide]);
   const track=obj=>{resources.add(obj);return obj;};
-  const company=await loadCompany({track,simple,signal,asset}).catch(e=>{
+  const company=await loadCompany({track,simple,signal,asset,guests:callbacks.guests}).catch(e=>{
     if(!signal.aborted)console.warn('Cottage cast',e);
   });
   if(signal.aborted){renderer.dispose();return;}
@@ -85,7 +86,8 @@ export async function room(host,callbacks,signal) {
     world.background=new T.Color(0x669abe);
     world.fog=new T.Fog(0x76b6ce,14,33);
   }
-  let raf=0, game, seats, drag, didDrag=false, top=false, exploring=false, pitch=0,yaw=0,zoom=1, targetZoom=1;
+  let raf=0,game,seats,top=false,exploring=false,pitch=0,yaw=0;
+  let frame,view={x:0,y:0,zoom:1},layoutDirty=true;
   const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let still=callbacks.still??reduceMotion.matches,reduced=simple||still;
   let animation= !still&&callbacks.effects!==false, layerID=0;
@@ -122,7 +124,7 @@ export async function room(host,callbacks,signal) {
   grain.wrapS=grain.wrapT=T.RepeatWrapping;
 
   const observables={woods,apothecary:shop};
-  for(const [key,[vertices,indices]] of Object.entries(frame)){
+  for(const [key,[vertices,indices]] of Object.entries(cottage)){
     if(company&&key==='woods')continue;
     const geo=track(new T.BufferGeometry());
     const buf=new T.InterleavedBuffer(new Float32Array(vertices),8);
@@ -259,10 +261,57 @@ export async function room(host,callbacks,signal) {
   function fly(o,from,rot,scale=1,delay=0,diceRoll=false){
     if(!reduced)tweens.push({o,from,rot,scale,start:performance.now()+delay,end:o.position.clone(),dest:o.rotation.clone(),sz:o.scale.x,diceRoll});
   }
-  const rackPos=(i,count)=>{
-    const angle=-i*pi*2/count;
-    return [(count>3?2.5:2.38)*Math.sin(angle),(count>3?2.5:2.38)*Math.cos(angle),angle];
+  // In the overhead view, line up the faces along the player's edge. Slide
+  // them slightly inward so the raised ends don't cover the first life row.
+  // The face mesh is absent for all concealed stones, at every camera angle.
+  const rackStones=[];
+  const rackPose=(x,z,yaw,tilt,face,k)=>{
+    const angle=tilt+(-1.04-tilt)*k,direction=yaw+(face-yaw)*k;
+    const offset=.298*(Math.sin(tilt)*(1-k)-Math.sin(angle))+.24*k;
+    return {p:vec(x+offset*Math.sin(direction),.033+.055*k,z+offset*Math.cos(direction)),
+      r:new T.Euler(angle,direction,0,'YXZ')};
   };
+  let lean=0;
+  function leanRacks(value){
+    if(lean===value)return;
+    lean=value;
+    for(const {o,x,z,yaw,tilt,face} of rackStones){
+      const {p,r}=rackPose(x,z,yaw,tilt,face,lean);
+      const arrival=tweens.find(t=>t.o===o);
+      if(arrival){arrival.end.copy(p);arrival.dest.copy(r);}
+      else{o.position.copy(p);o.rotation.copy(r);}
+    }
+    renderer.shadowMap.needsUpdate=true;
+  }
+  const marks=new Map();
+  const ribbon=track(procedural(512,c=>{
+    c.strokeStyle=c.fillStyle='#fff';
+    c.lineWidth=5;c.shadowBlur=14;c.shadowColor='#fff';
+    for(const y of [104,386]){
+      c.beginPath();c.moveTo(12,y);c.lineTo(500,y);c.stroke();
+      for(const x of [12,500]){
+        c.beginPath();c.moveTo(x-9,y);c.lineTo(x,y-31);c.lineTo(x+9,y);c.lineTo(x,y+31);c.fill();
+      }
+    }
+  }));
+  const marking=color=>track(new T.MeshBasicMaterial({map:ribbon,transparent:true,color,depthWrite:false}));
+  const focus=marking(0x8effdf),aim=marking(0xffc459);
+  function highlight(pid,targets=[]){
+    for(const [id,o] of marks){
+      const material=id===pid?focus:aim;
+      const visible=id===pid||targets.includes(id);
+      if(o.visible===visible&&o.material===material)continue;
+      o.visible=visible;o.material=material;dirty=true;layerID++;
+    }
+  }
+  const owlNumbers=Array.from({length:4},(_,i)=>{
+    const map=track(procedural(128,c=>{
+      c.fillStyle='#ffda8a';c.strokeStyle='#ffe5ab';c.lineWidth=4;
+      c.beginPath();c.arc(64,64,58,0,pi*2);c.stroke();
+      c.font='bold 88px Georgia,serif';c.textAlign='center';c.fillText(String(i+1),64,94);
+    }));
+    return track(new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
+  });
   const magic=createSpellcraft({cam,track,rackPos,pack,template:templates.stone,faces:backs});
   const freeze=simple?frozenView(renderer,track):null;
   if(!simple)world.add(magic.lamp);
@@ -301,6 +350,7 @@ export async function room(host,callbacks,signal) {
   }
   function launch(n,pid,origin,rotation,slot){
     const preview=!slot;
+    input.clear();transition=null;
     magic.start({n,pid,origin,rotation,slot,preview,order:seats.map(s=>s.pid)});
     layerID++;
     if(magic.active){
@@ -350,6 +400,8 @@ export async function room(host,callbacks,signal) {
       &&seats?.length===ordered.length&&seats.every((s,i)=>s.pid===ordered[i].pid);
     if(same&&magic.active){game=g;seats=ordered;return;}
     if(magic.active)cancel();
+    if(!same)input.clear();
+    if(seats?.length!==ordered.length)layoutDirty=true;
     game=g;seats=ordered;layerID++;
     syncCompany();
     for(const [pid,actor] of actors)alignActor(pid,actor);
@@ -358,12 +410,12 @@ export async function room(host,callbacks,signal) {
       if(last.n)caster?.cue?.(last.hit?'cast':'miss');
       if(g.phase==='over')for(const pid of g.winners)actors.get(pid)?.rig.cue?.('win');
     }
-    dynamic.clear();tweens.length=0;
+    dynamic.clear();tweens.length=0;rackStones.length=0;marks.clear();
     const slots=Array(9).fill(0);
     g.board.forEach((n,i)=>{
       const x=(.154+slots[n]++*.1-.5)*2.525,z=((8.5-n)*.125-.5)*2.936;
       const o=stone(n,x,.115,z+.15,0,-pi/2,.51);
-      o.userData.cmd='board';
+      o.userData.cmd='cast:'+n;
       shadows(dynamic,x,z,.37,.49,.063);
       if(hit&&i===g.board.length-1){
         const seat=oldOrder.findIndex(s=>s.pid===last.pid);
@@ -372,21 +424,25 @@ export async function room(host,callbacks,signal) {
           const side=(last.index-(oldOrder[seat].hand.length-1)/2)*.473;
           const angle=Math.atan2(-px,5-pz);
           const yaw=seat?a+pi+T.MathUtils.clamp(Math.atan2(Math.sin(angle-a-pi),Math.cos(angle-a-pi)),-.67,.67):pi;
-          const rotation=new T.Quaternion().setFromEuler(new T.Euler(seat?-.32:-.15,yaw,0,'YXZ'));
-          const origin=vec(px+side*Math.cos(a),.033,pz-side*Math.sin(a)).add(vec(0,.298,0).applyQuaternion(rotation));
+          const {p,r}=rackPose(px+side*Math.cos(a),pz-side*Math.sin(a),yaw,seat?-.32:-.15,a+pi,lean);
+          const rotation=new T.Quaternion().setFromEuler(r);
+          const origin=p.add(vec(0,.298,0).applyQuaternion(rotation));
           launch(n,last.pid,origin,rotation,o);
         }
       }
     });
     g.owl.forEach((has,i)=>{
       if(!has)return;
-      const x=.025+i%2*.252,z=.39+(i>>1)*.344;
-      const o=stone(0,x,.115,z-.148,0,pi/2,.52);
-      o.position.z=z+.155;o.userData.cmd='owl:'+i;shadows(dynamic,x,z,.4,.5,.063);
+      const [x,z]=owlPoint(i);
+      const o=stone(0,x,.115,z-.155,0,pi/2,.52);
+      o.userData.cmd='owl:'+i;shadows(dynamic,x,z,.4,.5,.063);
+      if(!g.spectator&&g.phase==='owl'&&ordered[0].pid===g.turn){
+        flat(dynamic,owlNumbers[i],x,.168,z,.162,.162).userData.cmd=o.userData.cmd;
+      }
     });
     for(let i=0;i<g.deck;i++){
       const x=pileX+(i%2)*.279,z=pileZ+((i>>1)%2)*.38;
-      stone(0,x,.067+Math.floor(i/4)*.117,z+.178,0,pi/2,.6);
+      stone(0,x,.067+Math.floor(i/4)*.117,z-.178,0,pi/2,.6).userData.cmd='board';
       if(i<4)shadows(dynamic,x,z,.48,.62);
     }
     dice.rotation.set(g.roll===3?-pi/2:0,.22,g.roll===2?pi/2:0,'YXZ');
@@ -399,12 +455,17 @@ export async function room(host,callbacks,signal) {
       const near=i===0;
       const dx=Math.cos(a),dz=-Math.sin(a);
       const angle=near?pi:Math.atan2(-x,5-z);
+      const mark=flat(dynamic,aim,x,.012,z,Math.max(1.2,.473*s.hand.length+.22),1.24);
+      mark.rotation.z=a;mark.visible=false;marks.set(s.pid,mark);
       s.hand.forEach((n,j)=>{
         const offset=(j-(s.hand.length-1)/2)*.473;
         const xx=x+offset*dx,zz=z+offset*dz;
         // Keep the front of every other rack readable from this player's chair.
         const yaw=near?pi:a+pi+T.MathUtils.clamp(Math.atan2(Math.sin(angle-a-pi),Math.cos(angle-a-pi)),-.67,.67);
-        const o=stone(n,xx,.033,zz,yaw,near?-.15:-.32);
+        const tilt=near?-.15:-.32;
+        const o=stone(g.spectator||near?0:n,xx,.033,zz,yaw,tilt);
+        const {p,r}=rackPose(xx,zz,yaw,tilt,a+pi,lean);
+        o.position.copy(p);o.rotation.copy(r);rackStones.push({o,x:xx,z:zz,yaw,tilt,face:a+pi});
         o.userData.cmd='seat:'+colorIndex;
         shadows(dynamic,xx,zz,.74,.48).rotation.z=yaw;
         if(before && j>=before.hand.length)fly(o,vec(pileX,.2,pileZ),new T.Euler(pi/2,0,0,'YXZ'),.6,85*j);
@@ -414,119 +475,127 @@ export async function room(host,callbacks,signal) {
         const xx=x+u*dx+r*Math.sin(a),zz=z+u*dz+r*Math.cos(a);
         const coin=model(dynamic,'life',xx,.009,zz);
         coin.children[0].material=enamel[colorIndex];
-        flat(dynamic,portraits[colorIndex],xx,.034,zz,.244,.244,true);
+        coin.userData.cmd='seat:'+colorIndex;
+        flat(dynamic,portraits[colorIndex],xx,.034,zz,.244,.244,true).userData.cmd=coin.userData.cmd;
         shadows(dynamic,xx,zz,.37,.38);
       }
       for(let j=0;j<s.secrets.length;j++){
         const p=stone(0,x+dx*.79+Math.sin(a)*.5,.056+.102*j,z+dz*.79+Math.cos(a)*.5,a,pi/2,.5);
         p.userData.cmd='seat:'+colorIndex;
-        if(last?.owl!=null && s.pid===last.pid && j===s.secrets.length-1)
-          fly(p,vec(.025+last.owl%2*.252,.12,.39+(last.owl>>1)*.344),p.rotation.clone(),.5);
+        if(last?.owl!=null && s.pid===last.pid && j===s.secrets.length-1){
+          const [ox,oz]=owlPoint(last.owl);
+          fly(p,vec(ox,.115,oz-.155),new T.Euler(pi/2,0,0,'YXZ'),.52);
+        }
       }
       const sc=Math.min(s.score,8);
       const px=sc?([0,.337,.408,.49,.566,.644,.72,.796,.875][sc]-.5)*2.525:((colorIndex-(ordered.length-1)/2)*.19);
       const pz=sc?((sc%2?.922:.907)-.5)*2.936:1.63;
       const token=model(dynamic,'score',px,sc?.064+(stacked[sc]||0)*.043:.006,pz);
+      token.userData.cmd='seat:'+colorIndex;
       stacked[sc]=(stacked[sc]||0)+1;token.children[0].material=enamel[colorIndex];
     }
     dirty=true;renderer.shadowMap.needsUpdate=true;
   }
-  // Ease from the actual lens pose, including when the player reverses mid-lean.
-  let transition=null;
-  function reset(mode='seat'){
-    transition=(!reduced&&lastDraw>0&&!exploring&&mode!=='cottage')
-      ? {p:cam.position.clone(),q:cam.quaternion.clone(),f:cam.fov,start:performance.now()}:null;
-    dirty=true;layerID++;top=mode==='top';exploring=mode==='cottage';
-    pitch=yaw=0;targetZoom=zoom=1;drag=null;
-  }
-  const on=(event,handler)=>canvas.addEventListener(event,handler,{signal});
-  const ray=new T.Raycaster();
-  on('pointerdown',e=>{
-    transition=null;canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,pitch,yaw};didDrag=false;
-  });
-  on('pointermove',e=>{
-    if(!drag)return;
-    layerID++;
-    let dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-    if(Math.abs(dx)+Math.abs(dy)>5)didDrag=true;
-    if(!didDrag)return;
-    dirty=true;
-    if(top)return;
-    yaw=drag.yaw-dx*(exploring?.008:.005);
-    pitch=T.MathUtils.clamp(drag.pitch+dy*.004,exploring?-.28:-.7,exploring?.49:1.26);
-  });
-  on('pointercancel',()=>drag=null);
-  on('pointerup',e=>{
-    drag=null;if(didDrag)return;
-    const b=canvas.getBoundingClientRect();
-    ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),cam);
-    for(const hit of ray.intersectObjects([dynamic,print,aide,...[...actors.values()].map(a=>a.mount).filter(o=>o.visible)])){
+  let transition=null,dirty=true,lastDraw=-1,w=0,h=0;
+  let hint=null,probe=null;
+  const ray=new T.Raycaster(),ndc=new T.Vector2();
+  function target({x,y}){
+    if(!w||!h||exploring||magic.active)return '';
+    ray.setFromCamera(ndc.set(x/w*2-1,1-y/h*2),cam);
+    const objects=[dynamic,print,aide];
+    for(const {mount} of actors.values())if(mount.visible)objects.push(mount);
+    for(const hit of ray.intersectObjects(objects)){
       let ob=hit.object;
       while(ob&&!ob.userData.cmd)ob=ob.parent;
-      if(ob){if(!exploring)callbacks.tap(ob.userData.cmd);break;}
+      if(ob)return ob.userData.cmd;
     }
+    return '';
+  }
+  function pointAt(cmd){
+    if(hint===cmd)return;
+    hint=cmd;
+    canvas.style.cursor=cmd?'pointer':'';
+    callbacks.hover?.(cmd);
+  }
+  function move(ratio,dx=0,dy=0,anchor){
+    if(!frame||magic.active)return;
+    transition=null;dirty=true;layerID++;
+    if(exploring){
+      yaw-=dx*.008;
+      pitch=T.MathUtils.clamp(pitch+dy*.004,-.28,.49);
+      view.zoom=T.MathUtils.clamp(view.zoom*ratio,.78,2);
+    }else{
+      view=moveLens(frame,view,ratio,dx,dy,anchor);
+    }
+  }
+  const input=gestures(canvas,signal,{
+    move,hover(pos){probe=pos;if(!pos)pointAt('');},
+    pick(pos){if(!exploring&&!magic.active)callbacks.tap(target(pos)||'clear');}
   });
-  on('wheel',e=>{e.preventDefault();layerID++;dirty=true;targetZoom=T.MathUtils.clamp(targetZoom+e.deltaY*.0007,.66,1.31);});
-  let dirty=true,lastDraw=-1,w=0,h=0;
+  function reset(mode='seat'){
+    transition=(!reduced&&w&&h&&!exploring&&mode!=='cottage')
+      ?{p:cam.position.clone(),q:cam.quaternion.clone(),f:cam.fov,start:performance.now(),lean,
+        ox:cam.view?.offsetX||0,oy:cam.view?.offsetY||0}:null;
+    input.clear();dirty=layoutDirty=true;layerID++;top=mode==='top';exploring=mode==='cottage';
+    pitch=yaw=0;view={x:0,y:0,zoom:1};
+  }
+  function fit(resize){
+    const safe=host.querySelector('.ab-safe')?.getBoundingClientRect();
+    const b=host.getBoundingClientRect();
+    const bottom=host.querySelector('.ab-studio')?.offsetHeight||0;
+    const area=safe?.width>0&&safe.height>0?{
+      x:safe.left-b.left+safe.width/2,y:safe.top-b.top+safe.height/2,width:safe.width,height:safe.height
+    }:{x:w/2,y:(h-bottom)/2,width:w*.96,height:Math.max(1,h-bottom)*.96};
+    const next=tableFrame(top,seats?.length||2,area);
+    if(frame&&resize){
+      view.x*=next.scale/frame.scale;view.y*=next.scale/frame.scale;
+    }
+    frame=next;
+    view=moveLens(frame,view,1);
+  }
   function draw(t){
     raf=requestAnimationFrame(draw);
-    // Avoid backing up software WebGL with full-scene draws during gestures.
-    const active=tweens.length||drag||magic.active||transition;
+    // At most one hit-test per displayed frame, even with a high rate mouse.
+    const active=tweens.length||input.dragging||magic.active||transition;
     if(document.hidden||t-lastDraw<(simple?(active?55:95):active?15:31))return;
+    if(probe){pointAt(target(probe));probe=null;}
     const dt=Math.max(.001,Math.min(.1,(t-lastDraw)/1000));lastDraw=t;
     const resize=w!==host.clientWidth||h!==host.clientHeight;
-    if(reduced&&![...actors.values()].some(a=>a.rig.moving||!a.rig.model)&&!magic.active&&!dirty&&!resize&&!host.querySelector('[data-badge]:not([style])'))return;
+    if(reduced&&![...actors.values()].some(a=>a.rig.moving||!a.rig.model)&&!magic.active&&!dirty&&!resize&&!layoutDirty)return;
     dirty=false;
-    if(w!==host.clientWidth||h!==host.clientHeight){
+    if(resize){
       w=host.clientWidth;h=host.clientHeight;if(!h||!w)return;
       renderer.setPixelRatio(Math.min(1.7,devicePixelRatio,Math.sqrt((simple?675000:2500000)/(w*h))));
       renderer.setSize(w,h,false);cam.aspect=w/h;
     }
-    const damp=reduced||dt>=.099?1:1-Math.exp(-dt*9);
-    zoom+=(targetZoom-zoom)*damp;
-    const portrait=w/h<.96, short=h<610;
-    // Keep the camera inside the walls and roof. Zoom with the lens. Never yaw
-    // around a pitched local axis, which would roll the room as the player pans.
-    let half;
-    if(top){
-      cam.position.set(0,5.52,portrait?1.03:.64);
-      cam.rotation.set(-pi/2,0,0,'YXZ');
-      half=Math.max(.653,.623/cam.aspect);
-    }else if(exploring){
+    if(!w||!h)return;
+    if(layoutDirty||resize){fit(resize);layoutDirty=false;}
+    let ox=0,oy=0,angle=top?1:0;
+    if(exploring){
       const elevation=.512+pitch;
       const radial=7.34*Math.cos(elevation);
       cam.position.set(radial*Math.sin(yaw),7.34*Math.sin(elevation),radial*Math.cos(yaw));
       cam.lookAt(0,.37,0);
-      half=Math.max(.485,.672/cam.aspect);
+      const half=Math.max(.485,.672/cam.aspect);
+      cam.fov=2*Math.atan(half/view.zoom)*180/pi;
     }else{
-      const y=4.20,z=6.08;
-      cam.position.set(0,y,z);
-      const centre=portrait?-.16:short?.43:.39;
-      const tilt=-Math.atan2(y-centre,z)+pitch;
-      cam.rotation.set(T.MathUtils.clamp(tilt,-pi*.494,pi*.467),yaw,0,'YXZ');
-      half=Math.max(short?.59:.554,(seats?.length>3?.71:.609)/cam.aspect);
+      cam.position.set(0,frame.y,frame.z);
+      cam.rotation.set(-frame.pitch,0,0,'YXZ');
+      // Momentarily show the complete effect, preserving the player's framing.
+      const projection=lens(frame,magic.active?{zoom:1,x:0,y:0}:view,h);
+      cam.fov=projection.fov;ox=w*.5-projection.x;oy=h*.5-projection.y;
     }
-    cam.fov=2*Math.atan(half*zoom)*180/pi;
     if(transition){
-      const x=T.MathUtils.clamp((t-transition.start)/520,0,1),k=1-x*x*(3-2*x);
+      const x=T.MathUtils.clamp((t-transition.start)/380,0,1),k=1-x*x*(3-2*x);
       cam.position.lerp(transition.p,k);cam.quaternion.slerp(transition.q,k);
       cam.fov=T.MathUtils.lerp(cam.fov,transition.f,k);
+      ox=T.MathUtils.lerp(ox,transition.ox,k);oy=T.MathUtils.lerp(oy,transition.oy,k);
+      angle=T.MathUtils.lerp(angle,transition.lean,k);
       if(x===1)transition=null;
     }
-    cam.updateProjectionMatrix();
+    leanRacks(angle);
+    cam.setViewOffset(w,h,ox,oy,w,h);
     cam.updateMatrixWorld();
-    if(seats){
-      const badgeEls=host.querySelectorAll('[data-badge]');
-      badgeEls.forEach((el)=>{
-        const i=Number(el.dataset.badge);
-        const [x,z]=rackPos(i,seats.length);
-        const behind=actors.has(seats[i].pid);
-        const p=vec(x*(behind?1.64:1.04),behind?2.52:1.21,z*(behind?1.64:1.04)).project(cam);
-        const pad=el.offsetWidth*50/w+.6;
-        el.style.display=(p.z>1||p.z<0||top||exploring||Math.abs(p.x)>1.15||Math.abs(p.y)>.96)?'none':'';
-        el.style.left=T.MathUtils.clamp((p.x+1)*50,pad,100-pad)+'%';el.style.top=Math.max(w<630&&h>w?22:h<610?20:12,(1-p.y)*50)+'%';
-      });
-    }
     for(let i=tweens.length-1;i>=0;i--){
       const {o,from,rot,end,dest,start,scale,sz,diceRoll}=tweens[i];
       const v=T.MathUtils.clamp((t-start)/(diceRoll?840:590),0,1);
@@ -570,7 +639,9 @@ export async function room(host,callbacks,signal) {
     }
   }
   raf=requestAnimationFrame(draw);
-  return {update,reset,demonstrate,cancel,wave,
+  return {update,reset,demonstrate,cancel,wave,highlight,
+    layout(){layoutDirty=true;},
+    pan(dx,dy){move(1,dx,dy);},
     motion(value){
       still=value;reduced=simple||still;dirty=true;
       for(const {rig} of actors.values())rig.still=still;
@@ -579,5 +650,5 @@ export async function room(host,callbacks,signal) {
     get enabled(){return animation;},
     set enabled(v){animation=!!v;if(!v)cancel();},
     bindCharacter,
-    zoom:delta=>{layerID++;dirty=true;targetZoom=T.MathUtils.clamp(targetZoom+delta,.66,1.31)}};
+    zoom:ratio=>move(ratio)};
 }

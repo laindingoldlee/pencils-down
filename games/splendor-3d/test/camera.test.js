@@ -33,6 +33,19 @@ test('True overhead contains the market and the chip stacks on phones and large 
     if (w >= 1024) assert.ok(cell > 48);
   }
 });
+test('The portrait hand stays between the court header and bottom controls in either camera', async () => {
+  const {tableCamera,home}=await import('../public/controls.mjs');
+  for(const [w,h] of [[320,568],[375,667],[390,844],[768,1024],[900,920],[1024,860]]){
+    for(const t of [0,1]){
+      const cam=tableCamera(w,h,t,home());
+      const far=project(cam,{x:0,z:-49,y:1.2});
+      const near=project(cam,{x:18,z:52.5,y:.6});
+      const small=w<=860||h<=610;
+      assert.ok(far.y>(small?91:h*.16+40),'Court below player names at '+w+' × '+h);
+      assert.ok(near.x<w&&near.y<h-(small?184:195),'Reservations above controls at '+w+' × '+h);
+    }
+  }
+});
 test('Pinch, pan and hard zoom limits retain the point beneath the pointer in either camera', async () => {
   const { tableCamera, tablePoint, home, navigate } = await import('../public/controls.mjs');
   for (const [w, h] of [[390,844], [1440,900], [2560,1080]]) for (const t of [0, .38, 1]) {

@@ -15,7 +15,7 @@ const PUBLIC = path.join(__dirname, 'public');
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O, they look like 1 and 0
 const MAX_PLAYERS = 20;
-const CAST = ['fox','owl','raccoon'];
+const CAST = require('./public/foyer/cast').ids;
 const character = (id, index) => CAST.includes(id) ? id : CAST[index % CAST.length];
 const MAX_ROOMS = 500;
 const DROP_MS = 2 * 60 * 1000;            // forget players who left the room more than 2 minutes ago

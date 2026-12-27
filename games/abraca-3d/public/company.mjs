@@ -46,13 +46,13 @@ function unpack(bytes,track,simple){
   return group;
 }
 
-export async function loadCompany({track,simple,signal,asset}){
+export async function loadCompany({track,simple,signal,asset,guests}){
   const get=async url=>{
     const response=await fetch(url,{signal});
     if(!response.ok)throw Error('Cannot load '+url.slice(-36));
     return response.arrayBuffer();
   };
-  const ids=['fox','owl','raccoon'];
+  const ids=globalThis.LanternCast.seated(guests);
   const [grove,...cast]=await Promise.all([get(asset('grove.glb')),...ids.map(id=>
     get(window.ABRACA_FILES?.[id+'.glb']||'/bay/'+id+'.glb').catch(()=>null))]);
   if(signal.aborted)return;
@@ -76,9 +76,12 @@ export async function loadCompany({track,simple,signal,asset}){
     const head=point(body,0,21,0),paw=point(body,12,4,13);
     for(const name of ['Head','Eyes'])head.attach(body.getObjectByName(name));
     paw.attach(body.getObjectByName('PawR'));
-    const cap=hat.clone();
-    head.add(cap);cap.scale.setScalar(103);cap.rotation.z=-.115;
-    cap.position.set(0,id==='owl'?21.4:24,-.5);
+    // Leave ears, antlers, goggles and each guest's own headwear visible.
+    if(['fox','owl','raccoon'].includes(id)){
+      const cap=hat.clone();
+      head.add(cap);cap.scale.setScalar(103);cap.rotation.z=-.115;
+      cap.position.set(0,id==='owl'?21.4:24,-.5);
+    }
     const hand=point(paw,0,0,9),chest=point(body,0,13,9),crown=point(head,0,24,0);
     let wave=-1e4,spell=-1e4,flinch=-1e4,cheer=-1e4;
     return {root,head:crown,hand,chest,feet:point(body,0,1,5),radius:.75,model:id,

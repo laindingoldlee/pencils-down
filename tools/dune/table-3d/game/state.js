@@ -63,6 +63,27 @@ function change(msg,fn){
  fn();S.last=msg;selected=-1;closeDialog();refresh()
 }
 function undo(){if(!historyStack.length)return;S=JSON.parse(historyStack.pop());animation=null;selected=-1;closeDialog();refresh()}
+// Manual tables allow adjustments at any time. The two stacks have independent
+// limits and a player can have more than twelve in reserve after collecting
+// rewards. Never truncate an existing stack or save a half-finished order.
+function planTroops(p,amount=0){
+ const lo=0-Math.min(p.battle,Math.max(0,12-p.troops))
+ const hi=Math.min(p.troops,Math.max(0,12-p.battle))
+ const delta=Number.isInteger(amount)?Math.max(lo,Math.min(hi,amount)):0
+ return {lo,hi,delta,troops:p.troops-delta,battle:p.battle+delta}
+}
+function moveTroops(index,amount){
+ const p=S.players[index]
+ if(!p||!Number.isInteger(amount)||!amount)return false
+ const plan=planTroops(p,amount)
+ if(plan.delta!==amount)return false
+ const count=Math.abs(amount)
+ change(p.name+(amount>0?' deployed ':' withdrew ')+count+(count===1?' troop.':' troops.'),()=>{
+  p.troops=plan.troops
+  p.battle=plan.battle
+ })
+ return true
+}
 function issue(id,price){
  const p=player()
  if(S.finished||S.combat)return 'Resolve the round before sending another agent.'

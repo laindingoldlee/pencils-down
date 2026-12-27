@@ -1,7 +1,6 @@
 import {connectCrew} from './crew-voice.mjs';
 
-const names = ['fox','owl','raccoon'];
-const eyeHeight = {fox:31.5,owl:31,raccoon:30.2};
+const {eyeHeight,seated} = globalThis.LanternCast;
 
 // The lobby exports the characters directly in centimetres, unlike Watchroom.
 // Its actors are static meshes. Each clone gets independent pivot groups, while
@@ -60,6 +59,7 @@ export async function createCrew({THREE:T, GLTFLoader, scene, api, seats, g, pid
   let disposed = false;
   const clean = () => {for (const item of resources) item.dispose();resources.clear();};
 
+  const names=seated(g.players.map(p=>api.player(p.pid)?.avatar));
   await Promise.all([...names,'watchroom'].map(async name=>{
     let model;
     try { model = (await loader.loadAsync('/bay/'+name+'.glb')).scene; }

@@ -1,8 +1,7 @@
 import game from 'practice/client.js';
 import rules from 'practice/rules';
 
-const cast=['fox','owl','raccoon'];
-const names=['Fern','Otis','Pip'];
+const {ids:cast,names,titles,companions}=globalThis.LanternCast;
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const main=document.getElementById('main'), notice=document.getElementById('notice');
 const self='local-player';
@@ -44,13 +43,13 @@ function play(){
   stop();
   controller=new AbortController();
   const {signal}=controller;
-  const other=cast.filter(id=>id!==avatar);
+  const other=companions(avatar,count-1);
   st.players=Array.from({length:count},(_,i)=>{
     const model=i?other[i-1]||avatar:avatar;
     return {pid:i?'pilot-'+i:self,avatar:model,bot:!!i,connected:true,
-      name:i?names[cast.indexOf(model)]+' · AI':names[cast.indexOf(model)],color:i};
+      name:names[model]+(i?' · AI':''),color:i};
   });
-  const api={esc,st,S:{connected:true,lowMotion:false},player,signal,emit,send,subscribe,toast,render,
+  const api={practice:true,esc,st,S:{connected:true,lowMotion:false},player,signal,emit,send,subscribe,toast,render,
     isHost:()=>true,nameOf:id=>player(id)?.name||'',
     avatar:(id,size)=>'<img alt="" width="'+size+'" src="'+practiceAsset(player(id).avatar+'.webp')+'">',
     on:(id,fn)=>actions.set(id,fn),
@@ -102,14 +101,21 @@ async function portrait(element,signal){
       const w=element.clientWidth,h=element.clientHeight;
       if(!w||!h)return;
       camera.aspect=w/h;
-      camera.position.set(4,36,Math.max(38,92/camera.aspect-108));
-      camera.lookAt(0,25,-102);camera.updateProjectionMatrix();
+      const narrow=innerWidth<=535;
+      camera.position.set(4,36,Math.max(narrow?52:49,92/camera.aspect-108));
+      camera.lookAt(0,narrow?22.5:27.4,-102);camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(w,h,false);
       crew.sync(g);crew.update(1,0,true,true);renderer.render(scene,camera);
       element.classList.add('ready');
     }
+    async function showGuest(){
+      const requested=avatar;
+      await crew.prepare(requested);
+      if(requested===avatar&&!signal.aborted)draw();
+    }
     watch=new ResizeObserver(draw);watch.observe(element);
-    element.addEventListener('avatar',draw,{signal});draw();
+    element.addEventListener('avatar',showGuest,{signal});
+    await showGuest();
   }catch(error){close();console.warn('Using the portrait view.',error);}
 }
 
@@ -122,7 +128,7 @@ function setup(){
       <div id="scene" aria-hidden="true"></div>
       <header><div class="wordmark">DUNE</div><div class="sub">IMPERIUM</div></header>
       <div class="hero-foot"><span>Choose your character</span>
-      <div class="portraits">${cast.map((id,i)=>'<button type="button" data-model="'+id+'" aria-pressed="'+(id===avatar)+'"><img alt="" src="'+practiceAsset(id+'.webp')+'">'+names[i]+'</button>').join('')}</div></div>
+      <div class="portraits">${cast.map(id=>'<button type="button" data-model="'+id+'" title="'+names[id]+' · '+titles[id]+'" aria-pressed="'+(id===avatar)+'"><img alt="" src="'+practiceAsset(id+'.webp')+'">'+names[id]+'</button>').join('')}</div></div>
     </div>
     <form class="choices">
       <div class="eyebrow">OFFLINE &nbsp; / &nbsp; PRACTICE</div>

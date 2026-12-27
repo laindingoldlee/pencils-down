@@ -45,7 +45,7 @@ async function check() {
   async function joinSeat(name, index) {
     const peer = connect(origin, { transports:['websocket'],reconnection:false,forceNew:true });
     guests.push(peer);
-    const avatar=['fox','owl','raccoon','owl'][index];
+    const avatar=['fox','sprig','skiff','miso'][index];
     const result = await peer.timeout(5000).emitWithAck('join', {code, pid:'merchant'+index, secret:'testmerchant'+index, name,avatar});
     assert.ok(result.ok,JSON.stringify(result));
   }

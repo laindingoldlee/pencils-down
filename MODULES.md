@@ -18,6 +18,12 @@ On PowerShell, set `$env:GAME_MODULES = "dune"` before `npm start`. Use `Remove-
 
 For an optional browser check, install Playwright locally and run `node tools/check-modules.cjs` with Chromium available. Set `CHROMIUM_PATH` if needed. It starts a loopback server, opens the lobby, visits each game and simulates a client import failure. The deliberate error in the console is expected.
 
+Run `node tools/check-foyer.cjs` separately for the 3D lobby. It checks keyboard selection, duplicate characters, a full room, seat labels at phone and desktop sizes and the two Splendor presentations. Pass a directory as the first argument to save local screenshots.
+
+## Active library
+
+The default server discovers Dune, Dewan, The Fifth Element, Splendor and 出包魔法師. One Splendor entry offers both presentations. See [the archive](archive/README.md) for the preserved games and how to opt into them. New folders are discovered automatically.
+
 ## What belongs in a game folder
 
 - `game.js` is a CommonJS module that declares the stable ID, title, player count, description, icon, hue, display order and public URL prefix. Keep existing IDs and prefixes so saved preferences and links continue to work. See [The Fifth Element](games/fifth-element/game.js) for a catalog and [Dune](games/dune/game.js) for a private route builder.

@@ -132,10 +132,18 @@ void main(){
    float speckle=grain(p.xz*6.4)-.5;
    float border=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
    float radius=length(uv-.5);
+   int marks=int(round(max(0.,-finish.w)));
+   bool star=(marks&1)!=0, ribbon=(marks&2)!=0, met=(marks&4)!=0;
+   vec3 rim=met?vec3(.38,1.32,.84):vec3(1.52,.855,.33);
    if(k>=7){
      if(face<.5)discard;
      float gap=k==8?.5-radius:border;
      float opacity=smoothstep(0.,clamp(finish.z*.78,.055,.31),gap)*finish.y;
+     // Use the existing contact shadow to spill a little light onto the felt.
+     if(star||met){
+       float halo=smoothstep(0.,max(.025,.53*finish.z),gap);
+       frag=vec4(rim*.84,halo*.42);return;
+     }
      frag=vec4(.035,.011,.014,opacity);return;
    }
    vec3 L=normalize(vec3(-.93,.82,.21));
@@ -189,6 +197,33 @@ void main(){
    }
    col*=visibility*(.90+.14*sat(N.y));
    col+=finish.y*(.065*col+amber*(.058+.33*(1.-smoothstep(0.,.036,k==1?.5-radius:border))));
+   // Marks sit on the physical face, never its back, the hit rectangle or
+   // another player's concealed card. They stay still under reduced motion.
+   if(face>.5&&marks!=0){
+     float aa=clamp(fwidth(uv.x)*.7,.003,.025);
+     if(star||met){
+       col+=rim*.21*exp(-border*27.);
+       col=mix(col,rim,.93*(1.-smoothstep(.023-aa,.023+aa,border)));
+     }
+     if(star){
+       // Four-point gold inlay between the corner bonus and any stronghold.
+       vec2 d=abs(uv-vec2(.825,.58))*vec2(1.,1.358);
+       float disk=length(d);
+       float diamond=max(d.x,d.y)+2.15*min(d.x,d.y);
+       vec3 seal=mix(vec3(.14,.076,.027),rim,smoothstep(.104-aa,.104+aa,disk));
+       seal=mix(seal,vec3(1.65,1.29,.56),1.-smoothstep(.11-aa,.11+aa,diamond));
+       col=mix(col,seal,1.-smoothstep(.124-aa,.124+aa,disk));
+     }
+     if(ribbon){
+       // A small notched tab leaves both top corners and the price readable.
+       float x=abs(uv.x-.447);
+       float tab=max(x-.087,uv.y*1.358-.146-x*.59);
+       vec3 silk=mix(vec3(.075,.53,.79),vec3(.72,1.22,1.41),smoothstep(-.04,-.017,tab));
+       silk=mix(silk,vec3(.025,.14,.25),smoothstep(-.019,-.008,tab));
+       col=mix(col,silk,1.-smoothstep(-aa,aa,tab));
+       col+=vec3(.07,.54,.91)*.24*exp(-max(tab,0.)*28.);
+     }
+   }
  }else if(subject==5){
    vec2 uv=vec2(.5+p.x/516.,.5-(p.y+21.)/258.);
    col=texture(harbor,uv).rgb*vec3(.83,.89,1.);
@@ -271,8 +306,7 @@ async function get(url,type){
  return res[type]();
 }
 function scene(canvas,avatars){
- const eyeHeight={fox:31.5,owl:31,raccoon:30.2};
- const seated=ids=>[...new Set(ids.filter(id=>Object.hasOwn(eyeHeight,id)))];
+ const {seated,eyeHeight}=globalThis.LanternCast;
  const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'low-power'});
  if(!gl)throw Error('WebGL2 unavailable');
  const draws=[];

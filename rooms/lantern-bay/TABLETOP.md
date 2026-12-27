@@ -6,6 +6,8 @@ A starting point for new 3D board games in Pencils Down. The room, characters, c
 
 ## Start here
 
+Use the [Lantern Table skill](skills/lantern-table/SKILL.md) and [playtest checklist](skills/lantern-table/references/playtest.md) for the current camera, move preview, character and tutorial conventions. The repository copy works from a checkout. A personal installation may also include a local archive of the referenced game-development guides.
+
 The website opens into the [Lantern Table lobby](LOBBY.md). Choose a character and enter with friends. The Harbor desktop example below is a separate Godot project.
 
 | What you want to try | Where to go |
@@ -27,7 +29,7 @@ The desktop project is the working multiplayer template. The browser study below
 
 The name and rules are enough to start the conversation. For each new 3D game, settle **environment**, **atmosphere**, **table** and **animations** before building. Each question comes with three tailored options, a recommendation with a reason and a “you decide” option. Answer in your own words or delegate all four. Keep existing decisions. Record them with the game. Gameplay, components and audio come from the rules and conversation. Each player chooses a character in the lobby.
 
-The skill selects the relevant guides and handles implementation details. It includes the complete [gamedev-skills collection](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/tree/2edd54a2af7234030770e862b155057df79988be) at the linked revision. Without the personal skill, follow [AGENTS.md](../../AGENTS.md) using the same upstream router.
+The skill selects the relevant [gamedev-skills guides](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/tree/2edd54a2af7234030770e862b155057df79988be). Without the personal installation, follow [AGENTS.md](../../AGENTS.md) using the repository copy and the same upstream router.
 
 ## Try the example
 

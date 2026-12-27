@@ -1,7 +1,7 @@
 // World-space effects for the cottage. All trajectories use stable player IDs.
 // The rig stays separate from the board and never reads a hidden hand or secret.
 import * as T from './three.module.js';
-import {characterSockets,targets} from './spell-rig.mjs';
+import {characterSockets,targets,owlPoint} from './spell-rig.mjs';
 const PI=Math.PI, TAU=PI*2, {sin,cos}=Math;
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const clamp=t=>Math.min(1,Math.max(0,t));
@@ -293,7 +293,8 @@ export function createSpellcraft({cam,track,rackPos,pack,template,faces}){
     if(n===4){
       const p=courses[0];p.from=V(.15,.235,.55);p.to=caster.hand;
       for(let i=0;i<4;i++){
-        const q=V(.026+.252*(i%2),.255,.39+.344*(i>>1));
+        const [x,z]=owlPoint(i);
+        const q=V(x,.255,z);
         spark(q,accent,.68,span(.298,.518,.61,.747,t),0);
       }
     }

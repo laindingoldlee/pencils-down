@@ -31,6 +31,7 @@ const orderHelp={
   random:'The server assigns everyone a random seat and a unique leader.'
 };
 let setupCode='',panel='',last='',selected=[],tab='board',busy=false,confirmMove=null;
+let viewer=null;
 function settings(st){
   return '<div class="setting stack">'+act('open','Open Dune setup','','du-main')+'<small>Online 3D table · 2–4 seats</small></div>';
 }
@@ -311,7 +312,7 @@ function actions(g,p) {
   if(!turn(g))return '<h3>'+phaseLabels[g.phase]+'</h3><h2>'+person(g,g.turn)+'</h2><p>'+(p?'Waiting for their choice.':'You are watching this game.')+'</p>'+
     (g.cover?act('cover','AI covers one decision','','du-main'):'');
   const standard=['aside','deploy','pass','done','defense','finish','secret','rival','occupy'];
-  const effects=g.queue.map((token,i)=>'<div class="du-effect"><b>'+effect(token)+'</b>'+
+  const effects=g.queue.map((token,i)=>table3.orderPanel(g,p,i)||'<div class="du-effect"><b>'+effect(token)+'</b>'+
     g.moves.filter(m=>m.kind==='effect' && m.index===i).map(m=>choice(m,esc(m.label)+(m.reward?' · '+effect(m.reward):''),'du-mini')).join('')+'</div>').join('');
   const partners=selected.length && !moves(g,'place').some(matches);
   const message=partners?'Choose a second card for Graft.':selected.length?'Choose a highlighted space.':help[g.phase];
@@ -319,7 +320,7 @@ function actions(g,p) {
     ${g.phase==='buy'?'<h2>'+p.persuasion+' persuasion</h2>':''}
     <p>${effects?'Resolve the effects below in your preferred order.':message}</p>
     ${effects}
-    <div class="du-choices">${g.moves.filter(m=>standard.includes(m.kind)).map(m=>choice(m,m.label,'du-main')).join('')}
+    ${table3.orderPanel(g,p,null)}<div class="du-choices">${g.moves.filter(m=>standard.includes(m.kind)&&!(m.kind==='deploy'&&table3.orderPanel(g,p,null))).map(m=>choice(m,m.label,'du-main')).join('')}
     ${moves(g,'reveal').map(m=>choice(m,'Reveal hand','du-main')).join('')}
     ${moves(g,'plot').map(m=>choice(m,'Play '+m.label,'du-minor')).join('')}
     ${moves(g,'activate').map(m=>choice(m,'Use '+m.label,'du-minor')).join('')}
@@ -354,7 +355,7 @@ function dialogContent(g) {
   const extra=table3.content(panel,g);
   if(extra!=null)return extra;
   const p=mine(g);
-  if(panel==='conflict' && g.conflict)return front(g.conflict);
+  if(panel==='conflict' && g.conflict)return '<h2>'+esc(g.conflict.name)+'</h2>'+front(g.conflict)+conflict(g);
   if(panel==='quick-zh'&&A.catalog?.dune)return '<h2>快速說明</h2>'+A.catalog.dune.rules.map(([,title,,text])=>'<h3>'+esc(title)+'</h3><p>'+esc(text)+'</p>').join('');
   if(panel==='rules')return `<h2>Practice table</h2>${A.catalog?.dune?act('panel','繁體中文快速說明','quick-zh'):''}
     <p>${settingLabels[g.opts.variant]} · ${[g.opts.ix?'Rise of Ix':'',g.opts.imm?'Immortality':''].filter(Boolean).join(' + ')||'Base game'} · ${g.goal} VP</p>
@@ -378,7 +379,7 @@ function dialogContent(g) {
   if(panel.startsWith('p-')) {
     const q=byPid(g,panel.slice(2)),l=g.roster.find(l=>l.id===q.leader);
     const list=arr=>arr.map(id=>g.cards[id].name).join(' · ')||'—';
-    return '<h2>'+person(g,q.pid)+'</h2>'+(l?front(l)+'<h3>'+l.name+'</h3><p>'+l.passive+' ◇ '+effect(l.ring)+'</p>':'')+
+    return '<h2>'+person(g,q.pid)+'</h2>'+(table3.ready&&q.seat&&!q.rival?act('look','View seat '+q.seat,'seat-'+q.seat):'')+(l?front(l)+'<h3>'+l.name+'</h3><p>'+l.passive+' ◇ '+effect(l.ring)+'</p>':'')+
       (q.aside?'<p>Set aside · '+g.cards[q.aside].name+'</p>':'')+
       (q.snoopers?'<p>Snoopers · '+q.snoopers.map(i=>g.groups[i]).join(' · ')+'</p>':'')+
       (q.secret?'<p>Secret · '+q.secret.map(i=>g.groups[i]).join(' + ')+'</p>':'')+
@@ -391,7 +392,7 @@ function dialogContent(g) {
       '<p>'+[q.master?'Swordmaster':'',q.council?'High Council':''].filter(Boolean).join(' · ')+'</p>'+
       q.tech.map(t=>'<p>'+t.name+' · '+((t.passive||'Acquired')+(t.used?' (used)':''))+'</p>').join('')+
       '<h3>Cards</h3><p>'+q.handSize+' in hand · '+q.deckSize+' in deck · '+q.intrigueSize+' intrigue</p><p>Played · '+list(q.played)+'<br>Revealed · '+list(q.reveal||[])+'</p><p>Discard · '+list(q.discard)+'</p>'+
-      (q===p?q.hand.map(id=>cardDetails(g,id)).join(''):'');
+      (q===p&&q.hand&&!g.replay?q.hand.map(id=>cardDetails(g,id)).join(''):'');
   }
   if(panel.startsWith('space:')) {
     const s=g.spaces.find(x=>x.name===panel.slice(6));
@@ -414,6 +415,14 @@ function dialogContent(g) {
 }
 function render(main,st) {
   const g=st.game,key=g.match+'-'+g.rev;
+  // A reconnect, spectator transition or revocation may keep the game revision.
+  // Discard every private control and cached mesh before rendering the new seat.
+  const scope=JSON.stringify([g.match,st.you,g.phase==='private',
+    g.players.some(p=>p.pid===st.you&&Array.isArray(p.hand))]);
+  if(scope!==viewer){
+    if(viewer!==null)table3.stop();
+    viewer=scope;panel=last='';selected=[];tab='board';busy=false;confirmMove=null;
+  }
   if(g.phase==='private'){
     table3.stop();
     main.innerHTML='<section class="du du-play"><div class="du-final"><h2>Private table</h2><p>The next game will be available when the group returns to the room.</p>'+(g.cover?act('cover','AI covers one decision','','du-main'):'')+(A.isHost()?act('room','Return to room'):'')+'</div></section>';return;
@@ -444,23 +453,35 @@ function render(main,st) {
   const newPane=main.querySelector('.du-pane');
   if(newPane && pos)[newPane.scrollLeft,newPane.scrollTop]=pos;
   const dlg=document.getElementById('du-dialog');
-  if(!panel&&dlg.open)dlg.close();
+  if(!panel){
+    if(dlg.open)dlg.close();
+    if(dlg.hasChildNodes())dlg.replaceChildren();
+    delete dlg.dataset.panel;
+  }
   if(panel) {
-    dlg.innerHTML=act('close',ico('close'),'','du-x',false,'aria-label="Close"')+dialogContent(g);
+    const same=dlg.dataset.panel===panel;
+    dlg.dataset.panel=panel;
+    A.keepFocus(dlg,()=>{dlg.innerHTML=act('close',ico('close'),'','du-x',false,'aria-label="Close"')+dialogContent(table3.replay||g)});
     dlg.oncancel=e=>{e.preventDefault();close();};
-    dlg.onclick=e=>{if(e.target===dlg && !dlg.matches(':hover'))close();};
-    if(!dlg.open)dlg.showModal();dlg.scrollTop=oldScroll;
+    dlg.onclick=e=>{
+      const r=dlg.getBoundingClientRect();
+      if(e.target===dlg&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))close();
+    };
+    if(!dlg.open)dlg.showModal();
+    if(!same)dlg.querySelector('.du-x')?.focus({preventScroll:true});
+    dlg.scrollTop=same?oldScroll:0;
   }
 }
 function close(){panel='';A.render();}
 function open(key){panel=key;A.render();}
 async function send(move,cover=false) {
   const g=play();
-  if(!g || busy || table3.replay)return;
-  busy=true;
-  const r=await A.emit('pick',{match:g.match,rev:g.rev,move,cover});
-  busy=false;
-  if(!r.ok)A.toast(r.error||'That choice is no longer available.');
+  if(!g || busy || table3.replay || table3.practicing)return;
+  const request=busy={};
+  try{
+    const r=await A.emit('pick',{match:g.match,rev:g.rev,move,cover});
+    if(busy===request&&!r.ok)A.toast(r.error||'That choice is no longer available.');
+  }finally{if(busy===request)busy=false}
 }
 A.on('du-cover',()=>send(undefined,true));
 A.on('du-move',(_,k)=>send(+k));
@@ -473,21 +494,26 @@ A.on('du-offer',(_,k)=>open('offer:'+k));
 A.on('du-tab',(_,k)=>{tab=k;A.render();});
 function onCard(k){
   const g=play(),p=mine(g),i=+k,places=moves(g,'place');
-  if(!places.some(m=>m.indices.includes(i)))return open('card:'+(g.phase==='buy' && turn(g)?p.reveal:p.hand)[i]);
+  if(!p||table3.practicing||table3.replay)return;
+  const list=g.phase==='buy'&&turn(g)?p.reveal:p.hand;
+  if(!list?.[i])return;
+  if(!places.some(m=>m.indices.includes(i)))return open('card:'+list[i]);
+  table3.cue(selected.includes(i)?'back':'select');
   if(selected.includes(i))selected=selected.filter(j=>j!==i);
   else if(selected.length===1 && places.some(m=>m.indices.includes(i) && m.indices.includes(selected[0])))selected.push(i);
   else selected=[i];
   tab='board';A.render();
-  if(selected.length&&places.some(matches))table3.view('board');
+  if(selected.length&&places.some(matches))table3.showMap();
 }
 A.on('du-card',(_,k)=>onCard(k));
-A.on('du-reset',()=>{selected=[];table3.view('hand');A.render()});
+function resetSelection(){selected=[];table3.cue('back');A.render()}
+A.on('du-reset',resetSelection);
 function onSpace(k){
   const g=play(),m=moves(g,'place').find(x=>x.space===k && matches(x));
   if(m && !m.detail && moves(g,'place').filter(x=>x.space===k && matches(x)).length===1)send(m.move);
   else open('space:'+k);
 }
 A.on('du-space',(_,k)=>onSpace(k));
-const table3=controls(A,{act,choice,names,open,send,player,phaseLabels,help,front,effect,result,onCard,onSpace,actions});
+const table3=controls(A,{act,choice,names,open,send,player,phaseLabels,help,front,effect,result,onCard,onSpace,actions,describe,lab,ix,resetSelection});
 return {stop:table3.stop,title:'Dune: Imperium',settings,lobby,render,myMove:st=>turn(st.game)?'Your turn · Dune: Imperium':''};
 }

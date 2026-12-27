@@ -213,7 +213,7 @@ body:has(.lb-solid){overflow:hidden}
  .lb-solid .sj-party .sj-player.lb-me .sj-head .sj-who{max-width:85px}
  .lb-solid .sj-menu .sj-view{display:inline-block}
 }
-/* Keep the near player's ledger below the fan of private cards. */
+/* Keep the near player's ledger clear of the chip tray on short screens. */
 @media(max-height:735px) and (min-aspect-ratio:122/100){
  .lb-solid .sj-party .sj-player.lb-me{bottom:65px;gap:2px;padding-block:4px}
  .lb-solid .sj-party .sj-player.lb-me .sj-head :is([data-avatar],small){display:none}
@@ -240,13 +240,45 @@ body:has(.lb-solid){overflow:hidden}
 /* Projected pieces and the felt share one draggable input surface. */
 .lb-solid.lb-room .lb-projection{pointer-events:auto;touch-action:none;cursor:grab}
 .lb-solid .sj-stage button.lb-hit{touch-action:none}
-/* Project the same affordability star as the classic market, inside the
-   live hit polygon. Anchoring it to the corner leaves the prices clear. */
-.lb-solid .sj-stage button.lb-hit.sj-afford::before{
- display:grid!important;place-items:center;pointer-events:none;position:absolute;
- right:8%;bottom:8%;width:clamp(13px,22cqw,22px);height:clamp(13px,22cqw,22px);
- font-size:clamp(12px,19cqw,21px);line-height:1;color:#fff2ae;border-radius:50%;
- background:#271605de;box-shadow:inset 0 0 0 1px #f9cc6c
+/* A quiet key in the existing turn bar. The symbols themselves are drawn
+   on the physical objects and never intercept a pointer or a table drag. */
+.lb-room .lb-key{display:none}
+.lb-solid .lb-key{display:flex;align-items:center;gap:18px;flex:none;margin-left:auto}
+.lb-solid .lb-key span{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px}
+.lb-solid .lb-key i{font:700 18px/1 Georgia,serif;color:#ffda75}
+.lb-solid .lb-key .lb-noble-key i{color:#7cf6c3}
+.lb-solid .lb-key .lb-noble-key em{font-style:normal;margin-left:-3px}
+.lb-solid .lb-key .lb-ribbon:before{content:'';width:11px;height:14px;background:linear-gradient(100deg,#abf3ff,#3dbeff);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
+.lb-solid .lb-key .lb-full{color:#c2d0d5}
+.lb-room .lb-action-text{color:#94e7fc;font-size:14px}
+.lb-room .lb-conditions{display:grid;gap:5px;padding:0;margin:6px 0;list-style:none}
+.lb-room .lb-conditions li{display:grid;align-items:center;grid-template-columns:24px 1fr auto 48px;gap:7px;margin:0;padding:6px 5px;font-size:15px;line-height:1.12;border-bottom:1px solid #ecc77930}
+.lb-room .lb-conditions li.lb-met{background:#42c89a15;border-radius:6px;border-color:transparent}
+.lb-room .lb-conditions .sj-coin{width:24px;height:24px}
+.lb-room .lb-conditions li>span:last-child{text-align:right;color:#efd49d;font-size:13px}
+.lb-room .lb-conditions li.lb-met>span:last-child{color:#82f7cd}
+.lb-room .lb-conditions b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.lb-room .sj-panel .mt-met{background:#084a3a;color:#eefff0;box-shadow:0 0 0 1.5px #81ffce,0 2px 4px #07160999}
+.lb-room .sj-panel .sj-tile .sj-met{outline-color:#81ffce}
+@media(max-width:1000px){
+ .lb-solid .lb-key{gap:12px}
+ .lb-solid .lb-key span{font-size:13px}
+ .lb-solid .lb-key .lb-noble-key em{display:none}
+}
+@media(max-width:740px){
+ .lb-solid .sj-dock:has(.lb-key){display:grid;grid-template-columns:1fr auto;gap:3px}
+ .lb-solid .sj-dock:has(.lb-key)>div:first-child{grid-column:1/-1;gap:6px;flex-wrap:nowrap}
+ .lb-solid .sj-dock:has(.lb-key) strong{flex:none}
+ .lb-solid .sj-dock:has(.lb-key)>div:first-child span{font-size:11px;line-height:1.1}
+ .lb-solid .lb-key{margin-left:0;gap:10px}
+ .lb-solid .lb-key span{gap:4px;font-size:12px}
+ .lb-solid .lb-key i{font-size:14px}
+ .lb-solid .lb-key .lb-ribbon:before{width:9px;height:12px}
+ .lb-solid .sj-dock:has(.lb-key) .sj-actions{max-width:none}
+}
+@media(max-width:385px){
+ .lb-solid .sj-dock:has(.lb-key):has(.sj-actions button) .lb-key{display:none}
+ .lb-solid .sj-dock:has(.lb-key):has(.sj-actions button)>div:first-child{grid-column:1;flex-wrap:wrap}
 }
 .lb-solid .lb-projection.lb-dragging,.lb-solid .lb-projection.lb-dragging *{cursor:grabbing!important}
 .lb-room .lb-zoom{display:none}

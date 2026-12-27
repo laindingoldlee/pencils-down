@@ -3,7 +3,7 @@
 const $=q=>document.querySelector(q),cv=$('#world'),gl=cv.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:true})
 const tau=Math.PI*2,cos=Math.cos,sin=Math.sin,clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 if(!gl){$('#status').textContent='This table requires WebGL 2. Try Chrome or Edge with hardware acceleration enabled.';throw Error('WebGL 2')}
-const vs='#version 300 es\nlayout(location=0)in vec3 pos;layout(location=1)in vec3 norm;layout(location=2)in vec3 col;layout(location=3)in vec2 coord;layout(location=4)in float style;uniform vec3 eye,rt,up,fw;uniform vec2 lens,fit;out vec2 uv;out vec3 xyz,N,rgb;flat out float m;void main(){xyz=pos;N=norm;rgb=col;uv=coord;m=style;vec3 q=pos-eye;float d=dot(q,fw);gl_Position=vec4(dot(q,rt)/lens.x+fit.x*d,dot(q,up)/lens.y,d*1.04-fit.y,d);}'
+const vs='#version 300 es\nlayout(location=0)in vec3 pos;layout(location=1)in vec3 norm;layout(location=2)in vec3 col;layout(location=3)in vec2 coord;layout(location=4)in float style;uniform vec3 eye,rt,up,fw,fit;uniform vec2 lens;out vec2 uv;out vec3 xyz,N,rgb;flat out float m;void main(){xyz=pos;N=norm;rgb=col;uv=coord;m=style;vec3 q=pos-eye;float d=dot(q,fw);gl_Position=vec4(dot(q,rt)/lens.x+fit.x*d,dot(q,up)/lens.y+fit.y*d,d*1.04-fit.z,d);}'
 const frag=`#version 300 es
 precision highp float;
 in vec3 rgb,N,xyz;in vec2 uv;flat in float m;uniform sampler2D tex;uniform vec3 eye;out vec4 pixel;
@@ -39,9 +39,11 @@ const ub=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ub)
 gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
 const uni=Object.fromEntries(['rt','fw','up','eye','lens','fit'].map(k=>[k,gl.getUniformLocation(pr,k)]))
 const aniso=gl.getExtension('EXT_texture_filter_anisotropic')
+const info=gl.getExtension('WEBGL_debug_renderer_info')
+const software=info&&/swiftshader|llvmpipe/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
 const textures=new Map(),pool=new Map()
 const plus=(v,a,k)=>v.map((x,i)=>x+a[i]*k)
-const cam={x:0,z:3,tilt:.43,yaw:0,zoom:1},world={};let frameReq=0,needRebuild=true,batches,areas,dataSet=[],animation=null,hot=null,curTex='',geometry=[]
+const cam={x:0,z:0,tilt:0,yaw:0,zoom:1,mode:'top'},world={};let frameReq=0,needRebuild=true,batches,areas=[],dataSet=[],animation=null,hot=null,curTex='',geometry=[]
 function invalidate(mesh=true){needRebuild=needRebuild||mesh;if(!frameReq)frameReq=requestAnimationFrame(render)}
 function texture(key){
  if(textures.has(key))return textures.get(key)
@@ -52,18 +54,39 @@ function texture(key){
  if(key===S.key)$('#status').hidden=true;invalidate(false)}
  img.onerror=()=>console.error('Texture unavailable',key);img.src=BOARDS[key]?.img||FACES[key]||CARDS[key].img;return handle
 }
-// Same coordinate convention as Lantern Bay. The lens orbits a point on the table.
+// Fit the actual printed footprint into the part of the canvas clear of the
+// controls. The same projection offset is used by the shader and ray tests.
+function framing(mode){
+ if(mode==='combat')return {x:positions.battlefield.x,z:positions.battlefield.z+1.5,w:35,d:26,tilt:.11}
+ if(mode==='board')return {x:0,z:0,w:BW+1,d:85,tilt:0}
+ if(mode==='hand')return {x:0,z:52,w:Math.min(100,Math.max(30,player().hand.length*14.2)),d:22,tilt:.12}
+ if(mode==='market')return {x:0,z:-54,w:75,d:24,tilt:0}
+ return {x:0,z:-1,w:BW+53,d:131,tilt:mode==='angle' ? .5 : 0}
+}
+function fitDistance(frame,ratioX,ratioY){
+ const {w,d,tilt}=frame
+ let distance=1
+ for(const y of [0,4])for(const z of [-d/2,d/2]){
+  const depth=y*cos(tilt)+z*sin(tilt)
+  const vertical=Math.abs(y*sin(tilt)-z*cos(tilt))
+  distance=Math.max(distance,depth+Math.max(w/(2*ratioX),vertical/ratioY))
+ }
+ return distance
+}
 function camera(){
- const w=cv.clientWidth,h=cv.clientHeight,scale=Math.min(1.8,devicePixelRatio)
+ const w=Math.max(1,cv.clientWidth),h=Math.max(1,cv.clientHeight),scale=Math.min(1.8,devicePixelRatio,Math.sqrt((software?2100000:5500000)/(w*h)))
  const width=Math.round(w*scale),height=Math.round(h*scale)
  if(cv.width!==width||cv.height!==height){cv.width=width;cv.height=height;gl.viewport(0,0,width,height)}
  const a=cam.yaw,b=cam.tilt,rt=[cos(a),0,sin(a)],up=[sin(a)*cos(b),sin(b),-cos(a)*cos(b)],fw=[sin(a)*sin(b),-cos(b),-cos(a)*sin(b)]
- const wide=w>850&&h>615,dx=wide?(w>1090?49:27):0,side=wide?(w>1090?304:260):0;const dist=Math.max(h<=650?240:222,(BW+51)*1.6*h/(w-side)+10)/cam.zoom,eye=plus([cam.x,0,cam.z],fw,-dist),lens=[.321*w/h,.321]
- gl.uniform2f(uni.fit,2*dx/w,dist*.49);Object.assign(world,{eye,rt,up,fw,w,h,lens,dx});for(let k of ['eye','rt','up','fw'])gl.uniform3fv(uni[k],world[k]);gl.uniform2fv(uni.lens,lens)
+ const box=$('#fitZone').getBoundingClientRect(),dx=box.x+(box.width-w)/2,dy=box.y+(box.height-h)/2
+ const lens=[.321*w/h,.321],scaleFit=.969*lens[1]/h
+ const dist=fitDistance(framing(cam.mode),Math.max(1,box.width)*scaleFit,Math.max(1,box.height)*scaleFit)/cam.zoom
+ const eye=plus([cam.x,0,cam.z],fw,-dist)
+ gl.uniform3f(uni.fit,2*dx/w,-2*dy/h,dist*.49);Object.assign(world,{eye,rt,up,fw,w,h,lens,dx,dy});for(let k of ['eye','rt','up','fw'])gl.uniform3fv(uni[k],world[k]);gl.uniform2fv(uni.lens,lens)
 }
 function ground(x,y,level=0){
  const {eye,rt,up,fw,w,h,lens}=world
- let dir=plus(plus(fw,rt,(2*(x-world.dx)/w-1)*lens[0]),up,(1-2*y/h)*lens[1])
+ let dir=plus(plus(fw,rt,(2*(x-world.dx)/w-1)*lens[0]),up,(1-2*(y-world.dy)/h)*lens[1])
  return plus(eye,dir,(level-eye[1])/dir[1])
 }
 function color(col){if(pool.has(col))return pool.get(col);let v=col.slice(1).match(/../g).map(n=>parseInt(n,16)/255);pool.set(col,v);return v}
@@ -100,7 +123,8 @@ function pick(x,y){
 }
 function render(now){
  frameReq=0;camera();if(animation&&now-animation.start>animation.duration){animation=null;needRebuild=true}
- if(needRebuild||animation){
+ if(order?.move&&now-order.move.start>=order.move.duration){order.move=null;needRebuild=true}
+ if(needRebuild||animation||order?.move){
  batches=[];areas=[];geometry=[];curTex='';scene(now);use(null);dataSet=[];let size=0
  for(let [key,points] of batches){dataSet.push([key,size/12,points.length/12]);size+=points.length}
  const array=new Float32Array(size);let pos=0;for(let [,a] of batches){array.set(a,pos);pos+=a.length}
@@ -108,6 +132,6 @@ function render(now){
  }
  gl.clearColor(.046,.031,.026,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
  for(let [key,start,total] of dataSet){if(key)gl.bindTexture(gl.TEXTURE_2D,texture(key));gl.drawArrays(gl.TRIANGLES,start,total)}
- if(animation)invalidate(true)
+ if(animation||order?.move)invalidate(true)
 }
 

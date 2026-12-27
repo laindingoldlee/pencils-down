@@ -20,7 +20,7 @@ async function main(){
   args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--num-raster-threads=2']});
  const issues=[];
  const page=await browser.newPage({offline:!web,viewport:{width:1440,height:900},hasTouch:true,reducedMotion:'reduce'});
- page.setDefaultTimeout(25000);
+ page.setDefaultTimeout(60000);
  page.on('pageerror',e=>{issues.push(e.message);console.error(e.stack)});
  page.on('console',m=>{if(m.type()==='error'){issues.push(m.text());console.error(m.text())}});
  page.on('requestfailed',r=>{if(!r.url().startsWith('blob:'))issues.push(r.url().slice(0,140))});
@@ -80,11 +80,13 @@ async function main(){
    const guest=connect(origin,{forceNew:true,transports:['websocket'],reconnection:false});
    shutdown=()=>{guest.disconnect();io.close()};
    await page.route('https://fonts.googleapis.com/**',route=>route.fulfill({contentType:'text/css',body:''}));
+   await page.addInitScript(()=>Object.defineProperty(navigator,'connection',{value:{saveData:true}}));
    await page.goto(origin);
-   await page.fill('#homeName','Trail guide');await page.click('#goBtn:enabled');
+   await page.fill('#homeName','Trail guide');
+   await page.click('#nameForm label:has(input[value=skiff])');await page.click('#goBtn:enabled');
    await page.waitForFunction(()=>!!window.Hub?.api.st?.code);
    const code=await page.evaluate(()=>Hub.api.st.code);
-   const ack=await guest.timeout(5000).emitWithAck('join',{code,pid:'testguest1',secret:'testguestsecret',name:'River watcher',avatar:'owl'});
+   const ack=await guest.timeout(8000).emitWithAck('join',{code,pid:'testguest1',secret:'testguestsecret',name:'River watcher',avatar:'luma'});
    assert.ok(ack.ok);
    await page.waitForFunction(()=>Hub.api.st.players.length===2);
    await page.click('.shelfButton');await page.click('[data-act="select"][data-k="dewan"]');
@@ -112,6 +114,8 @@ async function main(){
   }
   await page.goto(pathToFileURL(html).href,{waitUntil:'domcontentloaded',timeout:60000});
   await ready();await still('01-lodge');
+  assert.equal(await page.locator('.dw-crew button').count(),require('../../public/foyer/cast').ids.length);
+  await click('set avatar sable');
   await click('learn');
   await click('lang zh');await still('02-story-zh');
   await click('lang en');

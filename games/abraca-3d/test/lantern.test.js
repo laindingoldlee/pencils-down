@@ -2,7 +2,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {once}=require('node:events');
-const {setTimeout:wait}=require('node:timers/promises');
 const {io:connect}=require('socket.io-client');
 const engine=require('../engine');
 const {server,io}=require('../../../server');
@@ -49,6 +48,21 @@ test('duplicate lobby avatars, rejoin, simultaneous casts, wave and private synt
   server.listen(0,'127.0.0.1');await once(server,'listening');
   const sockets=[];
   t.after(async()=>{for(const p of sockets)p.close();await new Promise(done=>io.close(done));});
+  // Observe the real relay on loopback. The server listener is registered
+  // before this test listener, so its synchronous checks run first.
+  const peer=p=>io.sockets.sockets.get(p.id);
+  async function send(p,event,...args){
+    const received=once(peer(p),event);
+    p.emit(event,...args);
+    await received;
+  }
+  // A reliable marker follows any forwarded frames on this same connection.
+  // It lets negative assertions wait for delivery without changing the relay.
+  async function flushed(p){
+    const delivered=once(p,'test:flushed');
+    peer(p).emit('test:flushed');
+    await delivered;
+  }
   async function open(n,code,secret='spelltokenu'+n){
     const p=connect('http://127.0.0.1:'+server.address().port,{reconnection:false,transports:['websocket']});
     sockets.push(p);
@@ -62,7 +76,7 @@ test('duplicate lobby avatars, rejoin, simultaneous casts, wave and private synt
     const reply=await p.request(code?'join':'create',{code,secret,pid:'sorcerer'+n,name:'Wizard '+n,avatar:'owl'});
     if(secret==='nottherightkey'){assert.ok(!reply.ok);p.close();return;}
     assert.ok(reply.ok,reply.error);
-    for(let j=0;j<50&&!p.st;j++)await wait(5);
+    if(!p.st)await once(p,'state');
     return p;
   }
   const host=await open(0),code=host.st.code,guest=await open(1,code);
@@ -81,28 +95,33 @@ test('duplicate lobby avatars, rejoin, simultaneous casts, wave and private synt
   const replies=await Promise.all([host.request('pick',move),host.request('pick',move),guest.request('pick',move)]);
   assert.equal(replies.filter(r=>r.ok).length,1);
   assert.equal(host.st.game.rev,1);
-  for(const p of [host,guest,observer])p.emit('abListen',match);
-  await wait(40);
+  await Promise.all([host,guest,observer].map(p=>send(p,'abListen',match)));
   const frame=Buffer.alloc(640,8);
+  const wave=once(guest,'abWave');
   host.emit('abWave',match,'sorcerer2');
-  await wait(40); // Volatile voice frames intentionally drop under backpressure.
-  observer.emit('abVoice',match,frame);
+  await wave; // Volatile voice frames intentionally drop under backpressure.
+  await send(observer,'abVoice',match,frame);
   host.emit('abVoice',match,Buffer.alloc(16));
   host.emit('abVoice','old',frame);
-  host.emit('abVoice',match,frame);
-  await wait(90);
+  await send(host,'abVoice',match,frame);
+  await Promise.all([host,guest,observer].map(flushed));
   assert.deepEqual(guest.waves,[[match,'sorcerer0']]);
   assert.deepEqual(guest.frames,[[match,'sorcerer0',frame]]);
   assert.equal(observer.frames.length+observer.waves.length+host.frames.length,0);
-  guest.emit('abListen',null);await wait(35);host.emit('abVoice',match,frame);await wait(45);
+  await send(guest,'abListen',null);
+  await send(host,'abVoice',match,frame);
+  await flushed(guest);
   assert.equal(guest.frames.length,1);
-  guest.close();await wait(30);
+  const disconnected=once(peer(guest),'disconnect');
+  guest.close();await disconnected;
   await open(1,code,'nottherightkey');
   const back=await open(1,code);
   assert.equal(back.st.game.rev,1);
   assert.equal(back.st.game.seats[1].hand.some(Boolean),false);
   assert.equal(back.st.players.find(p=>p.pid==='sorcerer1').avatar,'owl');
-  back.emit('abListen',match);
-  await host.act('toRoom');host.emit('abVoice',match,frame);await wait(45);
+  await send(back,'abListen',match);
+  await host.act('toRoom');
+  await send(host,'abVoice',match,frame);
+  await flushed(back);
   assert.equal(back.frames.length,0);
 });

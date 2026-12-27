@@ -1,5 +1,6 @@
 import {Group as TweenGroup, Tween, Easing} from '@tweenjs/tween.js';
-import {top,depth,wells,boardKey,boardPositions,planPieces} from './board-layout.mjs';
+import {top,depth,wells,boardKey,boardPositions,planPieces,deploymentPlan} from './board-layout.mjs';
+import {prepareAtelier,dealBounds} from './atelier.mjs';
 
 const paints = ['Jade','Crimson','Ochre','Cobalt'];
 const isPawn = q => q.variant==='agent' || q.variant==='mentat';
@@ -109,18 +110,20 @@ function motion(tweens,clock,piece,goal,delay,contact) {
     }).start(clock);
 }
 
-export async function createBoard({THREE:T,GLTFLoader,scene,seats,g,pid,sound}) {
+export async function createBoard({THREE:T,GLTFLoader,scene,seats,g,pid,sound,draw:invalidate}) {
   const key=boardKey(g.opts),base='/games/dune/';
-  const [metadata,print,library]=await Promise.all([
+  const [metadata,print,library,fittings]=await Promise.all([
     fetch(base+'boards/boards.json').then(r=>{
       if(!r.ok)throw Error('Unable to load the Dune board layout');
       return r.json();
     }),
     new T.TextureLoader().loadAsync(base+'boards/'+key+'.webp'),
-    new GLTFLoader().loadAsync(base+'pieces.glb')
+    new GLTFLoader().loadAsync(base+'pieces.glb'),
+    new GLTFLoader().loadAsync(base+'atelier.glb')
   ]);
   const board=metadata.boards[key], width=depth*board.units[0]/board.units[1];
   const positions=boardPositions(board), models=inventory(T,library.scene);
+  const atelier=prepareAtelier(T,fittings.scene,print);
   const root=new T.Group(), targets=[], tweens=new TweenGroup();
   root.name='Dune · '+key;
   function add(geometry,material,x,y,z,parent=root) {
@@ -129,46 +132,47 @@ export async function createBoard({THREE:T,GLTFLoader,scene,seats,g,pid,sound}) 
     parent.add(mesh);
     return mesh;
   }
-  const edge=new T.MeshStandardMaterial({color:0x342622,roughness:.75});
-  const brass=new T.MeshStandardMaterial({color:0xc69b5f,roughness:.36,metalness:.5});
-  const liner=new T.MeshStandardMaterial({color:0x1a2730,roughness:.94});
-  const backing=add(new T.BoxGeometry(width+.33,.435,depth+.33),edge,0,.23,0);
-  backing.castShadow=backing.receiveShadow=true;
-  add(new T.BoxGeometry(width+.22,.09,depth+.22),brass,0,.49,0);
-  print.colorSpace=T.SRGBColorSpace;
-  print.anisotropy=8;
-  const stock=new T.MeshStandardMaterial({map:print,roughness:.91,emissiveMap:print,emissive:0xffffff,emissiveIntensity:.09});
-  const face=add(new T.PlaneGeometry(width,depth),stock,0,top,0);
-  face.rotation.x=-Math.PI/2;
+  atelier.solid('BoardBase',root,0,0,0,width,depth);
+  const face=add(atelier.geometry.BoardFace,atelier.boardInk,0,top,0);
+  // Turn the map over to its dark cloth back while the leader panels
+  // occupy the board. The cards cast shadows on the same physical surface.
+  const cloth=new T.MeshStandardMaterial({color:0x24323a,roughness:.98});
+  atelier.assets.add(cloth);
+  face.scale.set(width,1,depth);
   face.receiveShadow=true;
   const trays=new T.Group();
   root.add(trays);
+  let rivalTray;
   if(seats.length===2) {
     const {x,z,w,d}=positions.get('rival');
-    const plinth=add(new T.BoxGeometry(w,.46,d),liner,x,.23,z,trays);
-    plinth.castShadow=true;
-    add(new T.BoxGeometry(w+.06,.06,d+.06),brass,x,.49,z,trays);
-    add(new T.BoxGeometry(w-.26,.03,d-.26),liner,x,.535,z,trays).receiveShadow=true;
+    rivalTray=atelier.solid('RivalTray',trays,x,0,z,w,d);
   }
-  const rim=new T.TorusGeometry(4,.145,8,48);
-  const pan=new T.CylinderGeometry(4.08,3.76,.35,48);
-  for(const seat of seats) {
-    const row=new T.Group();
-    row.position.set(seat.x,0,seat.z);
-    row.rotation.y=seat.yaw;
-    trays.add(row);
-    for(const x of wells) {
-      const plate=add(pan,liner,x,.21,-20,row);
-      plate.receiveShadow=true;
-      add(rim,brass,x,.415,-20,row).rotation.x=-Math.PI/2;
-    }
+  const market=dealBounds('market'),lab=dealBounds('lab');
+  atelier.solid('MarketTray',trays,market.x,0,market.z);
+  if(g.opts.imm)atelier.solid('LabTray',trays,lab.x,0,lab.z);
+  const bowls=new T.InstancedMesh(atelier.geometry.Well,atelier.finish,seats.length*wells.length);
+  bowls.name='Resource wells';
+  bowls.castShadow=bowls.receiveShadow=true;
+  const [w,d,h]=atelier.sizes.Well;
+  const bowl=new T.Object3D();
+  bowl.scale.set(w,h,d);
+  let index=0;
+  for(const seat of seats)for(const x of wells) {
+    bowl.position.set(x,0,-20).applyAxisAngle(T.Object3D.DEFAULT_UP,seat.yaw);
+    bowl.position.x+=seat.x;
+    bowl.position.z+=seat.z;
+    bowl.rotation.y=seat.yaw;
+    bowl.updateMatrix();
+    bowls.setMatrixAt(index++,bowl.matrix);
   }
+  trays.add(bowls);
 
   const proxyGeo=new T.BoxGeometry(1,1,1), proxyMat=new T.MeshBasicMaterial();
   // Raycast proxies live outside the render graph, including in shadow passes.
-  function proxy(title,space,q,w,d,height) {
+  function proxy(title,space,q,w,d,height,extra) {
     const mesh=new T.Mesh(proxyGeo,proxyMat);
-    mesh.userData={title,...(space?{space}:{})};
+    mesh.userData={title,key:q.id,kind:q.variant||'space',zone:q.zone||'space',
+      pid:q.pid,index:q.index,...(space?{space}:{}),...extra};
     mesh.position.set(q.x,q.y+height/2,q.z);
     mesh.rotation.y=q.yaw||0;
     mesh.scale.set(w,height,d);
@@ -177,10 +181,28 @@ export async function createBoard({THREE:T,GLTFLoader,scene,seats,g,pid,sound}) 
     return mesh;
   }
   const lights=new Map(), blocks=new Map();
-  const gold=new T.MeshBasicMaterial({color:0xffdc7c,toneMapped:false});
+  const gold=new T.MeshBasicMaterial({color:0xffe986,toneMapped:false,side:T.DoubleSide});
+  const dark=new T.MeshBasicMaterial({color:0x28190c,toneMapped:false,side:T.DoubleSide});
+  const cyan=new T.MeshBasicMaterial({color:0x97edff,toneMapped:false,side:T.DoubleSide});
   const red=new T.MeshBasicMaterial({color:0xe55742,toneMapped:false});
-  const glow=new T.MeshBasicMaterial({color:0xffca61,transparent:true,opacity:.19,depthWrite:false});
+  const glow=new T.MeshBasicMaterial({color:0xffca61,transparent:true,opacity:.23,depthWrite:false});
   const square=new T.PlaneGeometry(1,1);
+  const cursor=add(atelier.frame,cyan,0,0,0);
+  cursor.visible=false;
+  let hovered;
+  function hover(object) {
+    const next=object && targets.includes(object)?object:null;
+    if(next===hovered)return;
+    hovered=next;
+    cursor.visible=!!next;
+    if(next){
+      cursor.position.copy(next.position);
+      cursor.position.y+=next.scale.y*.5+.05;
+      cursor.rotation.y=next.rotation.y;
+      cursor.scale.set(next.scale.x+.38,1,next.scale.z+.38);
+    }
+    invalidate?.();
+  }
   for(const space of g.spaces) {
     const name=space.name,q=positions.get(name);
     if(!q)throw Error('Unmapped play space '+name);
@@ -192,12 +214,8 @@ export async function createBoard({THREE:T,GLTFLoader,scene,seats,g,pid,sound}) 
     lights.set(name,group);
     const fill=add(square,glow,0,0,0,group);
     fill.rotation.x=-Math.PI/2;fill.scale.set(q.w,q.d,1);
-    for(const sign of [-1,1]) {
-      const edgeX=add(square,gold,sign*q.w/2,.012,0,group);
-      edgeX.rotation.x=-Math.PI/2;edgeX.scale.set(.155,q.d+.155,1);
-      const edgeZ=add(square,gold,0,.012,sign*q.d/2,group);
-      edgeZ.rotation.x=-Math.PI/2;edgeZ.scale.set(q.w,.155,1);
-    }
+    add(atelier.frame,dark,0,.006,0,group).scale.set(q.w+.91,1,q.d+.91);
+    add(atelier.frame,gold,0,.019,0,group).scale.set(q.w+.65,1,q.d+.65);
     const barred=add(square,red,q.x,top+.047,q.z);
     barred.rotation.set(-Math.PI/2,0,Math.atan2(q.d,q.w));
     barred.scale.set(Math.hypot(q.d,q.w),.28,1);
@@ -231,12 +249,70 @@ export async function createBoard({THREE:T,GLTFLoader,scene,seats,g,pid,sound}) 
     batches.set(pool,set);
     return set;
   }
-  let clock=0, pieces=new Map(), lastRound=0, dead=false;
+  let clock=0, pieces=new Map(), lastRound=0, dead=false, current=g;
+  let restingTargets=fixed,previewKey='';
+  const staged=new Set(),projections=new Map();
+  const departing=new T.MeshBasicMaterial({
+    color:0xb2dff1,transparent:true,opacity:.26,depthWrite:false
+  });
+  const arriving=new T.MeshStandardMaterial({
+    color:0xb8edff,emissive:0x285365,roughness:.36,transparent:true,opacity:.82,depthWrite:false
+  });
+  // At most twelve troops and two dreadnoughts can belong to one seat.
+  // Reuse these few instance buffers as the owner changes the staged count.
+  function project(geometry,material,world) {
+    const key=geometry.id+'/'+material.id;
+    if(!projections.has(key))projections.set(key,batch(geometry,material,14,false));
+    const mesh=projections.get(key);
+    mesh.setMatrixAt(mesh.count++,world);
+    mesh.instanceMatrix.needsUpdate=true;
+    mesh.visible=true;
+  }
+  function clearProjection() {
+    previewKey='';
+    targets.length=restingTargets;
+    for(const mesh of projections.values()){mesh.count=0;mesh.visible=false;}
+    staged.clear();
+  }
+  function previewDeployment(request) {
+    if(dead)return;
+    const key=request?[request.pid,request.troops||0,request.dreads??request.ships??0].join('/'):'';
+    if(key===previewKey)return;
+    const plan=deploymentPlan(current,seats,positions,pid,request);
+    if(!plan && !previewKey)return;
+    hover(null);
+    clearProjection();
+    if(plan){
+      previewKey=key;
+      for(const [goals,material] of [[plan.starts,departing],[plan.ends,arriving]]) {
+        for(const goal of goals) {
+          const model=models.get(goal.pool),size=model.size;
+          transform.position.set(goal.x,goal.y,goal.z);
+          transform.rotation.set(0,goal.yaw,0);
+          transform.scale.setScalar(goal.scale);
+          transform.updateMatrix();
+          for(const part of model.parts)project(part.geometry,material,
+            matrix.multiplyMatrices(transform.matrix,part.matrix));
+          if(material===departing){staged.add(goal.id);continue;}
+          const w=size.x*goal.scale,d=size.z*goal.scale,h=size.y*goal.scale;
+          transform.scale.set(w+.25,1,d+.25);
+          transform.position.y+=h+.024;
+          transform.updateMatrix();
+          project(atelier.frame,gold,transform.matrix);
+          proxy('Preview · '+(goal.variant==='cube'?'Troop':'Dreadnought'),
+            null,goal,w,d,h,{zone:'preview'});
+        }
+      }
+    }
+    draw();
+    invalidate?.();
+  }
   function draw() {
     shadows.count=0;
     for(const set of batches.values())for(const mesh of set)mesh.count=0;
     for(const piece of pieces.values()) {
       const {pose,goal,model}=piece;
+      if(staged.has(goal.id))continue;
       const {x,y,z,scale,yaw,tilt,lift}=pose;
       transform.position.set(x,y,z);
       transform.rotation.set(tilt,yaw,0);
@@ -267,7 +343,12 @@ export async function createBoard({THREE:T,GLTFLoader,scene,seats,g,pid,sound}) 
   }
   function sync(next,animate=true) {
     if(dead)return;
+    current=next;
+    hover(null);
+    clearProjection();
+    face.material=next.phase==='draft'?cloth:atelier.boardInk;
     trays.visible=next.phase!=='draft';
+    if(rivalTray)rivalTray.visible=next.players.some(p=>p.rival);
     for(const [name,block] of blocks)block.visible=next.voices.some(v=>v.space===name);
     const plan=planPieces(next,seats,positions,pid);
     const wanted=new Set(plan.map(q=>q.id)), free=new Map(), active=new Map(), totals=new Map();
@@ -313,6 +394,7 @@ export async function createBoard({THREE:T,GLTFLoader,scene,seats,g,pid,sound}) 
     }
     for(const list of free.values())for(const piece of list)cancel(piece);
     pieces=active;
+    restingTargets=targets.length;
     draw();
   }
   function update(timeSeconds,deltaSeconds) {
@@ -329,7 +411,7 @@ export async function createBoard({THREE:T,GLTFLoader,scene,seats,g,pid,sound}) 
     root.removeFromParent();
     tweens.removeAll();
     pieces.clear();targets.length=0;
-    const assets=new Set([proxyGeo,proxyMat]);
+    const assets=new Set([proxyGeo,proxyMat,departing,arriving,...atelier.assets]);
     function collect(mesh) {
       if(!mesh.isMesh)return;
       if(mesh.isInstancedMesh)assets.add(mesh);
@@ -344,9 +426,10 @@ export async function createBoard({THREE:T,GLTFLoader,scene,seats,g,pid,sound}) 
       asset.dispose();
       if(asset.isTexture)asset.image?.close?.();
     }
-    batches.clear();models.clear();root.clear();
+    projections.clear();staged.clear();batches.clear();models.clear();root.clear();
   }
   sync(g,false);
   scene.add(root);
-  return {sync,update,highlight,dispose,targets,positions};
+  return {sync,update,highlight,hover,previewDeployment,dispose,targets,positions,
+    dimensions:{width,depth},atelier};
 }

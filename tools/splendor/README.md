@@ -19,6 +19,13 @@ When you open a development, check **You pay** for the final price after discoun
 
 Tap any player's portrait for their entire collection. The chip counts sit above overlapping columns of developments. Use **Spread cards** to reveal every full card or select an individual card to enlarge it. Other players see the tier and back of a reservation. Only its owner sees the face. The gold column holds unspent virtual gold cards as well as the physical gold count. The little numbers under the chip counts are permanent bonuses. Gold outlines and stars indicate affordable cards. **Log** lists up to 40 recent actions. **Overhead** removes the table tilt on a desktop. The game honours reduced motion.
 
+### Reading the 3D table
+
+- On your turn a gold star and a soft rim mark a development you can buy. This includes cards in your hand. During a free-card choice the star marks the cards you can take for free.
+- A blue bookmark marks a card or deck you can reserve. A development can show both symbols. Bookmarks disappear when you hold three cards. An opponent’s stronghold blocks both actions.
+- A mint check marks each noble requirement you meet. A mint rim means you meet all of them. Hover, focus or tap a noble to see your count for each colour. The count uses developments, so a double discount counts once. Your progress stays visible between turns. In Cities, the rim marks a completed city goal.
+- Your reserved cards sit to the right of the chips on a wide table and below the chips in portrait. Each has a separate tap target.
+
 ### Moving and inspecting
 
 - Hover over a player or a face-up development for a quick preview on larger screens. Tap or click to open the full details. Switch seats from the collection header, with **[** and **]**, or with the arrow keys inside a collection.
@@ -49,6 +56,7 @@ The 2025 English booklets provided for this project govern the effects and their
 - The host can select the first player without collecting birth dates. In the exceptional case with no available legal action the server allows a pass, so a table cannot be blocked by a player without a move.
 - Run `npm test -- splendor splendor-3d` with Node 18 or later. Start the unchanged app with `npm ci` and `npm start`. No new runtime dependency is needed.
 - For an optional local browser check, make Playwright available to Node and run `node tools/splendor/check-table.cjs`. Set `CHROMIUM_PATH` to use your own headless executable. The check opens one loopback room, plays a real purchase in both presentations and saves captures under `tools/splendor/checks/`. Add `--motion` to test animated transitions or `--quick` to skip the extra viewports and four-player games.
+- Run `node tools/splendor/check-highlights.cjs` for a repeatable mid-game 3D deal on loopback. It checks combinations of card actions, noble progress, hidden reservations and access to a full hand across both cameras and multiple screen sizes.
 - To rebuild the original WebP components from the project root, use Blender 4.3 with Cycles and the bundled studio lighting environment. Run `blender -b -P tools/splendor/chips.py` followed by `blender -b -P tools/splendor/cards.py`. Use `-- --developments` or `-- --accessories` after the cards script to rebuild a subset. For the manuscript and tapestry editions, the Blender renders live in `shared/splendor/public/art/medieval/`. Each edition has development faces (5 × 3), decks (3 × 1), nobles (4 × 3) and locations (3 × 4). Both share a sheet of marks (7 × 7) and player portraits (3 × 4, two rows per edition). The two original print sheets are in `prints/`. The shop is a separate environment plate. The browser animates the rendered components using DOM geometry and the Web Animations API. Blender is not needed on the server or the players' devices.
 
 ## References

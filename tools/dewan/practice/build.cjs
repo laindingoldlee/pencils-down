@@ -8,7 +8,7 @@ function asset(url,p){
  const a=fs.readFileSync(path.join(root,p));
  assets[url]=[({'webp':'image/webp','ttf':'font/ttf','glb':'model/gltf-binary'})[p.split('.').pop()]||'application/octet-stream',a.toString('base64')];
 }
-for(const name of ['owl','fox','raccoon']){
+for(const name of require('../../../public/foyer/cast').ids){
  asset('/bay/'+name+'.glb',bay+'bay/art/'+name+'.glb');
  asset('/foyer/'+name+'.webp','public/foyer/'+name+'.webp');
 }
@@ -34,5 +34,6 @@ const registry=['layout.js','rules.cjs','engine.js'].map(f=>
 modules['practice/ui']='const db={"./pieces.json":'+src(game+'pieces.json')+'};function register(n,fn){const m={exports:{}};fn(m,k=>db[k]);db[n]=m.exports}\n'+registry+'\nconst E=db["./engine"],profile='+src(bay+'bay/games/dewan/table.json')+';\n'+src(base+'practice.mjs');
 const licenses=['web/licenses/three.js.txt','web/licenses/tween.js.txt','web/licenses/anime.txt','bay/fonts/DM-OFL.txt','bay/fonts/Lora-OFL.txt'].map(name=>name+'\n'+src(bay+name)).join('\n\n');
 const css=src(pub+'style.css');
-fs.writeFileSync(dest,src(base+'shell.html').replace('<!--payload-->',()=>JSON.stringify({assets,modules,css,licenses}).replaceAll('<','\\u003c')));
+const shell=src(base+'shell.html').replace('<!--cast-->',()=>'<script>'+src('public/foyer/cast.js')+'</script>');
+fs.writeFileSync(dest,shell.replace('<!--payload-->',()=>JSON.stringify({assets,modules,css,licenses}).replaceAll('<','\\u003c')));
 console.log('Practice file',dest,fs.statSync(dest).size);

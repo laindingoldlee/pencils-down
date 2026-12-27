@@ -868,15 +868,16 @@ function effectOptions(g,p,add) {
         break;
       case 'retreat':case 'redeploy':case 'deployTroop':case 'secondWave':case 'withdrawalTrade':
         if(key==='redeploy' || key==='retreat')for(let i=1;i<=Math.min(p.troops,n);i++)
-          option('Retreat '+i,()=>retreat(p,i),-3);
+          option('Retreat '+i,()=>retreat(p,i),-3,{units:{kind:'retreat',troops:i,ships:0}});
         if(['deployTroop','redeploy','secondWave'].includes(key)){
           const max=key==='secondWave'?2:n;
           for(let d=0;d<=(key==='secondWave'?Math.min(p.hangar,max):0);d++)
             for(let i=d?0:1;i<=Math.min(p.garrison,max-d);i++)
-              option('Deploy '+i+' troops + '+d+' ships',()=>deploy(g,p,i,d),3+i+d);
+              option('Deploy '+i+' troops + '+d+' ships',()=>deploy(g,p,i,d),3+i+d,{units:{kind:'deploy',troops:i,ships:d}});
         }
         if(key==='withdrawalTrade')for(let d=0;d<=p.dreads;d++)if(p.troops>=3-d)
-          option('Retreat '+(3-d)+' troops + '+d+' ships',()=>{retreat(p,3-d,d);queue(g,'influence');});
+          option('Retreat '+(3-d)+' troops + '+d+' ships',()=>{retreat(p,3-d,d);queue(g,'influence');},5,
+            {units:{kind:'retreat',troops:3-d,ships:d}});
         break;
       case 'forceRetreat':case 'cross':
         for(const q of everyone(g))if(q!==p){
@@ -895,7 +896,7 @@ function effectOptions(g,p,add) {
           if(i<=p.troops && j<=p.garrison)
             option('Lose '+i+' deployed and '+j+' garrisoned',()=>{
               p.troops-=i;p.garrison-=j;queue(g,key==='loseTroop'?e.gain:'specimen:2');
-            });
+            },5,{units:{kind:'lose',troops:i,ships:0,garrison:j}});
         }
         if(key==='loseTroop' && (p.troops || p.garrison))optional=false;
         break;
@@ -952,12 +953,13 @@ function effectOptions(g,p,add) {
       case 'waterVP':trade('water',3,'vp','3 water → VP');break;
       case 'musterPaid':
         if(p.solari>=3)for(let k=0;k<=Math.min(2,supply(p));k++)
-          option('3 Solari → recruit two, deploy '+k,()=>{p.solari-=3;recruit(g,p,2);deploy(g,p,k);},5+k);
+          option('3 Solari → recruit two, deploy '+k,()=>{p.solari-=3;recruit(g,p,2);deploy(g,p,k);},5+k,
+            {units:{kind:'muster',troops:k,ships:0,recruit:Math.min(2,supply(p))}});
         break;
       case 'harvestBuy':purchaseOptions(g,p,add,index+1);break;
       default:throw new Error('Unknown effect '+key);
     }
-    if(optional)option('Skip',()=>{},0);
+    if(optional)option('Skip',()=>{},0,{skip:true});
   });
 }
 function freeOptions(g,p,add) {
@@ -1253,7 +1255,7 @@ function choices(g) {
     case 'secret':
       for(let a=0;a<4;a++)for(let b=a+1;b<4;b++)add('secret',groups[a]+' + '+groups[b],()=>{
         p.secret=[a,b];openingIntel(g);
-      });
+      },{factions:[a,b]});
       break;
     case 'setAside':
       p.hand.forEach((id,i)=>add('aside','Set aside '+cards[id].name,()=>{

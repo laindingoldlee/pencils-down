@@ -7,7 +7,7 @@ const url=p=>window.practiceAsset?window.practiceAsset(p):p;
 const art=k=>url('/games/dewan/art/'+k+'.webp');
 const colors=['#48cfbf','#f57e72','#f8bf55','#c9a0fa'];
 const variants={base:'Base game',teams:'Team play',volcano:'Volcano',downpour:'Downpour',lake:'Lake Villages'};
-const roles={fox:'Fern',owl:'Otis',raccoon:'Pip'};
+const roles=globalThis.LanternCast.names;
 const mark='<svg width="34" height="34" viewBox="0 0 40 40" fill="none" stroke="currentColor"><circle cx="20" cy="20" r="17"/><circle cx="20" cy="20" r="14" stroke-dasharray="1 3"/><path d="M20 1 23 15 34 7 26 18 39 20 25 23 33 34 22 26 20 39 17 26 6 34 14 22 1 20 14 17 7 6 18 14Z" fill="currentColor"/><circle cx="20" cy="20" r="3.4" fill="#162924"/></svg>';
 const B=(act,text,cls='',disabled=false)=>`<button type="button" data-dw="${act}" class="${cls}" ${disabled?'disabled':''}>${text}</button>`;
 const paths={
