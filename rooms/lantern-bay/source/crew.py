@@ -291,10 +291,11 @@ paint=bpy.data.materials.new('Baked lamplight');paint.use_nodes=True
 nt=paint.node_tree;v=nt.nodes.new('ShaderNodeVertexColor');v.layer_name='Light'
 em=nt.nodes.new('ShaderNodeEmission');nt.links.new(v.outputs[0],em.inputs[0]);nt.links.new(em.outputs[0],nt.nodes.get('Material Output').inputs[0])
 bpy.context.scene.view_settings.view_transform='Standard'
-for a,fn in enumerate([fox,owl,raccoon]):
- torso(a);fn();bake(fn.__name__,True)
-for i,c in enumerate(['coral','lemon','sky','lagoon']):
- ship(c);bake('boat'+str(i));token(c);bake('chip'+str(i))
-die();bake('dice')
-cup();bake('cup',True)
-bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('source/LanternBay.blend'),compress=True)
+if __name__=='__main__':
+ for a,fn in enumerate([fox,owl,raccoon]):
+  torso(a);fn();bake(fn.__name__,True)
+ for i,c in enumerate(['coral','lemon','sky','lagoon']):
+  ship(c);bake('boat'+str(i));token(c);bake('chip'+str(i))
+ die();bake('dice')
+ cup();bake('cup',True)
+ bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('source/LanternBay.blend'),compress=True)

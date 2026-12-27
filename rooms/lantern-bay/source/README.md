@@ -54,3 +54,16 @@ The scripts in source can run against the exported game data. For matching captu
     godot --main-pack PATH_TO_LanternBay.pck --script PATH_TO_motion.gd --fixed-fps 24
 
 The first captures eight paired views with frozen poses and six square panorama faces without the screen-space vignette. The second records 156 numbered frames at 1280 × 720 for the silent preview. The fixed timestep is for capture only and provides no estimate of hardware performance.
+
+## Additional web characters
+
+The library includes a deer spirit, a dragon chef, a martial badger, an astronomer rabbit, an otter captain and an axolotl herbalist. Open `Guests-art.blend` for the web lobby or `Guests-lamp.blend` for the denser salon versions. Each figure has separate body, head, eyes and two paws, so the games can keep independent gaze and gesture pivots. Materials are baked into vertex colors. The standard version also supplies the portrait renders.
+
+From `rooms/lantern-bay`, rebuild only these six guests using Blender 5.3 or a compatible version. This replaces the guest scenes and exports. The original crew is separate.
+
+```sh
+blender --background --factory-startup --threads 1 --python-exit-code 1 --python source/build_guests.py -- art
+blender --background --factory-startup --threads 1 --python-exit-code 1 --python source/build_guests.py -- lamp
+```
+
+Append a guest ID to rebuild just its export. An individual run leaves the group scene intact. Keep the [cast registry](../../../public/foyer/cast.js) and the blink pivots in sync. From the repository root run `node --test test/characters.test.js` to check both mesh variants and the portraits.
