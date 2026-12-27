@@ -1,6 +1,12 @@
 # Dune Imperium 3D table
 
-From Dune setup choose **Open 3D table · Local play**. The preview opens in a separate tab. It runs on one device for two to four players with Classic, Rise of Ix, Immortality or both expansions. Hands are visible on the shared screen. Permissions, special effects, alliances, combat resolution and scoring still require player input. The [online practice room](../../../games/dune/README.md) keeps its own server, leader draft and lobby.
+From Dune setup choose **Separate manual table · Local play**. The board opens in a separate tab. It runs on one device for two to four players with Classic, Rise of Ix, Immortality or both expansions. Hands are visible on the shared screen. Permissions, special effects, alliances, combat resolution and scoring still require player input. The [online room and bot practice game](../../../games/dune/README.md) have their own turn controls, tutorial and rules engine.
+
+## At the manual table
+
+Drag to move around the board. Scroll or pinch to zoom in on a piece. Choose **B** for the board, **F** for the whole table from above or **S** for the angled view. **H** and **M** bring the hand or market closer. Press **Home** to refit the current view.
+
+Use **D** to plan a deployment. Adjust the count with **+** and **−** and check the battlefield before you confirm. **Esc** cancels a preview. **Ctrl+Z** or **Cmd+Z** undoes the previous move. **?** opens the guide.
 
 ## Blender files
 

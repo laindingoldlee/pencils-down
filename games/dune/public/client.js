@@ -31,6 +31,7 @@ const orderHelp={
   random:'The server assigns everyone a random seat and a unique leader.'
 };
 let setupCode='',panel='',last='',selected=[],tab='board',busy=false,confirmMove=null;
+let viewer=null;
 function settings(st){
   return '<div class="setting stack">'+act('open','Open Dune setup','','du-main')+'<small>Online 3D table · 2–4 seats</small></div>';
 }
@@ -391,7 +392,7 @@ function dialogContent(g) {
       '<p>'+[q.master?'Swordmaster':'',q.council?'High Council':''].filter(Boolean).join(' · ')+'</p>'+
       q.tech.map(t=>'<p>'+t.name+' · '+((t.passive||'Acquired')+(t.used?' (used)':''))+'</p>').join('')+
       '<h3>Cards</h3><p>'+q.handSize+' in hand · '+q.deckSize+' in deck · '+q.intrigueSize+' intrigue</p><p>Played · '+list(q.played)+'<br>Revealed · '+list(q.reveal||[])+'</p><p>Discard · '+list(q.discard)+'</p>'+
-      (q===p?q.hand.map(id=>cardDetails(g,id)).join(''):'');
+      (q===p&&q.hand&&!g.replay?q.hand.map(id=>cardDetails(g,id)).join(''):'');
   }
   if(panel.startsWith('space:')) {
     const s=g.spaces.find(x=>x.name===panel.slice(6));
@@ -414,6 +415,14 @@ function dialogContent(g) {
 }
 function render(main,st) {
   const g=st.game,key=g.match+'-'+g.rev;
+  // A reconnect, spectator transition or revocation may keep the game revision.
+  // Discard every private control and cached mesh before rendering the new seat.
+  const scope=JSON.stringify([g.match,st.you,g.phase==='private',
+    g.players.some(p=>p.pid===st.you&&Array.isArray(p.hand))]);
+  if(scope!==viewer){
+    if(viewer!==null)table3.stop();
+    viewer=scope;panel=last='';selected=[];tab='board';busy=false;confirmMove=null;
+  }
   if(g.phase==='private'){
     table3.stop();
     main.innerHTML='<section class="du du-play"><div class="du-final"><h2>Private table</h2><p>The next game will be available when the group returns to the room.</p>'+(g.cover?act('cover','AI covers one decision','','du-main'):'')+(A.isHost()?act('room','Return to room'):'')+'</div></section>';return;
@@ -444,11 +453,15 @@ function render(main,st) {
   const newPane=main.querySelector('.du-pane');
   if(newPane && pos)[newPane.scrollLeft,newPane.scrollTop]=pos;
   const dlg=document.getElementById('du-dialog');
-  if(!panel&&dlg.open)dlg.close();
+  if(!panel){
+    if(dlg.open)dlg.close();
+    if(dlg.hasChildNodes())dlg.replaceChildren();
+    delete dlg.dataset.panel;
+  }
   if(panel) {
     const same=dlg.dataset.panel===panel;
     dlg.dataset.panel=panel;
-    A.keepFocus(dlg,()=>{dlg.innerHTML=act('close',ico('close'),'','du-x',false,'aria-label="Close"')+dialogContent(g)});
+    A.keepFocus(dlg,()=>{dlg.innerHTML=act('close',ico('close'),'','du-x',false,'aria-label="Close"')+dialogContent(table3.replay||g)});
     dlg.oncancel=e=>{e.preventDefault();close();};
     dlg.onclick=e=>{
       const r=dlg.getBoundingClientRect();
@@ -464,10 +477,11 @@ function open(key){panel=key;A.render();}
 async function send(move,cover=false) {
   const g=play();
   if(!g || busy || table3.replay || table3.practicing)return;
-  busy=true;
-  const r=await A.emit('pick',{match:g.match,rev:g.rev,move,cover});
-  busy=false;
-  if(!r.ok)A.toast(r.error||'That choice is no longer available.');
+  const request=busy={};
+  try{
+    const r=await A.emit('pick',{match:g.match,rev:g.rev,move,cover});
+    if(busy===request&&!r.ok)A.toast(r.error||'That choice is no longer available.');
+  }finally{if(busy===request)busy=false}
 }
 A.on('du-cover',()=>send(undefined,true));
 A.on('du-move',(_,k)=>send(+k));

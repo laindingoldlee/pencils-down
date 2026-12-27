@@ -67,6 +67,7 @@ export function createLens({T,camera,canvas,seats,localPoint,board,deal,pid,prof
       .onComplete(()=>{pose=dest;moving=null;apply()}).start();
   }
   function view(which,instant=false){
+    cancelGesture();
     if(which!=='focus')inspection=null;
     if(which.startsWith('seat-')){
       seatIndex=clamp(+which.slice(5)-1,0,seats.length-1);
@@ -80,6 +81,7 @@ export function createLens({T,camera,canvas,seats,localPoint,board,deal,pid,prof
   }
   function resize(width,height){
     if(width===w&&height===h&&pose)return;
+    cancelGesture();
     w=width;h=height;
     // Preserve a manual inspection across a browser toolbar or keyboard resize.
     if(adjusted&&pose){const dest=target();to({...pose,dx:dest.dx,dy:dest.dy,fov:dest.fov,distance:dest.distance},true)}
@@ -87,6 +89,7 @@ export function createLens({T,camera,canvas,seats,localPoint,board,deal,pid,prof
   }
   function setLayout(next,instant=false){
     if(['collapsed','guide','compact','orders'].every(k=>!!layout[k]===!!next[k]))return;
+    cancelGesture();
     layout={...next};
     if(!adjusted&&pose)to(target(),instant);
   }
@@ -152,6 +155,15 @@ export function createLens({T,camera,canvas,seats,localPoint,board,deal,pid,prof
     }
   }
   let start=null,dragged=false,secondary=false,startedAt=0;
+  // An old pointerup must never act on a newly dealt card or a live board
+  // underneath a tutorial. Release capture as well as forgetting the tap.
+  function cancelGesture(){
+    if(!pointers.size)return;
+    const ids=[...pointers.keys()];
+    pointers.clear();start=null;dragged=true;secondary=false;
+    canvas.style.cursor='grab';
+    for(const id of ids)if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+  }
   const coords=e=>({x:e.clientX,y:e.clientY});
   const centre=()=>centroid([...pointers.values()]);
   listen(canvas,'pointerdown',e=>{
@@ -196,7 +208,7 @@ export function createLens({T,camera,canvas,seats,localPoint,board,deal,pid,prof
     const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?h:1);
     magnify(Math.exp(-clamp(delta,-300,300)*.0017),coords(e));
   },{passive:false});
-  listen(window,'blur',()=>{pointers.clear();hover(null)});
+  listen(window,'blur',()=>{cancelGesture();hover(null)});
   listen(window,'keydown',e=>{
     if(!pose||blocked()||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.target.matches?.('input,textarea,select,[contenteditable]'))return;
     const key=e.key.length===1?e.key.toLowerCase():e.key;
@@ -209,10 +221,11 @@ export function createLens({T,camera,canvas,seats,localPoint,board,deal,pid,prof
   });
   function save(){return {frame,seatIndex,detail,adjusted,pose:{...pose},w,h,inspection}}
   function restore(s,instant=false){
+    cancelGesture();
     if(!s)return view('board',instant);
     frame=s.frame;seatIndex=s.seatIndex;detail=s.detail;adjusted=s.adjusted;inspection=s.inspection||null;
     mode(frame);to(s.w===w&&s.h===h?{...s.pose}:target(),instant);
   }
-  return {view,resize,inspect,leaveInspection,project,magnify,step,setLayout,save,restore,
+  return {view,resize,inspect,leaveInspection,project,magnify,step,setLayout,save,restore,cancelGesture,
     get frame(){return frame},get moving(){return !!moving}};
 }

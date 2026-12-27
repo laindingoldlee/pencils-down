@@ -142,9 +142,10 @@ export async function createBoard({THREE:T,GLTFLoader,scene,seats,g,pid,sound,dr
   face.receiveShadow=true;
   const trays=new T.Group();
   root.add(trays);
+  let rivalTray;
   if(seats.length===2) {
     const {x,z,w,d}=positions.get('rival');
-    atelier.solid('RivalTray',trays,x,0,z,w,d);
+    rivalTray=atelier.solid('RivalTray',trays,x,0,z,w,d);
   }
   const market=dealBounds('market'),lab=dealBounds('lab');
   atelier.solid('MarketTray',trays,market.x,0,market.z);
@@ -347,6 +348,7 @@ export async function createBoard({THREE:T,GLTFLoader,scene,seats,g,pid,sound,dr
     clearProjection();
     face.material=next.phase==='draft'?cloth:atelier.boardInk;
     trays.visible=next.phase!=='draft';
+    if(rivalTray)rivalTray.visible=next.players.some(p=>p.rival);
     for(const [name,block] of blocks)block.visible=next.voices.some(v=>v.space===name);
     const plan=planPieces(next,seats,positions,pid);
     const wanted=new Set(plan.map(q=>q.id)), free=new Map(), active=new Map(), totals=new Map();

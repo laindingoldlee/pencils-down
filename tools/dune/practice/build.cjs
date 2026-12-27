@@ -13,7 +13,7 @@ const extension = {glb:'model/gltf-binary',json:'application/json',webp:'image/w
 function asset(url,file) {
   assets[url]=[extension[file.split('.').at(-1)],read(file).toString('base64')];
 }
-for (const name of ['owl','fox','raccoon']) {
+for (const name of require('../../../public/foyer/cast').ids) {
   asset('/bay/'+name+'.glb',bay+'bay/art/'+name+'.glb');
   asset(name+'.webp','public/foyer/'+name+'.webp');
 }
@@ -81,7 +81,8 @@ modules['practice/rules']=local('rules.mjs')
 const licenses = ['web/licenses/three.js.txt','web/licenses/tween.js.txt','web/licenses/anime.txt','bay/fonts/DM-OFL.txt','bay/fonts/Lora-OFL.txt']
   .map(name=>name.split('/').at(-1)+'\n\n'+source(bay+name)).join('\n\n');
 const payload=JSON.stringify({assets,modules,licenses,css:source(pub+'style.css')+'\n'+local('practice.css')}).replaceAll('<','\\u003c');
-const html=local('shell.html').replace('<!--payload-->',()=>payload);
+const html=local('shell.html').replace('<!--cast-->',()=>'<script>'+source('public/foyer/cast.js')+'</script>')
+  .replace('<!--payload-->',()=>payload);
 fs.mkdirSync(path.dirname(dest),{recursive:true});
 fs.writeFileSync(dest,html);
 console.log('Built',dest,Object.keys(assets).length,'assets,',Math.ceil(fs.statSync(dest).size/1048576),'MiB');

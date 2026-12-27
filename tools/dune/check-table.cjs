@@ -33,7 +33,7 @@ async function check(){
   const guests=[];
   try{
     const p=await browser.newPage({viewport:{width,height},hasTouch:true});
-    p.setDefaultTimeout(25000);
+    p.setDefaultTimeout(60000);
     const errors=[];
     p.on('pageerror',err=>{errors.push(err.message);console.warn(err.message)});
     p.on('console',m=>{if(m.type()==='error'||m.text().includes('GL_INVALID'))errors.push(m.text().slice(0,200))});
@@ -55,7 +55,13 @@ async function check(){
     });
     await p.goto(base+(process.argv.includes('--motion')?'/?motion':''));
     await p.waitForSelector('#goBtn:enabled');
-    await p.fill('#homeName','Scout');await snap('home');
+    await p.fill('#homeName','Scout');
+    await p.click('#nameForm label:has(input[value=sprig])');
+    if(!process.argv.includes('--motion')){
+      await p.waitForSelector('#world[data-live] canvas');
+      await p.waitForTimeout(1350);
+    }
+    await snap('home');
     await p.click('#goBtn');
     await p.waitForFunction(()=>!!window.Hub?.api.st?.code);
     const code=await p.evaluate(()=>Hub.api.st.code);host=await p.evaluate(()=>Hub.api.st.you);
@@ -63,10 +69,11 @@ async function check(){
     for(const [i,name] of names.entries()){
       const guest=connect(base,{transports:['websocket'],reconnection:false,forceNew:true});
       guests.push(guest);guest.on('state',s=>{guest.state=s});
-      const ack=await guest.timeout(5000).emitWithAck('join',{code,name,pid:'duneguest'+i,secret:'testguestsecret'+i,avatar:['owl','raccoon','fox'][i]});
+      const ack=await guest.timeout(8000).emitWithAck('join',{code,name,pid:'duneguest'+i,secret:'testguestsecret'+i,avatar:['miso','luma','ember'][i]});
       assert(ack.ok);
     }
     await p.waitForFunction(()=>Hub.api.st.players.length===4);
+    await snap('crew');
     await p.click('.shelfButton');
     await snap('library');
     await p.click('[data-act=select][data-k=dune]');
@@ -99,6 +106,8 @@ async function check(){
     assert.match(await reader.innerText(),/2 \/ 5/);
     await snap('reader');
     await p.click('.dc-reader [data-act=du-close]');
+    assert.equal(await reader.count(),0);
+    assert.equal(await p.locator('#du-dialog img').count(),0);
     assert.equal(await p.locator('.dc-card.chosen').count(),1);
     assert.equal(live.rev,rev);
     await p.click('[data-k=places]');
@@ -110,6 +119,29 @@ async function check(){
     await p.click(add);await p.click(add);
     await p.waitForTimeout(640);await snap('deploy');
     assert.equal(live.rev,before);assert.equal(live.players.find(q=>q.pid===host).troops,0);
+    await p.click('[data-act=du-guide]');await p.click('[data-act=du-lesson-start][data-k=en]');
+    await p.waitForSelector('.dc-learning');
+    const canvas=p.locator('.dc-stage canvas');
+    await canvas.evaluate(el=>el.addEventListener('pointerdown',e=>el.dataset.pointer=e.pointerId,{once:true}));
+    await p.mouse.move(width*.39,height*.4);await p.mouse.down();
+    const held=()=>canvas.evaluate(el=>el.hasPointerCapture(Number(el.dataset.pointer)));
+    assert(await held(),'The lesson received the press');
+    await p.keyboard.press('Escape');
+    assert(!await held(),'Leaving the lesson must cancel the pressed pointer');
+    await p.mouse.up();
+    assert.equal(await p.locator('.dc-stepper output').first().textContent(),'2');
+    assert.equal(live.rev,before);
+    await p.click('[data-k=log]');await p.click('#du-dialog [data-act=du-step]');
+    await p.waitForSelector('[data-act=du-live]');
+    await p.click('[data-act=du-panel][data-k=players]');
+    await p.click('#du-dialog [data-k="p-'+host+'"]');
+    await p.waitForSelector('#du-dialog[data-panel="p-'+host+'"]');
+    assert.match(await p.locator('#du-dialog').innerText(),/in hand/);
+    assert.equal(await p.locator('#du-dialog .du-details,.dc-peek img,.dc-tip img,.dc-orders').count(),0,
+      'A replay seat can show only public cards and counts');
+    await p.keyboard.press('Escape');await p.click('[data-act=du-live]');
+    assert.equal(await p.locator('.dc-stepper output').first().textContent(),'2');
+    assert.equal(live.rev,before);
     await p.keyboard.press('Escape');
     assert.equal(await p.locator('.dc-stepper output').first().textContent(),'0');
     await p.click(add);await p.click('[data-act=du-orders-commit]');
@@ -128,7 +160,7 @@ async function check(){
     await p.waitForFunction(()=>!Hub.api.st.game);
     assert.equal(await p.locator('.dc-stage,.dc-aim,.dc-marker').count(),0);
     assert.deepEqual(errors,[]);
-    console.log('Dune online, three guests, gestures, deployment, public replay, practice and return passed at',width,height);
+    console.log('Dune online, three guests, gestures, deployment, public replay, held-pointer cancellation, private draft restore and return passed at',width,height);
   }finally{
     engine.start=original;for(const guest of guests)guest.disconnect();
     await browser.close();await new Promise(resolve=>io.close(resolve));

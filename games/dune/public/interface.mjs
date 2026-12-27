@@ -87,7 +87,7 @@ export function tableUI(A,{act,names,front,phaseLabels,effect,describe}){
       '<div class="dc-turn" aria-live="polite"><b>'+phase+'</b><span>'+instruction+'</span></div>'+
       '<nav class="dc-system" aria-label="Table menu">'+(lesson?
         button('lesson-exit','','close',zh?'結束教學':'End tutorial','dc-quit',zh?'退出':'Exit'):
-        (replay?'':(!isDraft&&g.players.some(p=>p.pid===A.st.you&&(p.hand?.length||p.reveal?.length))
+        (replay?pane('players','people','Public seats'):(!isDraft&&g.players.some(p=>p.pid===A.st.you&&(p.hand?.length||p.reveal?.length))
           ?button('read','','hand','Read hand · I','dc-read-link','<span>Hand</span>'):'')+
           pane('players','people','Seats')+pane('log','log','History')+
           button('guide','','guide','Board tutorial','dc-guide-link','<span>Tutorial</span>'))+pane('settings3','tune','Controls'))+'</nav></header>';

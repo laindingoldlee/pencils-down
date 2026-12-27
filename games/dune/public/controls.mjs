@@ -14,7 +14,7 @@ export function controls(A,bindings){
   const save=()=>{try{localStorage.setItem('dune.3d',JSON.stringify(preferences))}catch{}};
   const muted=new Set();
   let current,match,stage,root,hud,controller,selection=[],replay=null,mode='board',fallback=false,hidden=false;
-  let wanted=null,loading=false,lastView=null,lesson=null,demo=null,returnPose=null;
+  let wanted=null,loading=false,lastView=null,lesson=null,demo=null,returnPose=null,suspended=null;
   let pending=null,activeEffect=null,groupKey='',factions=[],noticeTimer=0,peek=null,lastLayout={},reader=0;
   const live=()=>A.st.game;
   const displayed=()=>demo||replay||current;
@@ -27,7 +27,7 @@ export function controls(A,bindings){
   const disabled=()=>!!replay||!!lesson||!stage;
   const view=k=>{if(!stage)return;if(k==='seat'||k==='board')hidden=false;stage.view(k)};
   const cameraLabel=v=>{mode=v;update()};
-  const conceal=()=>{if(peek)peek.hidden=true};
+  const conceal=()=>{if(peek){peek.hidden=true;peek.replaceChildren()}};
   function choose(kind,key){
     if(kind==='view')return view(key);
     if(kind==='unit'&&pending&&pending.now.kind==='deploy'){
@@ -55,13 +55,13 @@ export function controls(A,bindings){
     pending=null;stage?.preview(null);
   }
   function ordersFor(g){
-    const key=[g.match,g.rev,g.lesson||'',g.replay?'r':'l'].join(':');
+    const key=[g.match,A.st.you,g.rev,g.lesson||'',g.replay?'r':'l'].join(':');
     if(key!==groupKey){
       resetOrder();groupKey=key;factions=[];activeEffect=null;
     }
     const indices=g.queue.map((_,i)=>i).filter(i=>g.moves.some(m=>m.kind==='effect'&&m.index===i));
     if(!indices.includes(activeEffect))activeEffect=indices[0]??null;
-    if(!pending&&own(g)&&!g.replay){
+    if(!pending&&own(g)&&seat(g)&&!g.replay){
       const group=unitOrders(g.moves,activeEffect);
       const lone=group?.options[0].choices;
       if(group&&!(group.options.length===1&&lone.length===1&&!lone[0].troops&&!lone[0].ships&&lone[0].kind==='deploy')){
@@ -252,7 +252,7 @@ export function controls(A,bindings){
         '<h3>Game</h3>'+panelButtons(g);
     if(key==='players')return '<h2>At the table</h2>'+g.players.map(p=>'<div class="dc-person">'+player(g,p)+
       (!p.rival&&p.seat?eye('seat-'+p.seat,'View seat '+p.seat):'')+
-      (!A.practice&&!p.rival&&me&&p!==me&&!A.player(p.pid)?.bot?act('silence',muted.has(p.pid)?'Unmute':'Mute',p.pid):'')+'</div>').join('');
+      (!replay&&!A.practice&&!p.rival&&me&&p!==me&&!A.player(p.pid)?.bot?act('silence',muted.has(p.pid)?'Unmute':'Mute',p.pid):'')+'</div>').join('');
     if(key==='forces')return '<h2>Reclaimed Forces</h2>'+front(g.cards.forces)+'<p>Spend 3 specimens</p>'+g.moves.filter(m=>m.kind==='forces').map(m=>move(m)).join('');
     if(key==='result')return result(g);
     if(key==='places')return '<h2>Send an agent</h2>'+matches(g).map(m=>move(m,esc(m.space)+(m.detail?' · '+esc(m.detail):''))).join('');
@@ -335,10 +335,25 @@ export function controls(A,bindings){
     if(demo?.lesson==='card'&&i===0){stage.cue('select');nextLesson()}
     else if(demo?.lesson==='card')A.toast(preferences.zh?'請選發亮的偵察牌。':'Choose the highlighted Reconnaissance card.');
   }
+  // The lesson and public replay each have their own choices. Restore a
+  // private draft only when the very same live decision is still pending.
+  function pauseChoice(){
+    suspended={pose:stage.save(),rev:current.rev,pending,activeEffect,groupKey,factions,returnPose};
+    resetOrder();returnPose=null;groupKey='';factions=[];activeEffect=null;
+  }
+  function resumeChoice(){
+    const saved=suspended;suspended=null;
+    resetOrder();groupKey='';
+    if(saved?.rev===current.rev){
+      ({pending,activeEffect,groupKey,factions,returnPose}=saved);
+    }
+    stage.sync(current,selection,{orders:!!pending,compact:hidden,collapsed:hidden});
+    if(saved)stage.restore(saved.pose);
+    open('');
+  }
   function endLesson(){
     if(!lesson||!stage)return;
-    const {pose}=lesson;lesson=demo=null;resetOrder();groupKey='';
-    stage.sync(current,selection,{});stage.restore(pose);open('');
+    lesson=demo=null;resumeChoice();
   }
   A.on('du-guide',()=>{if(!lesson&&!replay)open('guide')});
   A.on('du-read',()=>readAt(selection.at(-1)??0));
@@ -351,9 +366,12 @@ export function controls(A,bindings){
   });
   A.on('du-unfocus',()=>stage?.leaveInspection());
   A.on('du-lesson-start',(_,lang)=>{
-    if(!stage||replay||!seat(current))return;
+    if(!stage||replay||!seat(current)?.hand)return;
     if(stage.crew.micOn)stage.crew.mic(false);
-    if(!lesson)lesson={base:current,pose:stage.save(),troops:1,at:0};
+    if(!lesson){
+      wanted=null;pauseChoice();
+      lesson={base:current,troops:1,at:0};
+    }
     lesson.troops=1;preferences.zh=lang==='zh';save();showLesson(0);open('');
   });
   A.on('du-lesson-language',()=>{preferences.zh=!preferences.zh;save();update()});
@@ -367,6 +385,7 @@ export function controls(A,bindings){
     const old=controller;
     controller=null;match=null;root=null;hud=null;current=null;replay=null;wanted=null;
     lastView=lesson=demo=returnPose=peek=pending=null;groupKey='';lastLayout={};
+    selection=[];factions=[];reader=0;activeEffect=null;mode='board';hidden=false;suspended=null;
     old?.abort();stage?.dispose();stage=null;loading=false;
   }
   function announce(g,old){
@@ -431,7 +450,7 @@ export function controls(A,bindings){
       }).catch(fail);
     }
     current=g;selection=items;
-    if(lesson&&g.phase==='final')lesson=demo=null;
+    if(lesson&&g.phase==='final')lesson=demo=suspended=null;
     sync(g,lastView);lastView=g;update();return true;
   }
   A.on('du-effect',(_,k)=>{activeEffect=+k;resetOrder();A.render()});
@@ -494,11 +513,13 @@ export function controls(A,bindings){
   A.subscribe('dune:frame',frame=>{
     if(frame.match!==match||frame.rev!==wanted||!stage||lesson)return;
     const {roster,cards,groups,spaces,research}=live();
+    if(!replay)pauseChoice();
     replay={...frame,roster,cards,groups,spaces,research};
     stage.crew.mic(false);stage.crew.mute(true);resetOrder();stage.sync(replay,[],{compact:true});open('');
   });
   A.on('du-live',()=>{
-    wanted=null;replay=null;stage.crew.mute(preferences.mute);sync(live(),null);update();
+    if(!replay||!stage)return;
+    wanted=null;replay=null;stage.crew.mute(preferences.mute);resumeChoice();
   });
   A.listen(window,'keydown',e=>{
     if(!stage||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.defaultPrevented||

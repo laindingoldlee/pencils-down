@@ -19,9 +19,9 @@ h1,h2,h3{margin:.5em 0}
 .sub{font-size:clamp(12px,1.25vw,19px);letter-spacing:.67em;padding-left:.67em;margin-top:.6em}
 .hero-foot{bottom:6%}
 .hero-foot>span,.eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#c2e6f4}
-.portraits{display:flex;justify-content:center;gap:10px;margin-top:16px}
-.portraits button{border:1px solid #b2dfff45;border-radius:50px;background:#071723e6;display:flex;align-items:center;gap:10px;padding:5px 18px 5px 5px;font-size:15px}
-.portraits img{border-radius:50%;height:43px;width:43px;object-fit:cover;background:#20445b}
+.portraits{display:flex;justify-content:center;gap:6px;width:min(96%,650px);margin:16px auto 0}
+.portraits button{border:1px solid #b2dfff45;border-radius:13px;background:#071723d6;display:grid;min-width:0;justify-items:center;align-items:center;gap:3px;padding:4px 2px 5px;font-size:13px;flex:1}
+.portraits img{border-radius:10px;width:min(47px,100%);height:auto;aspect-ratio:1;object-fit:contain}
 .portraits [aria-pressed=true],.portraits button:hover{background:#cae6f4;color:#061523;border-color:#c5f1ff}
 .choices{padding:6vh clamp(26px,3.15vw,64px);display:flex;flex-direction:column;justify-content:center;background:linear-gradient(150deg,#102937,#030e18 91%);border-left:1px solid #53768b65}
 .eyebrow{color:#8dbbcd}
@@ -46,7 +46,14 @@ h1,h2,h3{margin:.5em 0}
 @media(max-width:850px){
  .practice{display:block}.cover{height:50vh;min-height:355px}.choices{padding:30px max(6%,(100% - 465px)/2)}
  .cover header{top:4%}.wordmark{font-size:40px}.sub{font-size:10px}.hero-foot{bottom:4%}.hero-foot>span{display:none}
- .portraits{gap:6px}.portraits img{height:35px;width:35px}.portraits button{font-size:14px;gap:5px;padding-right:11px}
+ .portraits{gap:4px}.portraits img{max-width:42px}.portraits button{font-size:12px}
+}
+@media(max-width:535px){
+ .cover{min-height:426px}
+ .portraits{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));max-width:380px;gap:5px}
+ .portraits button{grid-column:span 2;padding-block:2px}
+ .portraits button:nth-child(6){grid-column:2/span 2}
+ .portraits img{max-width:33px}
 }
 @media(min-width:851px) and (max-height:790px){
  .choices{padding-block:24px}.choices h1{font-size:36px;margin:8px 0 13px}.choices .field{margin:4px 0}

@@ -93,7 +93,7 @@ export async function mount({api,host,g,pid,preferences,choose,mode,inspectInfo,
         tip.hidden=!d?.title&&!d?.space;
         if(!tip.hidden)inspectInfo?inspectInfo(tip,d,current):tip.textContent=d.title||d.space;
       }
-      if(!hit)tip.hidden=true;
+      if(!hit){tip.hidden=true;tip.replaceChildren()}
       canvas.style.cursor=hit?'pointer':'grab';
       if(e&&!tip.hidden){
         const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
@@ -139,7 +139,7 @@ export async function mount({api,host,g,pid,preferences,choose,mode,inspectInfo,
       renderer.setSize(w,h,false);lens.resize(w,h);
     }
     observer=new ResizeObserver(resize);observer.observe(host);
-    const off=api.subscribe('disconnect',()=>{noCue=true;crew.mic(false)});controller.signal.addEventListener('abort',off,{once:true});
+    const off=api.subscribe('disconnect',()=>{noCue=true;lens.cancelGesture();hover(null);crew.mic(false)});controller.signal.addEventListener('abort',off,{once:true});
     listen(canvas,'webglcontextlost',e=>{e.preventDefault();if(!dead)fail(new Error('Graphics context lost'))});
     function sync(viewState,list,layout={}){
       if(dead)return;
@@ -152,7 +152,9 @@ export async function mount({api,host,g,pid,preferences,choose,mode,inspectInfo,
       const fresh=old&&!noCue&&current.rev===old.rev+1&&!current.replay&&!old.replay&&!current.lesson&&!old.lesson&&
         current.cue?.rev===current.rev&&api.S.connected;
       const demonstration=!!old?.lesson&&!!current.lesson&&current.rev===old.rev+1;
-      if(snapped||!list.every((i,j)=>i===selected[j])||list.length!==selected.length||changed)hover(null);
+      if(changed||blocked()||!list.every((i,j)=>i===selected[j])||list.length!==selected.length){
+        lens.cancelGesture();hover(null);
+      }
       selected=[...list];
       lens.setLayout(layout,snapped||!old);
       if(changed){

@@ -1,7 +1,6 @@
 import {connectCrew} from './crew-voice.mjs';
 
-const names = ['fox','owl','raccoon'];
-const eyeHeight = {fox:31.5,owl:31,raccoon:30.2};
+const {eyeHeight,valid,seated} = globalThis.LanternCast;
 
 // The lobby exports the characters directly in centimetres, unlike Watchroom.
 // Its actors are static meshes. Each clone gets independent pivot groups, while
@@ -60,10 +59,15 @@ export async function createCrew({THREE:T, GLTFLoader, scene, api, seats, g, pid
   let disposed = false;
   const clean = () => {for (const item of resources) item.dispose();resources.clear();};
 
-  await Promise.all([...names,'watchroom'].map(async name=>{
+  const loading=new Map();
+  async function load(name){
     let model;
     try { model = (await loader.loadAsync('/bay/'+name+'.glb')).scene; }
     catch { console.warn('Unavailable council model:',name); return; }
+    if(disposed){
+      model.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
+      return;
+    }
     if (name==='watchroom') {
       // Extract the reusable seat only. The room has its own Dune set.
       const parts = [];
@@ -94,7 +98,14 @@ export async function createCrew({THREE:T, GLTFLoader, scene, api, seats, g, pid
       o.castShadow = o.receiveShadow = true;
     });
     models.set(name,model);
-  }));
+  }
+  function prepare(name){
+    if(disposed||!valid(name)||models.has(name))return;
+    if(!loading.has(name))loading.set(name,load(name).finally(()=>loading.delete(name)));
+    return loading.get(name);
+  }
+  const names=seated(g.players.map(p=>api.player(p.pid)?.avatar));
+  await Promise.all([load('watchroom'),...names.map(prepare)]);
   if (api.signal.aborted) { clean(); return; }
 
   const places = new Map(), people = new Map();
@@ -175,6 +186,6 @@ export async function createCrew({THREE:T, GLTFLoader, scene, api, seats, g, pid
   }
   api.signal.addEventListener('abort',dispose,{once:true});
   sync(g);
-  return {show(enabled){root.visible=enabled},sync,update,gesture,dispose,wave:voice.wave,mic:voice.mic,
+  return {show(enabled){root.visible=enabled},prepare,sync,update,gesture,dispose,wave:voice.wave,mic:voice.mic,
     mute:voice.mute,mutePlayer:voice.mutePlayer,get micOn(){return voice.micOn;}};
 }
