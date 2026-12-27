@@ -1,3 +1,6 @@
+// Centres of face-down stones, clear of the fourth public row and score track.
+export const owlPoint=i=>[.025+i%2*.252,.56+(i>>1)*.344];
+
 // Player IDs remain stable when the view rotates to a different local seat.
 export function targets(n,pid,order){
   const i=order.indexOf(pid);
