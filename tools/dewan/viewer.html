@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dewan · The pieces</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#1b1814;color:#eee5d1;font:14px system-ui,sans-serif}
+body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+header,footer,nav,aside,button{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:15px;padding:14px clamp(12px,3vw,44px);background:#1b1916}
+header{border-bottom:1px solid #ffffff21}
+footer{border-top:1px solid #ffffff17;padding-block:11px}
+strong{font:normal 24px Georgia,serif;letter-spacing:.16em;display:flex;align-items:center;gap:12px}
+strong svg{width:32px;height:32px}
+button{font:inherit;gap:7px;color:#d3c7b3;padding:10px 14px;background:transparent;border:0;border-radius:7px;white-space:nowrap;cursor:pointer;justify-content:center}
+button:hover{color:white;background:#ffffff10}
+button[aria-pressed=true]{background:#eeca82;color:#2f2312}
+aside,nav{gap:5px}
+aside button{border:1px solid #ffffff29;padding:8px 13px}
+small{font-size:13px;color:#b6aa96}
+main{position:relative;min-height:0}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-5px}
+canvas:active{cursor:grabbing}
+#msg{position:absolute;inset:0;display:grid;place-items:center;color:#e9c989;pointer-events:none;padding:26px;text-align:center}
+[hidden]{display:none}
+@media(max-width:780px){
+header{flex-direction:column;gap:9px;padding:10px 6px}strong{font-size:20px;gap:6px}strong svg{width:24px}
+button{font-size:13px;padding:9px 10px}nav{width:100%;justify-content:center;gap:1px}
+footer{flex-wrap:wrap;justify-content:center;gap:8px}small{width:100%;text-align:center;font-size:12px}aside{gap:6px}
+}
+@media(max-width:380px){nav button{padding:9px 6px;font-size:12px}}
+@media(max-height:500px){strong,small{display:none}footer,header{padding:4px;justify-content:center}}
+</style>
+<header>
+<strong><svg viewBox="-35 -35 70 70" aria-hidden="true"><path fill="#f8e8c6" d="M0-34 14-18 33-10 22 7 20 28 0 23-20 28-22 7-33-10-14-18Z"/><g stroke="#e68b19" stroke-width="2.3" fill="none"><path d="M0-25 10-10 24-8 14 4 15 21 0 15-16 21-14 4-24-8-10-10Z"/><circle fill="#f5b237" r="12"/><path d="M1 11L6 22"/></g></svg>DEWAN</strong>
+<nav aria-label="View components"></nav>
+</header>
+<main><canvas tabindex="0" aria-label="3D models. Use arrow keys to orbit, plus and minus to zoom."></canvas><div id="msg" role="status">Setting the table…</div></main>
+<footer>
+<small>Drag to rotate · Scroll or pinch to zoom</small>
+<aside>
+<button id="flip" hidden>Show back</button><button id="top">Overhead</button>
+<button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="reset">Reset</button>
+</aside>
+</footer>
+<script>
+'use strict';
+const $=x=>document.querySelector(x);
+const canvas=$('canvas'), g=canvas.getContext('webgl2',{antialias:true,alpha:false});
+const raw='__GLB__';
+const rad=a=>a*Math.PI/180;
+const names=['Table','Camps','Territories','Story tile','Berry'];
+let yaw,tilt,zoom=1,mode=0,w=1,h=1,back=false,drawFrame=()=>{},topMode=false;
+function reset(){
+  yaw=rad([6,-8,0,0,-7][mode]);tilt=rad([49,24,72,59,43][mode]);zoom=1;
+  topMode=false;back=false;refresh();
+}
+function refresh(){
+  $('#top').textContent=topMode?'Angle view':'Overhead';
+  $('#flip').textContent=back?'Show front':'Show back';$('#flip').hidden=mode!==3;
+  drawFrame()
+}
+function choice(i){
+  mode=i;document.querySelectorAll('nav button').forEach((b,n)=>b.setAttribute('aria-pressed',i===n));reset()
+}
+names.forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>choice(i);$('nav').append(b)});
+choice(0);
+$('#reset').onclick=reset;
+$('#top').onclick=()=>{topMode=!topMode;tilt=topMode?Math.PI/2:rad([49,24,66,59,43][mode]);yaw=0;refresh()};
+$('#flip').onclick=()=>{back=!back;refresh()};
+function scale(m){zoom=Math.min(3.5,Math.max(.55,zoom*m));drawFrame()}
+$('#in').onclick=()=>scale(1.2);$('#out').onclick=()=>scale(1/1.2);
+canvas.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.001))},{passive:false});
+let fingers=new Map();
+function spread(){const [a,b]=[...fingers.values()];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+function orbit(x,y){yaw-=x*.009;tilt=Math.min(Math.PI/2,Math.max(.12,tilt+y*.009));topMode=tilt===Math.PI/2;refresh()}
+canvas.onpointerdown=e=>{fingers.set(e.pointerId,e);canvas.setPointerCapture(e.pointerId)};
+canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>fingers.delete(e.pointerId);
+canvas.onpointermove=e=>{
+  if(!fingers.has(e.pointerId))return;
+  const old=fingers.get(e.pointerId),base=fingers.size===2?spread():0;
+  fingers.set(e.pointerId,e);
+  if(base>0)scale(spread()/base);
+  else if(fingers.size===1)orbit(e.clientX-old.clientX,e.clientY-old.clientY)
+};
+window.onkeydown=e=>{
+  if(e.key==='+'||e.key==='=')scale(1.12);
+  if(e.key==='-')scale(.88);
+  if(e.key==='ArrowLeft')orbit(-14,0);
+  if(e.key==='ArrowRight')orbit(14,0);
+  if(e.key==='ArrowUp')orbit(0,12);
+  if(e.key==='ArrowDown')orbit(0,-12);
+  if(e.key==='Home')reset()
+};
+function shader(kind,source){
+  const sh=g.createShader(kind);g.shaderSource(sh,source);g.compileShader(sh);
+  if(!g.getShaderParameter(sh,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(sh));return sh;
+}
+function program(v,f){
+  const p=g.createProgram();g.attachShader(p,shader(g.VERTEX_SHADER,v));g.attachShader(p,shader(g.FRAGMENT_SHADER,f));
+  g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw new Error(g.getProgramInfoLog(p));return p
+}
+const vert=`#version 300 es
+layout(location=0) in vec3 pos;
+layout(location=1) in vec3 normal;
+layout(location=2) in vec2 tex;
+uniform mat3 spin,cam,sun;
+uniform vec3 offset,center;
+uniform vec2 extent;
+uniform float smSize;
+uniform bool depthOnly;
+out vec2 st;
+out vec3 N,P,shadowPos,local;
+void main(){
+  local=pos*1000.;
+  P=spin*local+offset; N=spin*normal; st=tex;
+  vec3 at=P-center;
+  vec3 s=(sun*at)/smSize;
+  s.z*=-.55;
+  shadowPos=s*.5+.5;
+  vec3 q=cam*at;
+  if(depthOnly)gl_Position=vec4(s,1.);
+  else gl_Position=vec4(q.xy/extent,-q.z/(smSize*2.5),1.-q.z/(smSize*4.6));
+}`;
+const frag=`#version 300 es
+precision highp float;
+precision highp sampler2DShadow;
+in vec3 N,P,shadowPos,local;
+in vec2 st;
+out vec4 result;
+uniform mat3 cam,sun;
+uniform bool isDesk,hasPrint,wood;
+uniform vec3 colour;
+uniform float rough;
+uniform sampler2D ink;
+uniform sampler2DShadow shade;
+float hash(vec2 x){
+  vec3 c=fract(x.xyx*vec3(.1031,.1030,.0973));
+  c+=dot(c,c.yzx+33.33);
+  return fract((c.x+c.y)*c.z);
+}
+float noise(vec2 v){
+  vec2 f=fract(v),i=floor(v);
+  f=smoothstep(0.,1.,f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+}
+float visibility(){
+  vec3 a=shadowPos;
+  if(any(lessThan(a.xy,vec2(.002)))||any(greaterThan(a.xy,vec2(.998))))return 1.;
+  float v=0.;a.z-=.00062;
+  for(int i=0;i<12;++i){
+    float t=float(i)*2.4;
+    v+=texture(shade,vec3(a.xy+vec2(cos(t),sin(t))*sqrt(float(i)+.3)*.00074,a.z));
+  }
+  return v/12.;
+}
+void main(){
+  vec3 n=isDesk?vec3(0.,1.,0.):normalize(N);
+  vec3 l=transpose(sun)[2],v=transpose(cam)[2];
+  vec3 base=colour;
+  if(hasPrint)base*=pow(texture(ink,st).rgb,vec3(2.2));
+  if(isDesk){
+    vec2 xy=P.xz*mat2(.962,.27,-.27,.962);
+    float s=noise(xy*vec2(.015,.127));
+    float f=noise(xy*vec2(.021,.58)+2.*s);
+    float grain=noise(xy*vec2(.15,2.6)+s);
+    base=vec3(.064,.035,.022)*(.48+.35*s+.34*f+.32*grain);
+  }else if(wood){
+    vec2 p=vec2(local.x*.16,local.y*4.+local.z*4.2);
+    base*=.88+.18*noise(p+noise(p*.38)*2.)+.06*hash(floor(local.xy*36.));
+  }
+  float visible=visibility();
+  float ndl=max(0.,dot(n,l));
+  float shine=pow(max(dot(n,normalize(v+l)),0.),mix(128.,12.,rough));
+  vec3 sunLight=vec3(1.04,.966,.834);
+  vec3 rgb=base*(vec3(.32,.34,.38)+.125*n.y+visible*ndl*.86*sunLight);
+  rgb+=visible*shine*(isDesk?.018:.18*(1.-rough))*sunLight;
+  rgb+=vec3(.85,.94,1.)*(isDesk?.002:.025)*max(0.,dot(n,normalize(vec3(.1,.4,-.7))));
+  rgb*=1.-.17*min(1.,length(st-.5))*(isDesk?1.:0.);
+  result=vec4(pow(rgb,vec3(1./2.2)),1.);
+}`;
+function axes(a,e){
+  const c=Math.cos(a),s=Math.sin(a),u=Math.cos(e),v=Math.sin(e);
+  return [c,-s*v,s*u,0,u,v,-s,-c*v,c*u]
+}
+function turn(a,flip){
+  const c=Math.cos(a),s=Math.sin(a),k=flip?-1:1;
+  return [c*k,0,-s*k,0,k,0,s,0,c]
+}
+async function start(){
+  if(!g)throw new Error('Open in a browser with WebGL 2 enabled.');
+  const data=Uint8Array.from(atob(raw),ch=>ch.charCodeAt(0));
+  const n=new DataView(data.buffer).getUint32(12,true);
+  const info=JSON.parse(new TextDecoder().decode(data.subarray(20,20+n)));
+  const bin=data.subarray(28+n);
+  const vi=i=>info.bufferViews[i];
+  const ac=i=>info.accessors[i];
+  const ao=i=>(ac(i).byteOffset||0)+(vi(ac(i).bufferView).byteOffset||0);
+  const programMain=program(vert,frag),shadowProgram=program(vert,'#version 300 es\n precision highp float;void main(){}');
+  const buffers=[];
+  function buffer(kind,bytes){
+    const id=g.createBuffer();buffers.push(id);g.bindBuffer(kind,id);
+    g.bufferData(kind,bytes,g.STATIC_DRAW);return id;
+  }
+  const vertBin=buffer(g.ARRAY_BUFFER,bin),inds=buffer(g.ELEMENT_ARRAY_BUFFER,bin);
+  const models={};
+  for(const obj of info.nodes){
+    const name=obj.extras.dewan_id;
+    models[name]=info.meshes[obj.mesh].primitives.map(prim=>{
+      const vao=g.createVertexArray();g.bindVertexArray(vao);
+      g.bindBuffer(g.ARRAY_BUFFER,vertBin);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,inds);
+      ['POSITION','NORMAL','TEXCOORD_0'].forEach((key,i)=>{
+        const id=prim.attributes[key];if(id===undefined)return;
+        g.enableVertexAttribArray(i);g.vertexAttribPointer(i,i===2?2:3,ac(id).componentType,false,vi(ac(id).bufferView).byteStride||0,ao(id));
+      });
+      const mat=info.materials[prim.material].pbrMetallicRoughness;
+      return {vao,count:ac(prim.indices).count,idx:ac(prim.indices).componentType,offset:ao(prim.indices),
+              colour:(mat.baseColorFactor||[1,1,1]).slice(0,3),rough:mat.roughnessFactor,
+              texture:mat.baseColorTexture?.index,wood:name.startsWith('camp-')};
+    })
+  }
+  const floor=g.createVertexArray();g.bindVertexArray(floor);
+  buffer(g.ARRAY_BUFFER,new Float32Array([-4,0,-4,4,0,-4,-4,0,4,4,0,4]));
+  g.enableVertexAttribArray(0);g.vertexAttribPointer(0,3,g.FLOAT,false,0,0);
+  g.vertexAttrib3f(1,0,1,0);g.bindVertexArray(null);
+  const aniso=g.getExtension('EXT_texture_filter_anisotropic');
+  const images=await Promise.all(info.textures.map(async t=>{
+    const src=info.images[t.source],view=vi(src.bufferView),start=view.byteOffset||0;
+    const bitmap=await createImageBitmap(new Blob([bin.subarray(start,start+view.byteLength)],{type:src.mimeType}));
+    const tex=g.createTexture();g.bindTexture(g.TEXTURE_2D,tex);
+    g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,bitmap);g.generateMipmap(g.TEXTURE_2D);
+    if(aniso)g.texParameterf(g.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,g.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    bitmap.close();return tex
+  }));
+  const shadow=g.createTexture();g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,shadow);
+  const resolution=2048;
+  g.texStorage2D(g.TEXTURE_2D,1,g.DEPTH_COMPONENT24,resolution,resolution);
+  for(const [key,value] of [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_COMPARE_MODE,g.COMPARE_REF_TO_TEXTURE],[g.TEXTURE_COMPARE_FUNC,g.LEQUAL],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,key,value);
+  const fb=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,fb);
+  g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,shadow,0);g.drawBuffers([g.NONE]);g.readBuffer(g.NONE);
+  if(g.checkFramebufferStatus(g.FRAMEBUFFER)!==g.FRAMEBUFFER_COMPLETE)throw new Error('Shadow buffer unavailable');
+  g.activeTexture(g.TEXTURE0);g.enable(g.DEPTH_TEST);g.clearColor(.12,.09,.068,1);
+  function paint(){
+    const aspect=w/h;
+    let list=[],origin,span,height,radius;
+    const add=(name,x,y,z,angle=0,reverse=false)=>list.push({name,pos:[x,y,z],spin:turn(rad(angle),reverse)});
+    if(mode===0||mode===2){
+      for(const o of info.nodes){
+        const name=o.extras.dewan_id;
+        if(mode===2&&!name.startsWith('territory-'))continue;
+
+        list.push({name,pos:o.translation.map(k=>k*1000),spin:turn(2*Math.atan2(o.rotation[1],o.rotation[3]),false)})
+      }
+      if(mode===0){
+        for(let i=1;i<=5;i++)add('story-miners',54+Math.cos(i*3.1)*.65,1.821*i,-66-Math.sin(i*2.6)*.5,[0,10,5,9,14,7][i],true);
+        add('berry',19.5,0,-27.5,30);add('berry',16,0,-44.5,73);
+        origin=[-4,3,-34];span=203;height=210;radius=150
+      }else{
+        origin=[-30,1,-40];span=121;height=215;radius=125
+      }
+    }else if(mode===1){
+      const compact=aspect<1.35;
+      ['saffron','coral','teal','plum'].forEach((id,i)=>{
+        add('camp-'+id,compact?(i%2-.5)*24:23*(i-1.5),0,compact?(i<2?14:-14):0,[-14,11,-15,13][i])
+      });
+      origin=[0,5,0];span=compact?59:104;height=compact?60:29;radius=compact?44:61
+    }else if(mode===3){
+      add('story-miners',0,back?1.82:0,0,0,back);
+      origin=[0,.91,0];span=64;height=72;radius=48
+    }else{
+      add('berry',-5,0,2,18);add('berry',-5,1.751,2,5);add('berry',12,0,-3,-17);
+      origin=[3,1.5,0];span=44;height=30;radius=30
+    }
+    const length=Math.max(span,aspect*(height*(mode===1?1:.5+.5*Math.sin(tilt))))/zoom;
+    for(const depth of [true,false]){
+      const pr=depth?shadowProgram:programMain;g.useProgram(pr);
+      g.bindFramebuffer(g.FRAMEBUFFER,depth?fb:null);
+      g.viewport(0,0,depth?resolution:w,depth?resolution:h);g.clear(g.DEPTH_BUFFER_BIT|g.COLOR_BUFFER_BIT);
+      const loc=k=>g.getUniformLocation(pr,k), mat=(k,v)=>g.uniformMatrix3fv(loc(k),false,v);
+      mat('sun',axes(rad(-51),rad(51)));mat('cam',axes(yaw,tilt));
+      g.uniform1i(loc('depthOnly'),depth);g.uniform1i(loc('ink'),0);g.uniform1i(loc('shade'),1);
+      g.uniform3fv(loc('center'),origin);g.uniform1f(loc('smSize'),radius);
+      g.uniform2f(loc('extent'),length*.5,length*.5/aspect);
+      if(!depth){
+        g.uniform1i(loc('isDesk'),1);g.uniform1i(loc('hasPrint'),0);g.uniform1i(loc('wood'),0);
+        mat('spin',turn(0));g.uniform3f(loc('offset'),0,-.005,0);g.uniform1f(loc('rough'),.5);
+        g.bindVertexArray(floor);g.drawArrays(g.TRIANGLE_STRIP,0,4)
+      }
+      g.uniform1i(loc('isDesk'),0);
+      for(const item of list){
+        mat('spin',item.spin);g.uniform3fv(loc('offset'),item.pos);
+        for(const p of models[item.name]){
+          g.bindVertexArray(p.vao);
+          if(!depth){
+            g.uniform1i(loc('hasPrint'),p.texture!==undefined);
+            g.uniform1i(loc('wood'),p.wood);g.uniform3fv(loc('colour'),p.colour);g.uniform1f(loc('rough'),p.rough);
+            g.bindTexture(g.TEXTURE_2D,images[p.texture??0])
+          }
+          g.drawElements(g.TRIANGLES,p.count,p.idx,p.offset);
+        }
+      }
+    }
+  }
+  let frame=0;
+  drawFrame=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint()})};
+  function resize(){
+    const ratio=Math.min(2,devicePixelRatio||1);
+    canvas.width=w=Math.max(1,Math.floor(canvas.clientWidth*ratio));
+    canvas.height=h=Math.max(1,Math.floor(canvas.clientHeight*ratio));drawFrame()
+  }
+  new ResizeObserver(resize).observe(canvas);resize();$('#msg').textContent=''
+}
+start().catch(err=>{$('#msg').textContent=err.message;console.error(err)});
+</script>
+</html>

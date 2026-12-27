@@ -1,0 +1,7 @@
+{
+  "name": "dewan-blender",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": { "print": "node print.cjs", "test": "node check.cjs" },
+  "dependencies": { "@napi-rs/canvas": "0.1.100" }
+}

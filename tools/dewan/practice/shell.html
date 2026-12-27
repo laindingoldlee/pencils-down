@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src blob: data:; img-src blob: data:; font-src blob:; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; worker-src blob:">
+<title>Dewan · Offline practice</title>
+<style>body{margin:0;background:#102624;color:#d1eafa}#opening{padding:10vw;font:24px Georgia}</style>
+</head>
+<body>
+<main id="main"><div id="opening">Opening Riverwatch…</div></main>
+<div id="notice" role="status" hidden></div>
+<script type="application/json" id="pack"><!--payload--></script>
+<script>
+(async()=>{
+  const node=document.getElementById('pack');
+  const {assets,modules,licenses,css}=JSON.parse(node.textContent);
+  node.remove();
+  const urls=new Map();
+  window.practiceAsset=key=>{
+    if(urls.has(key))return urls.get(key);
+    if(!Object.hasOwn(assets,key))throw Error('File missing from this copy: '+key);
+    const [type,b64]=assets[key],str=atob(b64),data=new Uint8Array(str.length);
+    for(let i=0;i<data.length;i++)data[i]=str.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([data],{type}));
+    urls.set(key,url);delete assets[key];
+    return url;
+  };
+  const imports={};
+  for(const [id,text] of Object.entries(modules))
+    imports[id]=URL.createObjectURL(new Blob([text],{type:'text/javascript'}));
+  imports['three/webgpu']=imports.three;
+  const map=document.createElement('script');map.type='importmap';
+  map.textContent=JSON.stringify({imports});document.head.append(map);
+  const style=document.createElement('style');
+  style.textContent=css.replace(/url\(([^)]+)\)/g,(_,name)=>'url("'+practiceAsset(name)+'")');
+  document.head.append(style);
+  const T=await import('three');
+  T.DefaultLoadingManager.setURLModifier(url=>/^(data|blob):/.test(url)?url:practiceAsset(url));
+  const {start}=await import('practice/ui');
+  start(licenses);
+})().catch(error=>{
+  console.error(error);
+  document.getElementById('main').textContent='Unable to start this copy. Open the downloaded HTML file in a current desktop browser. '+error.message;
+});
+</script>
+</body>
+</html>

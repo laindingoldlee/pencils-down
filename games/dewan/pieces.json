@@ -1,0 +1,1638 @@
+{
+  "note": "Study from supplied photos and English rules. Local IDs and names. A test allocation of 55 cards. Copies are proposed, except that two DM cards appear together. All edge symbols and layouts are visual transcriptions, not publisher data.",
+  "index": "[0] center, [1..6] clockwise from north. Doubled screen coordinates (x * sqrt(3), downward y), pitch 2. Angles in clockwise sixth-turns. Each berry mark gets two tokens.",
+  "names": {
+    "M": "Mountain",
+    "G": "Forest",
+    "B": "Badlands",
+    "D": "Desert",
+    "W": "Water",
+    "H": "Home",
+    "V": "Volcano",
+    "A": "Artifact",
+    "C": "Crystal",
+    "P": "Pigment",
+    "R": "Berry",
+    "F": "Fire"
+  },
+  "faces": [
+    {
+      "id": "TC-GD",
+      "code": "GD",
+      "upper": "Forest",
+      "lower": "Desert",
+      "bonus": null,
+      "bonusEnd": null,
+      "design": "observed",
+      "source": "Rules p4",
+      "copies": 4,
+      "minimum": 1
+    },
+    {
+      "id": "TC-GB",
+      "code": "GB",
+      "upper": "Forest",
+      "lower": "Badlands",
+      "bonus": null,
+      "bonusEnd": null,
+      "design": "observed",
+      "source": "Rules p4",
+      "copies": 4,
+      "minimum": 1
+    },
+    {
+      "id": "TC-MG",
+      "code": "MG",
+      "upper": "Mountain",
+      "lower": "Forest",
+      "bonus": null,
+      "bonusEnd": null,
+      "design": "observed",
+      "source": "Rules p2",
+      "copies": 4,
+      "minimum": 1
+    },
+    {
+      "id": "TC-BM",
+      "code": "BM",
+      "upper": "Badlands",
+      "lower": "Mountain",
+      "bonus": null,
+      "bonusEnd": null,
+      "design": "observed",
+      "source": "Rules p3",
+      "copies": 4,
+      "minimum": 1
+    },
+    {
+      "id": "TC-DM",
+      "code": "DM",
+      "upper": "Desert",
+      "lower": "Mountain",
+      "bonus": null,
+      "bonusEnd": null,
+      "design": "observed",
+      "source": "Rules p9 and 224631 (two copies together)",
+      "copies": 4,
+      "minimum": 2
+    },
+    {
+      "id": "TC-DB",
+      "code": "DB",
+      "upper": "Desert",
+      "lower": "Badlands",
+      "bonus": null,
+      "bonusEnd": null,
+      "design": "inferred",
+      "source": "Symmetry fill for playtesting",
+      "copies": 4,
+      "minimum": 0
+    },
+    {
+      "id": "TC-GGF",
+      "code": "GGF",
+      "upper": "Forest",
+      "lower": "Forest",
+      "bonus": "Fire",
+      "bonusEnd": "lower",
+      "design": "observed",
+      "source": "Rules p9",
+      "copies": 2,
+      "minimum": 1
+    },
+    {
+      "id": "TC-GGA",
+      "code": "GGA",
+      "upper": "Forest",
+      "lower": "Forest",
+      "bonus": "Artifact",
+      "bonusEnd": "lower",
+      "design": "tentative",
+      "source": "Rules p6 shows Forest with Artifact, other end obscured",
+      "copies": 1,
+      "minimum": 0
+    },
+    {
+      "id": "TC-GGC",
+      "code": "GGC",
+      "upper": "Forest",
+      "lower": "Forest",
+      "bonus": "Crystal",
+      "bonusEnd": "lower",
+      "design": "observed",
+      "source": "Rules p3",
+      "copies": 1,
+      "minimum": 1
+    },
+    {
+      "id": "TC-GGP",
+      "code": "GGP",
+      "upper": "Forest",
+      "lower": "Forest",
+      "bonus": "Pigment",
+      "bonusEnd": "lower",
+      "design": "inferred",
+      "source": "Symmetry fill for playtesting",
+      "copies": 1,
+      "minimum": 0
+    },
+    {
+      "id": "TC-BBF",
+      "code": "BBF",
+      "upper": "Badlands",
+      "lower": "Badlands",
+      "bonus": "Fire",
+      "bonusEnd": "lower",
+      "design": "observed",
+      "source": "Rules p2",
+      "copies": 2,
+      "minimum": 1
+    },
+    {
+      "id": "TC-BBA",
+      "code": "BBA",
+      "upper": "Badlands",
+      "lower": "Badlands",
+      "bonus": "Artifact",
+      "bonusEnd": "lower",
+      "design": "observed",
+      "source": "225209",
+      "copies": 1,
+      "minimum": 1
+    },
+    {
+      "id": "TC-BBC",
+      "code": "BBC",
+      "upper": "Badlands",
+      "lower": "Badlands",
+      "bonus": "Crystal",
+      "bonusEnd": "lower",
+      "design": "tentative",
+      "source": "225100, purple mark is small",
+      "copies": 1,
+      "minimum": 0
+    },
+    {
+      "id": "TC-BBP",
+      "code": "BBP",
+      "upper": "Badlands",
+      "lower": "Badlands",
+      "bonus": "Pigment",
+      "bonusEnd": "lower",
+      "design": "inferred",
+      "source": "Symmetry fill for playtesting",
+      "copies": 1,
+      "minimum": 0
+    },
+    {
+      "id": "TC-MMF",
+      "code": "MMF",
+      "upper": "Mountain",
+      "lower": "Mountain",
+      "bonus": "Fire",
+      "bonusEnd": "lower",
+      "design": "observed",
+      "source": "224523",
+      "copies": 2,
+      "minimum": 1
+    },
+    {
+      "id": "TC-MMA",
+      "code": "MMA",
+      "upper": "Mountain",
+      "lower": "Mountain",
+      "bonus": "Artifact",
+      "bonusEnd": "lower",
+      "design": "observed",
+      "source": "Rules p4",
+      "copies": 1,
+      "minimum": 1
+    },
+    {
+      "id": "TC-MMC",
+      "code": "MMC",
+      "upper": "Mountain",
+      "lower": "Mountain",
+      "bonus": "Crystal",
+      "bonusEnd": "lower",
+      "design": "inferred",
+      "source": "Symmetry fill for playtesting",
+      "copies": 1,
+      "minimum": 0
+    },
+    {
+      "id": "TC-MMP",
+      "code": "MMP",
+      "upper": "Mountain",
+      "lower": "Mountain",
+      "bonus": "Pigment",
+      "bonusEnd": "lower",
+      "design": "inferred",
+      "source": "Symmetry fill for playtesting",
+      "copies": 1,
+      "minimum": 0
+    },
+    {
+      "id": "TC-DDF",
+      "code": "DDF",
+      "upper": "Desert",
+      "lower": "Desert",
+      "bonus": "Fire",
+      "bonusEnd": "lower",
+      "design": "observed",
+      "source": "Rules p9",
+      "copies": 2,
+      "minimum": 1
+    },
+    {
+      "id": "TC-DDA",
+      "code": "DDA",
+      "upper": "Desert",
+      "lower": "Desert",
+      "bonus": "Artifact",
+      "bonusEnd": "lower",
+      "design": "observed",
+      "source": "Rules p3",
+      "copies": 1,
+      "minimum": 1
+    },
+    {
+      "id": "TC-DDC",
+      "code": "DDC",
+      "upper": "Desert",
+      "lower": "Desert",
+      "bonus": "Crystal",
+      "bonusEnd": "lower",
+      "design": "observed",
+      "source": "224631",
+      "copies": 1,
+      "minimum": 1
+    },
+    {
+      "id": "TC-DDP",
+      "code": "DDP",
+      "upper": "Desert",
+      "lower": "Desert",
+      "bonus": "Pigment",
+      "bonusEnd": "lower",
+      "design": "inferred",
+      "source": "Symmetry fill for playtesting",
+      "copies": 1,
+      "minimum": 0
+    },
+    {
+      "id": "TC-WWA",
+      "code": "WWA",
+      "upper": "Water",
+      "lower": "Water",
+      "bonus": "Artifact",
+      "bonusEnd": "lower",
+      "design": "observed",
+      "source": "224523 and 225209",
+      "copies": 1,
+      "minimum": 1
+    },
+    {
+      "id": "TC-WWC",
+      "code": "WWC",
+      "upper": "Water",
+      "lower": "Water",
+      "bonus": "Crystal",
+      "bonusEnd": "lower",
+      "design": "inferred",
+      "source": "Symmetry fill for playtesting",
+      "copies": 1,
+      "minimum": 0
+    },
+    {
+      "id": "TC-WWP",
+      "code": "WWP",
+      "upper": "Water",
+      "lower": "Water",
+      "bonus": "Pigment",
+      "bonusEnd": "lower",
+      "design": "inferred",
+      "source": "Symmetry fill for playtesting",
+      "copies": 1,
+      "minimum": 0
+    },
+    {
+      "id": "TC-WMR",
+      "code": "WMR",
+      "upper": "Water",
+      "lower": "Mountain",
+      "bonus": "Berry",
+      "bonusEnd": "lower",
+      "design": "observed",
+      "source": "Rules p2",
+      "copies": 1,
+      "minimum": 1
+    },
+    {
+      "id": "TC-WBR",
+      "code": "WBR",
+      "upper": "Water",
+      "lower": "Badlands",
+      "bonus": "Berry",
+      "bonusEnd": "lower",
+      "design": "observed",
+      "source": "Rules p4",
+      "copies": 1,
+      "minimum": 1
+    },
+    {
+      "id": "TC-WDR",
+      "code": "WDR",
+      "upper": "Water",
+      "lower": "Desert",
+      "bonus": "Berry",
+      "bonusEnd": "lower",
+      "design": "tentative",
+      "source": "Rules p9 shows Desert with Berry, other end obscured",
+      "copies": 1,
+      "minimum": 0
+    },
+    {
+      "id": "TC-WGR",
+      "code": "WGR",
+      "upper": "Water",
+      "lower": "Forest",
+      "bonus": "Berry",
+      "bonusEnd": "lower",
+      "design": "observed",
+      "source": "224536 (forest end with berry, water visible beneath)",
+      "copies": 1,
+      "minimum": 1
+    },
+    {
+      "id": "TC-GWF",
+      "code": "GWF",
+      "upper": "Forest",
+      "lower": "Water",
+      "bonus": "Fire",
+      "bonusEnd": "lower",
+      "design": "observed",
+      "source": "Rules p4",
+      "copies": 1,
+      "minimum": 1
+    },
+    {
+      "id": "TC-DWC",
+      "code": "DWC",
+      "upper": "Desert",
+      "lower": "Water",
+      "bonus": "Crystal",
+      "bonusEnd": "lower",
+      "design": "observed",
+      "source": "224523 and 224536",
+      "copies": 1,
+      "minimum": 1
+    },
+    {
+      "id": "TC-BWP",
+      "code": "BWP",
+      "upper": "Badlands",
+      "lower": "Water",
+      "bonus": "Pigment",
+      "bonusEnd": "lower",
+      "design": "inferred",
+      "source": "Symmetry fill for playtesting",
+      "copies": 1,
+      "minimum": 0
+    },
+    {
+      "id": "TC-MWA",
+      "code": "MWA",
+      "upper": "Mountain",
+      "lower": "Water",
+      "bonus": "Artifact",
+      "bonusEnd": "lower",
+      "design": "inferred",
+      "source": "Symmetry fill for playtesting",
+      "copies": 1,
+      "minimum": 0
+    }
+  ],
+  "deck": [
+    {
+      "id": "T01",
+      "face": "TC-GD"
+    },
+    {
+      "id": "T02",
+      "face": "TC-GD"
+    },
+    {
+      "id": "T03",
+      "face": "TC-GD"
+    },
+    {
+      "id": "T04",
+      "face": "TC-GD"
+    },
+    {
+      "id": "T05",
+      "face": "TC-GB"
+    },
+    {
+      "id": "T06",
+      "face": "TC-GB"
+    },
+    {
+      "id": "T07",
+      "face": "TC-GB"
+    },
+    {
+      "id": "T08",
+      "face": "TC-GB"
+    },
+    {
+      "id": "T09",
+      "face": "TC-MG"
+    },
+    {
+      "id": "T10",
+      "face": "TC-MG"
+    },
+    {
+      "id": "T11",
+      "face": "TC-MG"
+    },
+    {
+      "id": "T12",
+      "face": "TC-MG"
+    },
+    {
+      "id": "T13",
+      "face": "TC-BM"
+    },
+    {
+      "id": "T14",
+      "face": "TC-BM"
+    },
+    {
+      "id": "T15",
+      "face": "TC-BM"
+    },
+    {
+      "id": "T16",
+      "face": "TC-BM"
+    },
+    {
+      "id": "T17",
+      "face": "TC-DM"
+    },
+    {
+      "id": "T18",
+      "face": "TC-DM"
+    },
+    {
+      "id": "T19",
+      "face": "TC-DM"
+    },
+    {
+      "id": "T20",
+      "face": "TC-DM"
+    },
+    {
+      "id": "T21",
+      "face": "TC-DB"
+    },
+    {
+      "id": "T22",
+      "face": "TC-DB"
+    },
+    {
+      "id": "T23",
+      "face": "TC-DB"
+    },
+    {
+      "id": "T24",
+      "face": "TC-DB"
+    },
+    {
+      "id": "T25",
+      "face": "TC-GGF"
+    },
+    {
+      "id": "T26",
+      "face": "TC-GGF"
+    },
+    {
+      "id": "T27",
+      "face": "TC-GGA"
+    },
+    {
+      "id": "T28",
+      "face": "TC-GGC"
+    },
+    {
+      "id": "T29",
+      "face": "TC-GGP"
+    },
+    {
+      "id": "T30",
+      "face": "TC-BBF"
+    },
+    {
+      "id": "T31",
+      "face": "TC-BBF"
+    },
+    {
+      "id": "T32",
+      "face": "TC-BBA"
+    },
+    {
+      "id": "T33",
+      "face": "TC-BBC"
+    },
+    {
+      "id": "T34",
+      "face": "TC-BBP"
+    },
+    {
+      "id": "T35",
+      "face": "TC-MMF"
+    },
+    {
+      "id": "T36",
+      "face": "TC-MMF"
+    },
+    {
+      "id": "T37",
+      "face": "TC-MMA"
+    },
+    {
+      "id": "T38",
+      "face": "TC-MMC"
+    },
+    {
+      "id": "T39",
+      "face": "TC-MMP"
+    },
+    {
+      "id": "T40",
+      "face": "TC-DDF"
+    },
+    {
+      "id": "T41",
+      "face": "TC-DDF"
+    },
+    {
+      "id": "T42",
+      "face": "TC-DDA"
+    },
+    {
+      "id": "T43",
+      "face": "TC-DDC"
+    },
+    {
+      "id": "T44",
+      "face": "TC-DDP"
+    },
+    {
+      "id": "T45",
+      "face": "TC-WWA"
+    },
+    {
+      "id": "T46",
+      "face": "TC-WWC"
+    },
+    {
+      "id": "T47",
+      "face": "TC-WWP"
+    },
+    {
+      "id": "T48",
+      "face": "TC-WMR"
+    },
+    {
+      "id": "T49",
+      "face": "TC-WBR"
+    },
+    {
+      "id": "T50",
+      "face": "TC-WDR"
+    },
+    {
+      "id": "T51",
+      "face": "TC-WGR"
+    },
+    {
+      "id": "T52",
+      "face": "TC-GWF"
+    },
+    {
+      "id": "T53",
+      "face": "TC-DWC"
+    },
+    {
+      "id": "T54",
+      "face": "TC-BWP"
+    },
+    {
+      "id": "T55",
+      "face": "TC-MWA"
+    }
+  ],
+  "tiles": [
+    {
+      "id": "S1",
+      "name": "Greenwood",
+      "group": "starting",
+      "seq": "HGMGBBG",
+      "cells": [
+        {
+          "index": 0,
+          "type": "Home"
+        },
+        {
+          "index": 1,
+          "type": "Forest"
+        },
+        {
+          "index": 2,
+          "type": "Mountain"
+        },
+        {
+          "index": 3,
+          "type": "Forest"
+        },
+        {
+          "index": 4,
+          "type": "Badlands"
+        },
+        {
+          "index": 5,
+          "type": "Badlands"
+        },
+        {
+          "index": 6,
+          "type": "Forest"
+        }
+      ],
+      "edges": [
+        {
+          "cells": [
+            2,
+            3
+          ],
+          "kind": "Crystal"
+        },
+        {
+          "cells": [
+            5,
+            6
+          ],
+          "kind": "Pigment"
+        }
+      ],
+      "refs": "225254 top, 225350 left",
+      "notes": ""
+    },
+    {
+      "id": "S2",
+      "name": "High Pass",
+      "group": "starting",
+      "seq": "HMDDMGM",
+      "cells": [
+        {
+          "index": 0,
+          "type": "Home"
+        },
+        {
+          "index": 1,
+          "type": "Mountain"
+        },
+        {
+          "index": 2,
+          "type": "Desert"
+        },
+        {
+          "index": 3,
+          "type": "Desert"
+        },
+        {
+          "index": 4,
+          "type": "Mountain"
+        },
+        {
+          "index": 5,
+          "type": "Forest"
+        },
+        {
+          "index": 6,
+          "type": "Mountain"
+        }
+      ],
+      "edges": [
+        {
+          "cells": [
+            1,
+            2
+          ],
+          "kind": "Artifact"
+        },
+        {
+          "cells": [
+            4,
+            5
+          ],
+          "kind": "Crystal"
+        }
+      ],
+      "refs": "225254 lower left, 225350 upper right",
+      "notes": ""
+    },
+    {
+      "id": "S3",
+      "name": "Dune Gate",
+      "group": "starting",
+      "seq": "HGDDBDG",
+      "cells": [
+        {
+          "index": 0,
+          "type": "Home"
+        },
+        {
+          "index": 1,
+          "type": "Forest"
+        },
+        {
+          "index": 2,
+          "type": "Desert"
+        },
+        {
+          "index": 3,
+          "type": "Desert"
+        },
+        {
+          "index": 4,
+          "type": "Badlands"
+        },
+        {
+          "index": 5,
+          "type": "Desert"
+        },
+        {
+          "index": 6,
+          "type": "Forest"
+        }
+      ],
+      "edges": [
+        {
+          "cells": [
+            1,
+            2
+          ],
+          "kind": "Pigment"
+        },
+        {
+          "cells": [
+            4,
+            5
+          ],
+          "kind": "Artifact"
+        }
+      ],
+      "refs": "225254 lower right, 225209 bottom",
+      "notes": ""
+    },
+    {
+      "id": "S4",
+      "name": "Red Steps",
+      "group": "starting",
+      "seq": "HMMBDBB",
+      "cells": [
+        {
+          "index": 0,
+          "type": "Home"
+        },
+        {
+          "index": 1,
+          "type": "Mountain"
+        },
+        {
+          "index": 2,
+          "type": "Mountain"
+        },
+        {
+          "index": 3,
+          "type": "Badlands"
+        },
+        {
+          "index": 4,
+          "type": "Desert"
+        },
+        {
+          "index": 5,
+          "type": "Badlands"
+        },
+        {
+          "index": 6,
+          "type": "Badlands"
+        }
+      ],
+      "edges": [
+        {
+          "cells": [
+            3,
+            4
+          ],
+          "kind": "Pigment"
+        },
+        {
+          "cells": [
+            6,
+            1
+          ],
+          "kind": "Artifact"
+        }
+      ],
+      "refs": "225350 lower right, rules p11 and p12",
+      "notes": ""
+    },
+    {
+      "id": "N1",
+      "name": "Ochre Bay",
+      "group": "neutral",
+      "seq": "WBBDWMW",
+      "cells": [
+        {
+          "index": 0,
+          "type": "Water"
+        },
+        {
+          "index": 1,
+          "type": "Badlands"
+        },
+        {
+          "index": 2,
+          "type": "Badlands"
+        },
+        {
+          "index": 3,
+          "type": "Desert"
+        },
+        {
+          "index": 4,
+          "type": "Water"
+        },
+        {
+          "index": 5,
+          "type": "Mountain"
+        },
+        {
+          "index": 6,
+          "type": "Water"
+        }
+      ],
+      "edges": [
+        {
+          "cells": [
+            1,
+            2
+          ],
+          "kind": "Berry"
+        },
+        {
+          "cells": [
+            2,
+            3
+          ],
+          "kind": "Pigment"
+        },
+        {
+          "cells": [
+            4,
+            5
+          ],
+          "kind": "Artifact"
+        }
+      ],
+      "refs": "225254 left, 225209 upper middle",
+      "notes": ""
+    },
+    {
+      "id": "N2",
+      "name": "Twin Summits",
+      "group": "neutral",
+      "seq": "WDDWGMM",
+      "cells": [
+        {
+          "index": 0,
+          "type": "Water"
+        },
+        {
+          "index": 1,
+          "type": "Desert"
+        },
+        {
+          "index": 2,
+          "type": "Desert"
+        },
+        {
+          "index": 3,
+          "type": "Water"
+        },
+        {
+          "index": 4,
+          "type": "Forest"
+        },
+        {
+          "index": 5,
+          "type": "Mountain"
+        },
+        {
+          "index": 6,
+          "type": "Mountain"
+        }
+      ],
+      "edges": [
+        {
+          "cells": [
+            1,
+            2
+          ],
+          "kind": "Berry"
+        },
+        {
+          "cells": [
+            4,
+            5
+          ],
+          "kind": "Crystal"
+        },
+        {
+          "cells": [
+            5,
+            6
+          ],
+          "kind": "Berry"
+        },
+        {
+          "cells": [
+            6,
+            1
+          ],
+          "kind": "Pigment"
+        }
+      ],
+      "refs": "225254 right, 225350 lower middle",
+      "notes": ""
+    },
+    {
+      "id": "N3",
+      "name": "Orchard Reach",
+      "group": "neutral",
+      "seq": "WMWGGWD",
+      "cells": [
+        {
+          "index": 0,
+          "type": "Water"
+        },
+        {
+          "index": 1,
+          "type": "Mountain"
+        },
+        {
+          "index": 2,
+          "type": "Water"
+        },
+        {
+          "index": 3,
+          "type": "Forest"
+        },
+        {
+          "index": 4,
+          "type": "Forest"
+        },
+        {
+          "index": 5,
+          "type": "Water"
+        },
+        {
+          "index": 6,
+          "type": "Desert"
+        }
+      ],
+      "edges": [
+        {
+          "cells": [
+            2,
+            3
+          ],
+          "kind": "Pigment"
+        },
+        {
+          "cells": [
+            3,
+            4
+          ],
+          "kind": "Berry"
+        },
+        {
+          "cells": [
+            6,
+            1
+          ],
+          "kind": "Artifact"
+        }
+      ],
+      "refs": "225254 lower middle, 225015 right",
+      "notes": ""
+    },
+    {
+      "id": "N4",
+      "name": "Palm Strait",
+      "group": "neutral",
+      "seq": "MWGWBDD",
+      "cells": [
+        {
+          "index": 0,
+          "type": "Mountain"
+        },
+        {
+          "index": 1,
+          "type": "Water"
+        },
+        {
+          "index": 2,
+          "type": "Forest"
+        },
+        {
+          "index": 3,
+          "type": "Water"
+        },
+        {
+          "index": 4,
+          "type": "Badlands"
+        },
+        {
+          "index": 5,
+          "type": "Desert"
+        },
+        {
+          "index": 6,
+          "type": "Desert"
+        }
+      ],
+      "edges": [
+        {
+          "cells": [
+            0,
+            2
+          ],
+          "kind": "Pigment"
+        },
+        {
+          "cells": [
+            4,
+            5
+          ],
+          "kind": "Crystal"
+        },
+        {
+          "cells": [
+            5,
+            6
+          ],
+          "kind": "Berry"
+        }
+      ],
+      "refs": "225032 isolated, 225209 left",
+      "notes": ""
+    },
+    {
+      "id": "N5",
+      "name": "Ember Ford",
+      "group": "neutral",
+      "seq": "BBWGMMW",
+      "cells": [
+        {
+          "index": 0,
+          "type": "Badlands"
+        },
+        {
+          "index": 1,
+          "type": "Badlands"
+        },
+        {
+          "index": 2,
+          "type": "Water"
+        },
+        {
+          "index": 3,
+          "type": "Forest"
+        },
+        {
+          "index": 4,
+          "type": "Mountain"
+        },
+        {
+          "index": 5,
+          "type": "Mountain"
+        },
+        {
+          "index": 6,
+          "type": "Water"
+        }
+      ],
+      "edges": [
+        {
+          "cells": [
+            0,
+            1
+          ],
+          "kind": "Berry"
+        },
+        {
+          "cells": [
+            1,
+            2
+          ],
+          "kind": "Crystal"
+        },
+        {
+          "cells": [
+            3,
+            4
+          ],
+          "kind": "Pigment"
+        },
+        {
+          "cells": [
+            4,
+            5
+          ],
+          "kind": "Berry"
+        },
+        {
+          "cells": [
+            5,
+            6
+          ],
+          "kind": "Artifact"
+        }
+      ],
+      "refs": "225350 right middle, 225015 left",
+      "notes": ""
+    },
+    {
+      "id": "N6",
+      "name": "Sun Orchard",
+      "group": "neutral",
+      "seq": "GWWBBDG",
+      "cells": [
+        {
+          "index": 0,
+          "type": "Forest"
+        },
+        {
+          "index": 1,
+          "type": "Water"
+        },
+        {
+          "index": 2,
+          "type": "Water"
+        },
+        {
+          "index": 3,
+          "type": "Badlands"
+        },
+        {
+          "index": 4,
+          "type": "Badlands"
+        },
+        {
+          "index": 5,
+          "type": "Desert"
+        },
+        {
+          "index": 6,
+          "type": "Forest"
+        }
+      ],
+      "edges": [
+        {
+          "cells": [
+            0,
+            3
+          ],
+          "kind": "Pigment"
+        },
+        {
+          "cells": [
+            3,
+            4
+          ],
+          "kind": "Berry"
+        },
+        {
+          "cells": [
+            5,
+            6
+          ],
+          "kind": "Crystal"
+        },
+        {
+          "cells": [
+            0,
+            6
+          ],
+          "kind": "Berry"
+        }
+      ],
+      "refs": "225350 upper middle, rules p11 lower right",
+      "notes": ""
+    },
+    {
+      "id": "X1",
+      "name": "Volcano",
+      "group": "scenario",
+      "seq": "VDGGBMM",
+      "cells": [
+        {
+          "index": 0,
+          "type": "Volcano"
+        },
+        {
+          "index": 1,
+          "type": "Desert"
+        },
+        {
+          "index": 2,
+          "type": "Forest"
+        },
+        {
+          "index": 3,
+          "type": "Forest"
+        },
+        {
+          "index": 4,
+          "type": "Badlands"
+        },
+        {
+          "index": 5,
+          "type": "Mountain"
+        },
+        {
+          "index": 6,
+          "type": "Mountain"
+        }
+      ],
+      "edges": [
+        {
+          "cells": [
+            1,
+            2
+          ],
+          "kind": "Crystal"
+        },
+        {
+          "cells": [
+            4,
+            5
+          ],
+          "kind": "Artifact"
+        }
+      ],
+      "refs": "Rules p3 contents, p11 eruption, 224946 and 225153",
+      "notes": "The faint lower seam appears to be an Artifact. Check on an uncovered tile. Lava stays separate."
+    },
+    {
+      "id": "X2",
+      "name": "Downpour",
+      "group": "scenario",
+      "seq": "DWDWBWB",
+      "cells": [
+        {
+          "index": 0,
+          "type": "Desert"
+        },
+        {
+          "index": 1,
+          "type": "Water"
+        },
+        {
+          "index": 2,
+          "type": "Desert"
+        },
+        {
+          "index": 3,
+          "type": "Water"
+        },
+        {
+          "index": 4,
+          "type": "Badlands"
+        },
+        {
+          "index": 5,
+          "type": "Water"
+        },
+        {
+          "index": 6,
+          "type": "Badlands"
+        }
+      ],
+      "edges": [
+        {
+          "cells": [
+            1,
+            2
+          ],
+          "kind": "Pigment"
+        },
+        {
+          "cells": [
+            0,
+            4
+          ],
+          "kind": "Crystal"
+        }
+      ],
+      "refs": "Rules p3 contents and p11 flood",
+      "notes": "Small printed swatch. Verify center and resource seams on an uncovered tile. Water markers stay separate."
+    }
+  ],
+  "sites": {
+    "2": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        9
+      ],
+      [
+        -1,
+        5
+      ],
+      [
+        2,
+        4
+      ]
+    ],
+    "3": [
+      [
+        0,
+        0
+      ],
+      [
+        -2,
+        10
+      ],
+      [
+        4,
+        8
+      ],
+      [
+        -1,
+        5
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        1,
+        9
+      ]
+    ],
+    "4": [
+      [
+        0,
+        0
+      ],
+      [
+        -2,
+        10
+      ],
+      [
+        5,
+        3
+      ],
+      [
+        3,
+        13
+      ],
+      [
+        -1,
+        5
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        1,
+        9
+      ],
+      [
+        4,
+        8
+      ]
+    ]
+  },
+  "directions": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      -2
+    ],
+    [
+      1,
+      -1
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      -1,
+      1
+    ],
+    [
+      -1,
+      -1
+    ]
+  ],
+  "stories": [
+    {
+      "id": "S01",
+      "name": "Dust road",
+      "points": 4,
+      "fire": 0,
+      "symbols": "PPBBB"
+    },
+    {
+      "id": "S02",
+      "name": "Cliff tower",
+      "points": 3,
+      "fire": 1,
+      "symbols": "PPGGDD"
+    },
+    {
+      "id": "S03",
+      "name": "Golden canyon",
+      "points": 7,
+      "fire": 0,
+      "symbols": "MMBBGGDD"
+    },
+    {
+      "id": "S04",
+      "name": "High crossing",
+      "points": 3,
+      "fire": 0,
+      "symbols": "MBGD"
+    },
+    {
+      "id": "S05",
+      "name": "Council",
+      "points": 5,
+      "fire": 2,
+      "symbols": "ADDDD"
+    },
+    {
+      "id": "S06",
+      "name": "Harbour",
+      "points": 4,
+      "fire": 1,
+      "symbols": "AAAWWW"
+    },
+    {
+      "id": "S07",
+      "name": "Rope bridge",
+      "points": 4,
+      "fire": 0,
+      "symbols": "GGGWWW"
+    },
+    {
+      "id": "S08",
+      "name": "Skyship",
+      "points": 6,
+      "fire": 1,
+      "symbols": "AAACC"
+    },
+    {
+      "id": "S09",
+      "name": "Canopy",
+      "points": 5,
+      "fire": 0,
+      "symbols": "AAGGG"
+    },
+    {
+      "id": "S10",
+      "name": "Gate",
+      "points": 7,
+      "fire": 1,
+      "symbols": "BBBGGG"
+    },
+    {
+      "id": "S11",
+      "name": "Fountain",
+      "points": 4,
+      "fire": 0,
+      "symbols": "CCPPGG"
+    },
+    {
+      "id": "S12",
+      "name": "Crystal market",
+      "points": 8,
+      "fire": 0,
+      "symbols": "CCCC"
+    },
+    {
+      "id": "S13",
+      "name": "Lit hall",
+      "points": 3,
+      "fire": 1,
+      "symbols": "AAPPDD"
+    },
+    {
+      "id": "S14",
+      "name": "Drift ice",
+      "points": 4,
+      "fire": 0,
+      "symbols": "PPMMM"
+    },
+    {
+      "id": "S15",
+      "name": "Flamingos",
+      "points": 2,
+      "fire": 2,
+      "symbols": "BBBWWW"
+    },
+    {
+      "id": "S16",
+      "name": "Oasis",
+      "points": 5,
+      "fire": 0,
+      "symbols": "BDDDWWW"
+    },
+    {
+      "id": "S17",
+      "name": "Ice cavern",
+      "points": 3,
+      "fire": 1,
+      "symbols": "MMMWWW"
+    },
+    {
+      "id": "S18",
+      "name": "Beacon",
+      "points": 2,
+      "fire": 3,
+      "symbols": "CCPPDDD"
+    },
+    {
+      "id": "S19",
+      "name": "Crystal miners",
+      "points": 8,
+      "fire": 0,
+      "symbols": "CBBBB"
+    },
+    {
+      "id": "S20",
+      "name": "Chamber",
+      "points": 3,
+      "fire": 2,
+      "symbols": "AACCPP"
+    },
+    {
+      "id": "S21",
+      "name": "Forest procession",
+      "points": 4,
+      "fire": 0,
+      "symbols": "PPMMGG"
+    },
+    {
+      "id": "S22",
+      "name": "Red peaks",
+      "points": 3,
+      "fire": 2,
+      "symbols": "MMMGGD"
+    },
+    {
+      "id": "S23",
+      "name": "Rock-cut temple",
+      "points": 5,
+      "fire": 0,
+      "symbols": "MMMDD"
+    },
+    {
+      "id": "S24",
+      "name": "Forge",
+      "points": 5,
+      "fire": 2,
+      "symbols": "MMMBBB"
+    }
+  ]
+}
