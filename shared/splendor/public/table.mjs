@@ -1,4 +1,6 @@
 // Shared view logic for the flat and 3D presentations. Each mount owns its own state.
+import { basket, bindKeys, attachPreview } from './controls.mjs';
+
 export function createTable(api, R, salon = null, browser = window) {
 const { document } = browser;
 const { esc, nameOf } = api;
@@ -90,12 +92,11 @@ const active=g=>myTurn(g) && g.phase==='play';
 const available=(g,p)=>g.market.flat().filter(Boolean).concat(p?.hand||[]);
 const choices=g=>takes(g.bank);
 const selectedColors=()=>selection.slice().sort();
-const canAdd=(opts,i)=>{
-  const added=selection.concat(i);
-  return opts.some(row=>added.every(color=>added.filter(x=>x===color).length<=row.filter(x=>x===color).length));
-};
-const reduce=()=>browser.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduce=()=>api.S?.lowMotion||browser.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let last,panel,selection=[],returned=zero(),pay,busy=false,overhead=false;
+const cameraKey=salon?'lt.splendor3d.overhead':'lt.splendor.overhead';
+try { overhead=browser.localStorage.getItem(cameraKey)==='1'; } catch {}
+bindKeys(api,document);
 let restoreFocus=null,copy,discards=[],virtual=0,expanded=false,east=false;
 const total=p=>sum(p.chips);
 const clear=()=>{selection=[];returned=zero();panel=null;pay=null;copy=null;discards=[];virtual=0;};
@@ -148,7 +149,7 @@ function card(c,p,extra='') {
   const afford=p && R.accessible(g,p,c) && canBuy(p,c);
   const tag=label(c)+(afford?' · affordable':'')+(f?' · '+f.n+' towers of '+playerName(f.pid):'');
   return `<button class="sj-card sj-piece ${afford?'sj-afford':''} ${extra}" data-act="sj-card" data-k="${c.id}"
-    aria-label="${tag}" title="${tag}">${face(c)}${f?tower(g,f.pid,f.n):''}</button>`;
+    aria-label="${tag}" aria-haspopup="dialog">${face(c)}${f?tower(g,f.pid,f.n):''}</button>`;
 }
 function tile(n,p){
  if(edition==='original'){
@@ -171,7 +172,8 @@ function deck(level,count) {
 function player(p,i,g) {
   const self = p.pid === api.st.you, turn = i === g.turn && g.phase !== 'final';
   const count=total(p);
-  return `<button class="sj-player ${turn?'sj-lit':''}" data-act="sj-player" data-k="${i}" data-seat="${p.pid}">
+  return `<button class="sj-player ${turn?'sj-lit':''} ${self?'sj-self':''}" data-act="sj-player" data-k="${i}" data-seat="${p.pid}" aria-haspopup="dialog"
+    aria-label="Open ${playerName(p.pid)}’s collection${self?' (you)':''} · ${p.score} prestige · ${count} chips · ${p.hand.length} reserved">
     <span class="sj-head"><span data-avatar="${p.pid}">${img('seat-'+p.portrait)}</span>
     <span class="sj-who"><strong>${playerName(p.pid)}${self?' · you':''}</strong>
     <small>${!api.player(p.pid)?.connected?'Away':i===0?'First player':turn?'Playing':'Seat '+(i+1)} · ${p.hand.length} held</small></span>
@@ -182,15 +184,40 @@ function player(p,i,g) {
         <b>${count}</b><small>${count===1?'chip':'chips'}</small></span></span>
   </button>`;
 }
+// Never read an opponent's hidden faces. The summary uses only public totals
+// and the card preview searches the market and the viewer's own hand.
+function preview(g,p,action,key) {
+  if(action==='sj-player') {
+    const q=g.players[key];
+    if(!q)return '';
+    return `<strong>${playerName(q.pid)} · ${q.score} prestige</strong>
+      <span>${q.bought.length} developments · ${q.hand.length} reserved</span>
+      <div class="sj-peek-ledger">${q.chips.map((n,i)=>`<div>${chip(i)}<b>${n}</b><small>${i===5?'Gold':'+'+q.bonus[i]}</small></div>`).join('')}</div>
+      <small>Open collection · [ ] to switch seats</small>`;
+  }
+  const c=available(g,p).find(c=>c.id===key);
+  if(!c)return '';
+  let tip=priceText(c);
+  if(p){
+    if(!R.accessible(g,p,c))tip='Guarded by '+playerName(g.forts[c.id].pid);
+    else if(canBuy(p,c))tip=c.effect==='trade'?priceText(c):'Pay '+fmt(payment(p,c));
+    else if(c.effect!=='trade'&&!(R.isCopy(c)&&!p.bonus.some(Boolean))){
+      const lack=payment(p,c)[5]-R.wealth(p);
+      tip=lack+' more chip'+(lack===1?'':'s')+' needed after gold';
+    }
+  }
+  return `<div class="sj-peek-card">${face(c)}<div><strong>${type(c)}</strong><span>${tip}</span>
+    <small>${effects[c.effect]||(salon?'Open to act · I to inspect':'Open for details')}</small></div></div>`;
+}
 function treasury(g, p) {
-  const opts = choices(g);
+  const options=basket(choices(g),selection);
   return `<aside class="sj-bank"><h3>Treasury</h3>
     <div class="sj-supply">${g.bank.map((n,i) => {
-      const held = selection.filter(v => v===i).length;
-      const ok = active(g) && i!==5 && n && (held || canAdd(opts,i));
+      const held = options.held[i];
+      const ok = active(g) && i!==5 && n && (held || options.add[i]);
       return `<button data-act="sj-chip" data-k="${i}" class="sj-pile ${held?'sj-selected':''} ${!n?'sj-dry':''}"
         aria-label="${gems[i]} · ${n} available${held?', '+held+' selected':''}" title="${i===5?'Gold comes with a reservation':gems[i]+' · '+n+' in the bank'}"
-        ${ok?'':'disabled'}>
+        aria-pressed="${!!held}" ${i<5?'aria-keyshortcuts="'+(i+1)+'"':''} ${ok?'':'disabled'}>
         <span class="sj-stack">${Array.from({length: Math.max(1,n)},(_,j) =>
           `<span style="--j:${j}">${chip(i)}</span>`).join('')}
           <b>${n}</b>${held?`<em>+${held}</em>`:''}</span><small>${gems[i]}</small></button>`;
@@ -280,16 +307,21 @@ function dock(g,p) {
   } else if (own && g.canPass) {
     hint = 'No legal action remains.'; actions = btn('pass','Pass','sj-main');
   } else if (own) {
-    hint = 'Choose 3 different gems, a pair from 4+, or a card.';
+    const choice=basket(choices(g),selection);
+    const pairs=choice.add.some((can,i)=>can&&g.bank[i]>=4);
+    hint = choice.remaining ? 'Take '+choice.remaining+(choice.remaining===1?' gem':' different gems')+(pairs?', a pair from 4+, or a card.':' or a card.') : 'Buy or reserve a card.';
     if (selection.length) {
-      const count = zero();
-      selection.forEach(i=>count[i]++);
-      const legal = choices(g).some(row=>row.join()===selectedColors().join());
-      hint = fmt(count)+(selection.length===1 && g.bank[selection[0]]>=4?' · tap again for a pair':'');
-      actions = (selection.length>1?btn('reset','Clear'):'')+btn('unselect','Undo')+btn('take','Take '+selection.length,'sj-main',!legal);
+      const excess=Math.max(0,total(p)+selection.length-10);
+      line=choice.legal?'Ready to take':'Choose '+choice.remaining+' more';
+      hint=choice.legal?(excess?'You’ll return '+excess+' after taking.':fmt(choice.held)):
+        selection.length===1&&choice.add[selection[0]]?'Tap the same stack for a pair.':'Choose a different colour.';
+      const tray=selection.map((i,k)=>`<button class="sj-pickup" data-act="sj-drop" data-k="${k}"
+        aria-label="Remove ${gems[i]}" title="Remove ${gems[i]}">${chip(i)}</button>`).join('');
+      actions=`<div class="sj-pocket" role="group" aria-label="Selected gems">${tray}</div>`+
+        btn('reset','Clear','sj-clear')+btn('take','Take '+selection.length,'sj-main',!choice.legal);
     }
   }
-  return `<footer class="sj-dock"><div aria-live="polite"><strong>${line}</strong><span>${hint}</span></div>
+  return `<footer class="sj-dock${selection.length?' sj-picking':''}"><div aria-live="polite"><strong>${line}</strong><span>${hint}</span></div>
     <div class="sj-actions">${undoButton(g)}${actions}</div></footer>`;
 }
 
@@ -333,21 +365,39 @@ function checkout(p,c) {
   let text=`<p>After discounts · <b>${fmt(price)}</b></p>`;
   if(!canBuy(p,c)) {
     const missing=payment(p,c)[5]-R.wealth(p);
-    return text+(missing>0?`<p>Short by ${missing} chip${missing===1?'':'s'} after gold.</p>`:'');
+    const need=price.map((n,i)=>Math.max(0,n-p.chips[i]));
+    return text+(missing>0?`<div class="sj-short"><span>Missing before gold</span>${paymentChips(need)}
+      <small>${R.wealth(p)?'After gold, ':''}short by ${missing} chip${missing===1?'':'s'}.</small></div>`:'');
   }
   const chips=actualPayment();
-  text+=`<p>You pay · <b>${sum(chips)||!virtual?fmt(chips):''}${virtual?(sum(chips)?' + ':'')+virtual+' gold card(s)':''}</b></p>`;
+  text+=`<div class="sj-tender" role="status"><span>You pay</span>${sum(chips)?paymentChips(chips):virtual?'':'<b>Free</b>'}
+    ${virtual?'<b>'+virtual+' gold card'+(virtual===1?'':'s')+'</b>':''}</div>`;
   if(R.wealth(p) && sum(price)) {
-    const lines=price.map((n,i)=>n && p.chips[i]?`<div>${chip(i)} ${gems[i]}
-      <button data-act="sj-gold" data-k="${i}" ${!pay[i] || R.goldDue(p,c,pay.map((v,j)=>i===j?v-1:v))>R.wealth(p)?'disabled':''}>Use gold</button>
-      <button data-act="sj-gem" data-k="${i}" ${pay[i]>=Math.min(n,p.chips[i])?'disabled':''}>Undo</button></div>`:'').join('');
-    if(lines) text+=`<div class="sj-pay"><small>Substitute gold${R.has(p,3)?' · up to two of one colour':''}</small>${lines}</div>`;
+    // Keep a stable set of rows as the last available gold is spent and
+    // restored. A double-value post can still cover one more gem.
+    const initial=payment(p,c);
+    const lines=price.map((n,i)=>{
+      if(!n||!p.chips[i])return '';
+      if(R.goldDue(p,c,initial.map((v,j)=>i===j?v-1:v))>R.wealth(p))return '';
+      const spend=pay[i]&&R.goldDue(p,c,pay.map((v,j)=>i===j?v-1:v))<=R.wealth(p);
+      const restore=pay[i]<Math.min(n,p.chips[i]);
+      return `<div class="sj-swap">
+        <span>${gems[i]} <b>${pay[i]} / ${n}</b></span>
+        <button data-act="sj-gold" data-k="${i}" aria-label="Replace one ${gems[i]} with gold" title="Pay with gold" ${spend?'':'disabled'}>${chip(5)} Gold</button>
+        <button data-act="sj-gem" data-k="${i}" aria-label="Use one more ${gems[i]} instead of gold" title="Restore ${gems[i]}" ${restore?'':'disabled'}>${chip(i)} Undo</button>
+      </div>`;
+    }).join('');
+    if(lines) text+=`<div class="sj-exchange"><small>Substitute gold${R.has(p,3)?' · up to two of one colour':''}</small>${lines}</div>`;
     if(wild && pay[5]) {
       text+=`<p>Gold cards to spend</p><div class="sj-small-row">${Array.from({length:Math.min(wild,Math.ceil(pay[5]/2))+1},(_,i)=>
-        option('use-wild',i,String(i),i===virtual,pay[5]-2*i>p.chips[5])).join('')}</div>`;
+        option('use-wild',i,String(i),i===virtual,pay[5]-2*i>p.chips[5])).join('')}</div>`+
+        (2*virtual>pay[5]?'<small>One unused gold will be lost.</small>':'');
     }
   }
   return text;
+}
+function paymentChips(chips){
+  return chips.map((n,i)=>n?`<span class="sj-spend" title="${n} ${gems[i]}" role="img" aria-label="${n} ${gems[i]}">${chip(i)}<b>×${n}</b></span>`:'').join('');
 }
 function actionsForCard(g,p,c) {
   const held=p?.hand.includes(c);
@@ -375,7 +425,7 @@ function actionsForCard(g,p,c) {
 function collection(g,q,p) {
   const group=(i,contents)=>`<section class="sj-suit sj-suit-${i}">
     <div class="sj-suit-head">${chip(i)}<div><h3>${gems[i]}</h3><strong>${q.chips[i]}</strong>
-    ${i===5?'<small> chips</small>':`<small title="Permanent discount"> +${q.bonus[i]}</small>`}</div></div>${contents}</section>`;
+    ${i===5?`<small> ${q.chips[i]===1?'chip':'chips'}</small>`:`<small title="Permanent discount"> +${q.bonus[i]}</small>`}</div></div>${contents}</section>`;
   const stack=i=>{
     const set=q.bought.filter(c=>(c.color??5)===i);
     return `<div class="sj-fan">${set.map(c=>`<button class="sj-owned" data-act="sj-owned" data-k="${c.id}" aria-label="${label(c)}" title="${label(c)}">${face(c)}</button>`).join('')||
@@ -384,8 +434,13 @@ function collection(g,q,p) {
   const owner=q.pid===p?.pid;
   return `<div class="sj-owner">${img('seat-'+q.portrait)}
     <div><h2>${playerName(q.pid)} · ${q.score} prestige</h2>
-    <span>${total(q)} chips · ${q.bought.length} developments · ${sum(q.bonus)} discounts · ${q.visits.length} nobles</span></div>
+    <span>${total(q)} ${total(q)===1?'chip':'chips'} · ${q.bought.length} ${q.bought.length===1?'development':'developments'} · ${sum(q.bonus)} ${sum(q.bonus)===1?'discount':'discounts'} · ${q.visits.length} ${q.visits.length===1?'noble':'nobles'}</span></div>
     ${btn('spread',expanded?'Stack cards':'Spread cards')}</div>
+    <div class="sj-browse" role="group" aria-label="Browse collections">
+      <button class="sj-btn" data-act="sj-cycle" data-k="-1" aria-keyshortcuts="ArrowLeft [" aria-label="Previous player">‹</button>
+      ${g.players.map((player,i)=>`<button data-act="sj-seat" data-k="${i}" aria-pressed="${player===q}">${playerName(player.pid)}</button>`).join('')}
+      <button class="sj-btn" data-act="sj-cycle" data-k="1" aria-keyshortcuts="ArrowRight ]" aria-label="Next player">›</button>
+    </div>
     <div class="sj-portfolio ${expanded?'sj-spread':''}">
       <section class="sj-held"><div class="sj-suit-head"><h3>Reserved <small>${q.hand.length}/3</small></h3></div>
         <div>${q.hand.map(c=>owner?card(c,p):`<span class="sj-piece sj-hidden ${c.level>=3?'sj-orient':''}" aria-label="Private reservation, level ${tier(c.level)}">${back(c.level)}</span>`).join('')||'<span class="sj-empty"></span>'}</div>
@@ -459,7 +514,9 @@ function modalContent(g,p) {
     ${g.mods.posts?'<h3>Trading Posts</h3><p>After a noble and before the city check, claim one newly eligible power. Tap a post to see the requirements. Earned posts remain yours after discards.</p>'+R.posts.map(t=>`<p><b>${t.name} · ${requirements(t)}</b> · ${t.power}</p>`).join(''):''}
     ${g.mods.orient?'<h3>Orient</h3><p>The three extra decks share your three reservation slots. The rainbow copies a bonus. Two gold gems can be spent once. Pairs of gems double discounts. A violet + I or + II grants a free card of that level. A crossed price means discard two cards of the marked colour. Only payments, never card requirements, use doubled discounts.</p>':''}
     ${g.mods.forts?'<h3>Strongholds</h3><p>Each purchase requires one placement, move or removal of a lone enemy tower. Only the owner can take a guarded card. Three towers together allow one additional paid purchase after your main action and before returning chips. Free cards do not grant tower moves.</p>':''}
-    <p><b>Undo.</b> Before confirming, Undo removes your last selected chip. After a move, use Undo while it is available to step back through your choices. A reservation, private peek, newly revealed card, another player's move or the end of the game locks earlier choices. Bots wait five seconds after a reversible turn.</p>
+    <p><b>Adjust a selection.</b> Tap a selected gem in the tray to remove it. Clear starts over. After a move, use Undo while it is available to step back through your choices. A reservation, private peek, newly revealed card, another player's move or the end of the game locks earlier choices. Bots wait five seconds after a reversible turn.</p>
+    <p><b>Shortcuts.</b> Select gem stacks with 1–5. Backspace removes the last gem and Escape clears the tray. Use [ and ] to browse collections and O for the overhead view.</p>
+    ${salon?'<p>Drag to pan. Pinch, scroll or press + and − to zoom. Fit or 0 restores the view. Right-click a piece or press I on a focused piece to inspect it. L lets you look around.</p>':''}
     <p>Highest eligible score wins, then fewest cards in play, then shared victory. Tap a portrait to inspect a player. The chip total includes gold. Permanent bonuses and virtual gold do not count.</p>`;
     case 'history': return '<h2>Table history</h2>'+ (g.history.map(e=>`<p>Round ${e.round} · ${record(e)}</p>`).join('')||'<p>The first turn has just begun.</p>');
     case 'free': case 'conquer': case 'card': return actionsForCard(g,p,available(g,p).find(c=>c.id===key));
@@ -475,7 +532,8 @@ function modalContent(g,p) {
       `<button class="sj-noble sj-piece" aria-label="Take noble requiring ${fmt(n.cost)}" data-act="sj-claim" data-k="${n.id}">${tile(n,p)}</button>`).join('')}</div>`;
     case 'excess': {
       const left = total(p)-10-sum(returned);
-      return `<h2>Return ${left} more</h2><p>Keep ten chips, including gold. You may return chips you just took.</p>
+      return `<h2>${left?'Return '+left+' more':'Ready to return'}</h2><p>Keep ten chips, including gold. You may return chips you just took.</p>
+        <div class="sj-tender" role="status">Returning ${sum(returned)?paymentChips(returned):'none'}</div>
         <div class="sj-pay">${p.chips.map((n,i)=>n?`<div>${chip(i)} ${gems[i]} × ${n}
         <button data-act="sj-minus" data-k="${i}" aria-label="Keep one more ${gems[i]}" ${returned[i]?'':'disabled'}>−</button>
         <b>${returned[i]}</b><button data-act="sj-plus" data-k="${i}" aria-label="Return one more ${gems[i]}" ${left && n>returned[i]?'':'disabled'}>+</button></div>`:'').join('')}</div>
@@ -520,7 +578,8 @@ function showPanel(g,p,repeat) {
   dialog.scrollTop=repeat?scroll:0;
 }
 function open(kind,key,el) {
-  if (el && !panel) restoreFocus = '[data-act="'+el.dataset.act+'"]'+(el.dataset.k?'[data-k="'+el.dataset.k+'"]':'');
+  if (el && !panel) restoreFocus = el.closest?.('.sj-more') ? '.sj-more summary' :
+    '[data-act="'+el.dataset.act+'"]'+(el.dataset.k?'[data-k="'+el.dataset.k+'"]':'');
   panel={kind,key};
   const g=current();
   showPanel(g,seat(g));
@@ -692,7 +751,6 @@ function capture(g) {
 }
 function render(main,st) {
   const g=st.game, p=seat(g), old=capture(g);
-  if(salon && g.match!==last?.match) overhead=false;
   const changed=g.match!==last?.match || g.rev!==last?.rev;
   const panelScroll=document.getElementById('sj-dialog')?.scrollTop||0;
   if (changed) {
@@ -707,21 +765,27 @@ function render(main,st) {
   }
   const final=g.phase==='final';
   api.keepFocus(main,()=> {
-    main.innerHTML=`<section class="sj-table ${salon?'lb-room':''} ${g.mods.orient?'sj-east-table':''} ${g.mods.posts?'sj-has-posts':''} ${overhead?'sj-flat':''}">
+    main.innerHTML=`<section class="sj-table ${salon?'lb-room':''} ${g.mods.orient?'sj-east-table':''} ${g.mods.posts?'sj-has-posts':''} ${overhead?'sj-flat':''} ${reduce()?'sj-quiet':''}">
       <header class="sj-header"><h1>${salon?'3D Splendor':'Splendor'}</h1>
         <div class="sj-round">${final?'Game over':g.finalRound?'Final round':'Round '+g.round} <span>· ${esc(st.code)}</span></div>
-        <div class="sj-menu">${btn('view',overhead?'Seated':'Overhead','sj-view')+btn('art','Art','mt-style-btn')+btn('history','Log')+btn('rules','Rules')+
-        (api.isHost()?btn(final?'room':'exit','Room'):'')}</div>
+        <div class="sj-menu">${btn('view',overhead?'Seated':'Overhead','sj-view')}
+          <details class="sj-more"><summary aria-label="More table options" title="More table options">•••</summary>
+            <div class="sj-options">${btn('art','Artwork','mt-style-btn')+btn('history','Log')+btn('rules','Rules')+
+              (api.isHost()?btn(final?'room':'exit','Room'):'')}</div></details></div>
       </header>
       <div class="sj-stage">
         <section class="sj-party" aria-label="Players">${g.players.map((q,i)=>player(q,i,g)).join('')}</section>
         ${market(g,p)}${treasury(g,p)}
       </div>
       ${dock(g,p)}
+      <aside class="sj-preview" hidden aria-hidden="true"></aside>
       <dialog id="sj-dialog" class="sj-panel" aria-label="Splendor details"></dialog>
     </section>`;
   });
   if(salon) salon.mount(main.firstElementChild,st,api,{style:edition,selection,label,name:i=>nameOf(g.players[i].pid)});
+  attachPreview(main.firstElementChild,(act,k)=>preview(g,p,act,k));
+  const more=main.firstElementChild.querySelector?.('.sj-more');
+  if(more)more.addEventListener('click',e=>{if(e.target.closest('button'))more.open=false;});
   const dialog=document.getElementById('sj-dialog');
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
   dialog.addEventListener('click',event=>{
@@ -795,6 +859,10 @@ on('discard',(g,k)=>{
   showPanel(g,p,true);
 });
 on('player',(_,k,b)=>{expanded=false;open('player',k,b);});
+on('cycle',(g,k)=>{
+  if(panel?.kind==='player')open('player',(panel.key+k+g.players.length)%g.players.length);
+});
+on('seat',(g,k)=>{if(panel?.kind==='player'&&g.players[k])open('player',k);});
 for(const kind of ['owned','guest']) on('table-'+kind,(g,k,b)=>{
   const owner=Number(b.dataset.owner);
   if(!g.players[owner])return;
@@ -829,14 +897,15 @@ on('visit',()=>move('noble',{id:panel.key}));
 on('claim',(_,id)=>move('noble',{id}));
 on('close',close);
 on('chip',(g,k)=>{
-  if (canAdd(choices(g),k)) selection=selection.concat(k);
+  if (!active(g)) return;
+  if (basket(choices(g),selection).add[k]) selection=selection.concat(k);
   else selection=selection.filter(x=>x!==k);
   draw();
 });
 on('reset',()=>{clear();draw();});
-on('unselect',()=>{selection.pop();draw();});
+on('drop',(_,index)=>{selection.splice(index,1);draw();});
 on('undo',()=>move('undo'));
-on('take',()=>move('take',{colors:selectedColors()}));
+on('take',g=>{if(active(g)&&basket(choices(g),selection).legal)move('take',{colors:selectedColors()});});
 on('reserve',()=>move('reserve',panel.kind==='deck'?{level:panel.key}:{id:panel.key}));
 on('buy',()=>move('buy',{id:panel.key,pay:actualPayment(),copy,discard:discards,virtual}));
 on('pass',()=>move('pass'));
@@ -844,6 +913,7 @@ on('substitute',()=>move('cover'));
 on('return',()=>move('return',{amounts:returned}));
 for (const [name,delta] of [['gold',1],['gem',-1],['plus',1],['minus',-1]]) {
   on(name,(g,i)=>{
+    const keyboard=document.activeElement?.matches?.(':focus-visible');
     if (name==='gold' || name==='gem') {
       pay[i]-=delta;
       const p=seat(g),c=available(g,p).find(b=>b.id===panel.key);
@@ -852,12 +922,18 @@ for (const [name,delta] of [['gold',1],['gem',-1],['plus',1],['minus',-1]]) {
     }
     else returned[i]+=delta;
     showPanel(g,seat(g),true);
+    if(keyboard && (name==='gold' || name==='gem')) {
+      const other=name==='gold'?'gem':'gold';
+      const exchange=(act,state)=>document.querySelector('#sj-dialog [data-act=sj-'+act+'][data-k="'+i+'"]:'+state);
+      if(exchange(name,'disabled'))exchange(other,'enabled')?.focus({preventScroll:true});
+    }
   });
 }
 on('room',()=>api.emit('toRoom'));
 on('again',async()=>{const r=await api.emit('again');if(!r.ok){close();api.toast(r.error || 'Could not restart.');}});
 on('view',()=>{
   overhead=!overhead;
+  try { browser.localStorage.setItem(cameraKey,overhead?'1':'0'); } catch {}
   document.querySelector('.sj-table').classList.toggle('sj-flat',overhead);
   document.querySelector('.sj-view').textContent=overhead?'Seated':'Overhead';
 });

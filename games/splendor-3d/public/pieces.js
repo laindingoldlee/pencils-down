@@ -203,7 +203,7 @@ function aim(target,p,cam,disc){
  const corners=[];
  for(const [dx,dz] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
    const a=disc?1:Math.cos(p.angle),b=disc?0:Math.sin(p.angle);
-   const x=p.x+(a*dx*p.w-b*dz*p.d)*.5,y=p.y+p.h-eye[1];
+   const x=p.x+(a*dx*p.w-b*dz*p.d)*.5-eye[0],y=p.y+p.h-eye[1];
    const z=p.z+(b*dx*p.w+a*dz*p.d)*.5-eye[2];
    const k=fov*h*.5/(sy*y-cy*z);
    corners.push([w*.5+k*x,h*.5-k*(cy*y+sy*z)]);
@@ -326,7 +326,7 @@ function inspector(root,items,still){
    const dist=38;
    const d=2*dist/cam.fov*Math.min(.62,.72*cam.w/cam.h*held.p.d/held.p.w)*zoom;
    const scale=d/held.p.d;
-   const p=piece(0,cam.eye[1]+dist*Math.sin(cam.pitch),cam.eye[2]-dist*Math.cos(cam.pitch),
+   const p=piece(cam.eye[0],cam.eye[1]+dist*Math.sin(cam.pitch),cam.eye[2]-dist*Math.cos(cam.pitch),
      held.p.w*scale,held.p.h*scale,d);
    p.tilt=Math.PI/2+cam.pitch+tilt;
    p.roll=spin;
@@ -377,7 +377,7 @@ export default (gl,view,buffer)=>{
      node.classList.add('lb-hit');
      if(item.print){
        node.setAttribute('aria-keyshortcuts','I');
-       node.title=(node.title||node.getAttribute('aria-label')||'')+' · Right-click to inspect';
+       if(act!=='card')node.title=(node.title||node.getAttribute('aria-label')||'')+' · Right-click to inspect';
      }
      if(count!=null)node.dataset.count=count;
      if(act==='chip'){
@@ -578,7 +578,7 @@ export default (gl,view,buffer)=>{
      const weight=smooth(clamp(age/enter))*(1-out);
      const dist=36;
      const d=2*dist/cam.fov*Math.min(.55,.72*cam.w/cam.h);
-     const front=piece(0,cam.eye[1]+dist*Math.sin(cam.pitch),cam.eye[2]-dist*Math.cos(cam.pitch),d*240/326,.027*d,d);
+     const front=piece(cam.eye[0],cam.eye[1]+dist*Math.sin(cam.pitch),cam.eye[2]-dist*Math.cos(cam.pitch),d*240/326,.027*d,d);
      front.tilt=Math.PI/2+cam.pitch;
      const p=lerp(out?showcase.dest.p:showcase.from,front,weight);
      if(showcase.dest.tag==='hidden')p.roll=out*Math.PI;

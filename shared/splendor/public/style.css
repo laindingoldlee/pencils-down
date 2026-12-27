@@ -542,3 +542,136 @@ html[data-splendor-art="C"] .mt-seats:is([data-index="3"],[data-index="4"],[data
   .sj-table .sj-menu .sj-btn{padding:7px 4px!important}
 }
 @media(prefers-reduced-motion:reduce){.mt-choice,.mt-fan{transition:none!important}}
+
+/* Only the table controls stay on the top edge during play. */
+.sj-table .sj-header{z-index:21}
+.sj-table .sj-more{position:relative}
+.sj-more summary{
+  display:grid;place-items:center;width:44px;height:40px;list-style:none;cursor:pointer;
+  font:700 15px/1 Georgia,serif;letter-spacing:2px;color:var(--sj-gold);
+  background:#090b0eb0;border-radius:10px;border:var(--sj-border)
+}
+.sj-more summary::-webkit-details-marker{display:none}
+.sj-more[open] summary,.sj-more summary:hover{background:#462d19;border-color:var(--sj-gold)}
+.sj-options{
+  position:absolute;top:calc(100% + 7px);right:0;display:grid;gap:4px;padding:8px;
+  min-width:170px;border-radius:13px;border:var(--sj-border);background:#19140f;
+  max-height:calc(100svh - 110px);overflow:auto;box-shadow:0 12px 25px #03020399;
+}
+.sj-table .sj-menu .sj-options .sj-btn{
+  background:transparent!important;box-shadow:none;border:none!important;text-align:left;min-height:40px;
+  padding:8px 12px!important;font:600 16px/1.2 var(--sj-serif);
+}
+.sj-table .sj-menu .sj-options button:hover{background:#d4a8541c!important}
+.sj-table :is(button,summary):focus-visible{outline:2px solid #ffe3a0;outline-offset:2px}
+.sj-quiet *{transition:none!important;animation:none!important}
+.sj-table .sj-preview{
+  position:fixed;pointer-events:none;z-index:26;display:grid;gap:10px;width:305px;
+  padding:15px;border-radius:14px;background:linear-gradient(125deg,#322719fa,#16110ffb);
+  border:1px solid #e8c7889e;box-shadow:0 14px 28px #0304078c;
+  font:14px/1.32 Georgia,serif;overflow-wrap:anywhere
+}
+.sj-table .sj-preview[hidden],.sj-table:has(dialog[open]) .sj-preview{display:none}
+.sj-preview strong{display:block;font:700 21px/1.05 var(--sj-serif);color:var(--sj-gold)}
+.sj-preview small{color:var(--sj-faded);font-size:13px}
+.sj-peek-ledger{display:grid;grid-template-columns:repeat(6,1fr);border-block:var(--sj-border);padding-block:10px}
+.sj-peek-ledger>div{display:grid;justify-items:center;gap:3px}
+.sj-peek-ledger .sj-coin{width:31px}
+.sj-peek-card{display:grid;grid-template-columns:46% 1fr;align-items:center;gap:12px}
+.sj-peek-card>div{display:grid;gap:10px}
+.sj-browse{display:flex;gap:4px;margin:12px 0}
+.sj-browse .sj-btn{min-width:42px;padding:5px!important;font-size:22px;line-height:1}
+.sj-browse button{min-height:42px;min-width:0}
+.sj-browse [data-act=sj-seat]{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
+.sj-browse [aria-pressed=true]{background:#f7d2871f;color:#ffe4a8;box-shadow:inset 0 0 0 1px #f6cb767d}
+.sj-browse [data-act=sj-seat]:hover{background-color:#f8ebd719}
+
+/* The tray lets players return any chosen piece without clearing the rest. */
+.sj-pocket{display:flex;align-items:center;gap:3px}
+.sj-pocket button.sj-pickup{
+  position:relative;display:grid;place-items:center;padding:3px;width:44px;height:44px;border-radius:50%;
+  background:#0e0c0a80;border:var(--sj-border)
+}
+.sj-pocket .sj-pickup:after{
+  content:'×';position:absolute;right:-1px;top:-2px;display:grid;place-items:center;width:15px;height:15px;
+  border-radius:50%;background:#473320;border:1px solid #d2ac63;color:#ffedcb;font:14px/1 Georgia,serif
+}
+.sj-pocket .sj-pickup:hover{background:#dbc3844a;border-color:var(--sj-gold)}
+.sj-pickup .sj-coin{width:100%}
+.sj-picking .sj-actions{display:flex;align-items:center;gap:8px}
+.sj-picking .sj-actions button.sj-btn{min-height:41px}
+.sj-picking>div:first-child{min-width:0}
+.sj-tender,.sj-short,.sj-swap,.sj-swap button,.sj-spend{display:flex;align-items:center}
+.sj-tender,.sj-short{flex-wrap:wrap;gap:5px 9px;padding:10px 0;border-block:var(--sj-border);margin:10px 0}
+.sj-tender>.sj-spend,.sj-short>.sj-spend{gap:3px;white-space:nowrap}
+.sj-tender .sj-coin,.sj-short .sj-coin{width:27px}
+.sj-short small{flex-basis:100%;color:#ffd9b3}
+.sj-exchange{display:grid;gap:4px;margin:12px 0}
+.sj-exchange small{color:var(--sj-faded);margin-bottom:3px}
+.sj-swap{gap:4px;font-size:14px}
+.sj-swap>span{flex:1}
+.sj-swap>span>b{white-space:nowrap}
+.sj-swap button{border:var(--sj-border);gap:3px;min-height:40px;padding:4px 6px;white-space:nowrap;font-size:15px}
+.sj-swap button:hover:enabled{background:#f4d18820;border-color:var(--sj-gold)}
+.sj-swap button:disabled{visibility:hidden}
+.sj-swap button:disabled:has(+button:enabled){display:none}
+.sj-swap button:enabled+button:disabled{display:none}
+.sj-swap:not(:has(button:enabled))>span{opacity:.66}
+.sj-swap .sj-coin{width:23px}
+.sj-pay button{min-width:42px;min-height:42px}
+.sj-panel .sj-x{min-width:38px;min-height:38px}
+@media(max-width:960px),(max-height:610px){
+  .sj-picking .sj-pocket{gap:1px}
+  .sj-dock.sj-picking .sj-actions{max-width:none;gap:4px;flex-wrap:nowrap}
+  .sj-picking .sj-pocket button.sj-pickup{width:37px;height:37px}
+  .sj-picking .sj-actions button.sj-btn{padding:6px!important;min-height:38px}
+  .sj-more summary{height:37px;width:39px}
+}
+@media(max-width:610px){
+  .sj-table .sj-dock.sj-picking{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding-block:6px}
+  .sj-table .sj-dock.sj-picking>div:first-child{white-space:nowrap;display:flex;gap:7px;flex-wrap:nowrap}
+  .sj-table .sj-dock.sj-picking strong{font-size:14px;flex:none}
+  .sj-table .sj-dock.sj-picking>div:first-child span{font-size:11px;white-space:normal;line-height:1.15}
+  .sj-dock.sj-picking .sj-pocket{margin-right:auto}
+  .sj-table .sj-actions>.sj-clear{font-size:13px}
+  .sj-table .sj-dock.sj-picking button.sj-btn{min-height:37px}
+  .sj-table .sj-browse button{font-size:14px}
+  .sj-table .sj-browse [data-act=sj-cycle]{font-size:22px}
+  .sj-table .sj-pay>div{gap:4px;font-size:14px}
+  .sj-table .sj-panel{padding:16px}
+  .sj-table .sj-panel .sj-owner{padding-right:30px}
+}
+
+/* A landscape phone has room beside the market for both ledgers and the
+   bank. Keep these reachable without scrolling back and forth each turn. */
+@media(max-height:610px) and (min-width:560px) and (orientation:landscape){
+  .sj-table:not(.lb-room){
+    --play-space:calc(100svh - 111px);
+    --cw:min(8vw,calc(var(--play-space)/5.28));
+    padding-bottom:63px
+  }
+  .sj-table.sj-has-posts:not(.lb-room){--cw:min(8vw,calc(var(--play-space)/5.98))}
+  .sj-table.sj-east-table:not(.lb-room){--cw:min(8vw,calc((var(--play-space) - 37px)/5.98))}
+  .sj-table:not(.lb-room) .sj-header{height:45px;padding-block:3px}
+  .sj-table:not(.lb-room) .sj-header h1{font-size:21px}
+  .sj-table:not(.lb-room) .sj-stage{
+    display:grid;grid-template-columns:1fr auto 1fr;gap:1.2vw;width:99vw;
+    min-height:var(--play-space);padding:0 5px
+  }
+  .sj-table:not(.lb-room) .sj-party{
+    display:flex;flex-direction:column;align-items:center;overflow:visible;padding:0;gap:4px
+  }
+  .sj-table:not(.lb-room) .sj-party .sj-player{flex:none;padding:4px 6px;gap:3px;min-height:38px}
+  .sj-table:not(.lb-room) .sj-head [data-avatar]{width:24px}
+  .sj-table:not(.lb-room) .sj-who small{display:none}
+  .sj-table:not(.lb-room) .sj-party:has(.sj-player:nth-child(3)) .sj-player:not(.sj-self) .sj-ledger{display:none}
+  .sj-table:not(.lb-room) .sj-ledger .sj-coin{width:min(14px,2.2vw)}
+  .sj-table:not(.lb-room) .sj-bank{margin:auto;max-width:216px;padding:8px 5px 6px}
+  .sj-table:not(.lb-room) .sj-supply{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:7px}
+  .sj-table:not(.lb-room) .sj-stack{width:min(5.5vw,11svh)}
+  .sj-table:not(.lb-room) .sj-pile small{font-size:11px}
+  .sj-table:not(.lb-room) .sj-reserves{display:grid;justify-items:center;gap:4px}
+  .sj-table:not(.lb-room) .sj-reserves>div{width:min(22vw,37svh)}
+  .sj-table:not(.lb-room) .sj-dock{display:flex;align-items:center}
+  .sj-table:not(.lb-room) .sj-dock>div:first-child{white-space:normal}
+}
