@@ -93,7 +93,7 @@ const available=(g,p)=>g.market.flat().filter(Boolean).concat(p?.hand||[]);
 const choices=g=>takes(g.bank);
 const selectedColors=()=>selection.slice().sort();
 const reduce=()=>api.S?.lowMotion||browser.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let last,panel,selection=[],returned=zero(),pay,busy=false,overhead=false;
+let last,panel,selection=[],returned=zero(),pay,busy=false,overhead=false,hints;
 const cameraKey=salon?'lt.splendor3d.overhead':'lt.splendor.overhead';
 try { overhead=browser.localStorage.getItem(cameraKey)==='1'; } catch {}
 bindKeys(api,document);
@@ -143,11 +143,29 @@ function face(c){
     <span class="${original?'sj-price':'mt-prices'}">${price}</span></span>`;
 }
 const tower=(g,pid,n=1)=>`<span class="sj-tower">${img('fort-'+g.players.findIndex(q=>q.pid===pid))}<b>${n}</b></span>`;
+function cardOptions(id) {
+  const cue=hints?.cards.get(id);
+  if(!cue)return '';
+  return cue.free?'Take free':cue.buy?(cue.reserve?'Buy or reserve':'Buy'):'Reserve';
+}
+function nobleProgress(progress) {
+  const rows=progress.requirements.map(({color,have,need,met})=>
+    `<li class="${met?'lb-met':''}">${chip(color)} ${gems[color]} <b>${have} / ${need}</b>
+      <span>${met?'✓ Met':(need-have)+' more'}</span></li>`).join('');
+  return `<ul class="lb-conditions" aria-label="Your cards and noble requirements">${rows}</ul>`;
+}
+function nobleLabel(id) {
+  const progress=hints?.nobles.get(id);
+  if(!progress)return '';
+  return ' · '+progress.requirements.map(({color,have,need,met})=>
+    gems[color]+' '+have+' of '+need+(met?' met':'')).join(', ')+(progress.met?' · All requirements met':'');
+}
 function card(c,p,extra='') {
   if(!c) return '<span class="sj-empty"></span>';
   const g=current(),f=g.forts[c.id];
   const afford=p && R.accessible(g,p,c) && canBuy(p,c);
-  const tag=label(c)+(afford?' · affordable':'')+(f?' · '+f.n+' towers of '+playerName(f.pid):'');
+  const action=cardOptions(c.id);
+  const tag=label(c)+(action?' · '+action:afford?' · affordable':'')+(f?' · '+f.n+' towers of '+playerName(f.pid):'');
   return `<button class="sj-card sj-piece ${afford?'sj-afford':''} ${extra}" data-act="sj-card" data-k="${c.id}"
     aria-label="${tag}" aria-haspopup="dialog">${face(c)}${f?tower(g,f.pid,f.n):''}</button>`;
 }
@@ -166,7 +184,8 @@ function back(level) {
   return `${img('back-'+(level%3),'sj-print')}<span class="sj-numeral">${tiers[level%3]}</span>${level>=3?'<span class="sj-east">Orient</span>':''}`;
 }
 function deck(level,count) {
-  return `<button data-act="sj-deck" data-k="${level}" class="sj-card sj-piece sj-deck ${level>=3?'sj-orient':''}" aria-label="Reserve from level ${tier(level)} · ${count} left" ${count?'':'disabled'}>
+  const label=hints&&!hints.decks.has(level)?'Level ':'Reserve from level ';
+  return `<button data-act="sj-deck" data-k="${level}" class="sj-card sj-piece sj-deck ${level>=3?'sj-orient':''}" aria-label="${label}${tier(level)} · ${count} left" ${count?'':'disabled'}>
     ${count?back(level)+`<span class="sj-stack-count">${count}</span>`:'—'}</button>`;
 }
 function player(p,i,g) {
@@ -187,6 +206,19 @@ function player(p,i,g) {
 // Never read an opponent's hidden faces. The summary uses only public totals
 // and the card preview searches the market and the viewer's own hand.
 function preview(g,p,action,key) {
+  if(action==='sj-noble'){
+    const progress=hints?.nobles.get(key);
+    if(!progress)return '';
+    return `<strong>Noble · 3 prestige</strong>${nobleProgress(progress)}
+      <small>${progress.met?'All requirements met · Eligible at turn end':'Each development counts once. Chips do not count.'}</small>`;
+  }
+  if(action==='sj-deck'){
+    if(!hints?.decks.has(key))return '';
+    const peek=R.has(p,1)&&g.remaining[key]>=2;
+    return `<strong>Reserve · Level ${tier(key)}</strong>
+      <span>${peek?'Look at two cards privately and keep one.':'Take the unseen top card privately.'}</span>
+      <small>${3-p.hand.length} of 3 slots open · ${g.bank[5]?'Take 1 gold':'No gold left'}</small>`;
+  }
   if(action==='sj-player') {
     const q=g.players[key];
     if(!q)return '';
@@ -200,13 +232,18 @@ function preview(g,p,action,key) {
   let tip=priceText(c);
   if(p){
     if(!R.accessible(g,p,c))tip='Guarded by '+playerName(g.forts[c.id].pid);
-    else if(canBuy(p,c))tip=c.effect==='trade'?priceText(c):'Pay '+fmt(payment(p,c));
+    else if(canBuy(p,c)){
+      const price=payment(p,c);
+      tip=c.effect==='trade'?priceText(c):sum(price)?'Pay '+fmt(price):'No chips needed';
+    }
     else if(c.effect!=='trade'&&!(R.isCopy(c)&&!p.bonus.some(Boolean))){
       const lack=payment(p,c)[5]-R.wealth(p);
       tip=lack+' more chip'+(lack===1?'':'s')+' needed after gold';
     }
   }
-  return `<div class="sj-peek-card">${face(c)}<div><strong>${type(c)}</strong><span>${tip}</span>
+  const option=cardOptions(key);
+  if(hints?.cards.get(key)?.free)tip='No payment required';
+  return `<div class="sj-peek-card">${face(c)}<div><strong>${type(c)}</strong>${option?`<b class="lb-action-text">${option}</b>`:''}<span>${tip}</span>
     <small>${effects[c.effect]||(salon?'Open to act · I to inspect':'Open for details')}</small></div></div>`;
 }
 function treasury(g, p) {
@@ -243,7 +280,7 @@ function market(g,p) {
   return `<section class="sj-market" aria-label="Market">
     <div class="sj-court">${g.mods.cities?g.cities.map(t=>locationTile(t,p,true)).join(''):g.nobles.map(n=>
       `<button class="sj-noble sj-piece ${p && qualifies(p,n)?'sj-afford':''}" data-act="sj-noble" data-k="${n.id}"
-        aria-label="Noble · 3 prestige · requires ${fmt(n.cost)} cards">${tile(n,p)}</button>`).join('')}</div>
+        aria-label="Noble · 3 prestige · requires ${fmt(n.cost)} cards${nobleLabel(n.id)}">${tile(n,p)}</button>`).join('')}</div>
     ${g.mods.posts?`<div class="sj-posts">${R.posts.map(t=>locationTile(t,p,false)).join('')}</div>`:''}
     ${g.mods.orient?`<div class="sj-tabs">${option('page',0,'Base market',!east)}${option('page',1,'Orient',east)}</div>`:''}
     <div class="sj-grid ${east && g.mods.orient?'sj-eastern-view':''}">${[0,1,2].map(i=>deck(i,g.remaining[i])+row(i)+
@@ -505,7 +542,8 @@ function modalContent(g,p) {
     case 'city':case 'postinfo': return objective(g,panel.owner!=null?g.players[panel.owner]:p);
     case 'purchase': return actionsForCard(g,p,available(g,p).find(c=>c.id===key))+btn('back','Back to collection');
     case 'rules': return `<h2>How to play</h2>
-    <p><b>Choose one action each turn.</b> Play in seat order, starting with the youngest. A card’s corner shows its prestige and permanent bonus. Its coloured numbers are the price. The gold outline marks a card you can afford.</p>
+    <p><b>Choose one action each turn.</b> Play in seat order, starting with the youngest. A card’s corner shows its prestige and permanent bonus. Its coloured numbers are the price. ${salon?'A gold star and rim mark a card you can buy or take for free. A blue ribbon marks a card or deck you can reserve. Both can appear together.':'The gold outline marks a card you can afford.'}</p>
+    ${salon?(g.mods.cities?'<p>A mint rim shows a city goal you have met.</p>':'<p>A mint check marks each noble requirement you have met. A mint rim means you have met them all. Hover over a noble or tap it to see the exact counts.</p>'):''}
     <ol><li>Take three different colours. If fewer remain, take one of each available colour.</li>
     <li>Or tap the same stack twice to take a pair when at least four remain.</li>
     <li>Or reserve one market card or the unseen top of a deck. Everyone sees a market reservation for three seconds. A deck draw stays private. Take a gold if available. Keep up to three cards, which only leave your hand when bought.</li>
@@ -523,8 +561,12 @@ function modalContent(g,p) {
     case 'deck': return actionsForCard(g,p,null);
     case 'noble': {
       const n = g.nobles.find(n=>n.id===key);
+      const progress=hints?.nobles.get(n.id);
+      const missing=p&&owed({bonus:R.counts(p)},n);
+      const detail=progress?nobleProgress(progress):
+        `<p>${fmt(n.cost)}</p>${p?`<p>Still needed · ${sum(missing)?fmt(missing):'All requirements met'}</p>`:''}`;
       return `<h2>Noble · 3 prestige</h2><div class="sj-inspect">${tile(n,p)}
-        <div><b>Required cards</b><p>${fmt(n.cost)}</p>${p?`<p>Still needed · ${sum(owed({bonus:R.counts(p)},n))?fmt(owed({bonus:R.counts(p)},n)):'All requirements met'}</p>`:''}
+        <div><b>${progress?.met?'All requirements met':'Required cards'}</b>${detail}
         <p>Chips do not count. A visit happens at the end of your turn.</p></div></div>
         ${myTurn(g) && g.phase==='noble' && qualifies(p,n)?btn('visit','Welcome noble','sj-main'):''}`;
     }
@@ -750,12 +792,13 @@ function capture(g) {
   return last && {...last,rects};
 }
 function render(main,st) {
-  const g=st.game, p=seat(g), old=capture(g);
-  const changed=g.match!==last?.match || g.rev!==last?.rev;
+  const g=st.game, p=seat(g), old=last?.viewer===st.you?capture(g):null;
+  hints=salon?.highlights?.(g,st.you,R);
+  const changed=g.match!==old?.match || g.rev!==old?.rev;
   const panelScroll=document.getElementById('sj-dialog')?.scrollTop||0;
   if (changed) {
     if(!old||g.match!==old.match) east=false;
-    const stable=panel && g.match===last?.match && ['history','rules','player','art'].includes(panel.kind);
+    const stable=panel && g.match===old?.match && ['history','rules','player','art'].includes(panel.kind);
     if (!stable) { clear(); restoreFocus=null; }
     if (g.phase==='final') panel={kind:'result'};
     if (myTurn(g) && g.phase==='noble') panel={kind:'choose'};
@@ -782,7 +825,7 @@ function render(main,st) {
       <dialog id="sj-dialog" class="sj-panel" aria-label="Splendor details"></dialog>
     </section>`;
   });
-  if(salon) salon.mount(main.firstElementChild,st,api,{style:edition,selection,label,name:i=>nameOf(g.players[i].pid)});
+  if(salon) salon.mount(main.firstElementChild,st,api,{style:edition,selection,label,hints,name:i=>nameOf(g.players[i].pid)});
   attachPreview(main.firstElementChild,(act,k)=>preview(g,p,act,k));
   const more=main.firstElementChild.querySelector?.('.sj-more');
   if(more)more.addEventListener('click',e=>{if(e.target.closest('button'))more.open=false;});
@@ -795,7 +838,7 @@ function render(main,st) {
   });
   // Enter at the top even when the start button was far down the room page.
   if (!old || g.match!==old.match) main.scrollIntoView?.({block:'start',behavior:'instant'});
-  last={match:g.match,rev:g.rev};
+  last={match:g.match,rev:g.rev,viewer:st.you};
   if (changed && !main.firstElementChild.classList.contains('lb-solid')) animate(g,old);
   if (changed && final && !reduce() && !R.marketReservation(g.history[0])) {
     api.later(()=>{ if (dialog.isConnected && panel?.kind==='result') showPanel(g,p); },1000);

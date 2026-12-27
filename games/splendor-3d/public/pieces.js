@@ -13,6 +13,9 @@ const axes=['x','y','z','w','h','d','angle','roll','tilt'];
 const lerp=(a,b,t)=>Object.fromEntries(axes.map(k=>[k,mix(a[k],b[k],t)]));
 const artId=c=>c.level%3*5+(c.color??(c.effect==='gold'?3:1));
 const ink=['#111526','#fff','#fff','#fff','#fff','#2c1308'];
+// Negative values in the existing focus channel encode these three marks.
+// Positive means the inspected piece. Zero is the unmarked table.
+const STAR=1, RIBBON=2, COMPLETE=4;
 
 // The WebGL atlas holds the market, collections, private hand, court and chips.
 // Keep the original images cached while a style is active, including on refills.
@@ -74,6 +77,23 @@ function prints(gl){
        else{box(10,y,52,51,colors[i]||'#493057');text(a[i],36,y+28,42,ink[i]);}
      }
    }
+   // Checks share the noble's UVs. Leave the printed thresholds visible in
+   // all three editions, even when the physical tile is lifted for inspection.
+   function checks(met){
+     met?.forEach((done,i)=>{
+       if(!done)return;
+       const x=original?90:120+(i-(met.length-1)/2)*58.65;
+       const y=original?344-(met.length-i)*53:207;
+       ctx.save();ctx.translate(x,y);ctx.scale(1,original?1.09:1.33);
+       ctx.beginPath();ctx.arc(0,0,22,0,2*Math.PI);
+       ctx.shadowColor='#03231f';ctx.shadowBlur=5;
+       ctx.fillStyle='#084a3a';ctx.fill();
+       ctx.shadowBlur=0;ctx.strokeStyle='#81ffce';ctx.lineWidth=3.5;ctx.stroke();
+       ctx.beginPath();ctx.moveTo(-11,0);ctx.lineTo(-3,8);ctx.lineTo(11,-9);
+       ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=6;ctx.strokeStyle='#eefff0';ctx.stroke();
+       ctx.restore();
+     });
+   }
    // Scale each cell with the actual number of unique prints. The texture
    // stays at 2048² even when all players have late-game collections.
    const cols=Math.max(9,Math.ceil(Math.sqrt(specs.size*1.32)));
@@ -98,6 +118,7 @@ function prints(gl){
      }else if(type==='tile'){
        if(original){full('noble-'+c.id%10);box(8,7,53,48);text(c.points||3,34,34,39);costs(c.cost,319);}
        else cell('court',c.id,4,3,0,0,240,326);
+       checks(item.met);
      }else if(type==='place'){
        if(original)full('place-'+n);else cell('places',n,3,4,0,0,240,326);
        box(5,7,230,147,'#141120bf');text(c.name,120,85,Math.min(46,360/c.name.length));
@@ -237,8 +258,14 @@ function purse(slot,i,j){
  if(slot===1)return piece(-36.5-(i%3)*7.6,.08+.79*j,-52-Math.floor(i/3)*7.6,7.25,.77,7.25,i*.1);
  return atSeat(slot,(i%2-.5)*8.35+2,29+Math.floor(i/2)*8.35,.09+.85*j,8,.83,8);
 }
-function reserve(slot,j){
- if(slot===south)return piece(-60+7.35*j,.17+.46*j,29.5+.52*j,11.9,.43,16.16,-.12+j*.085);
+function reserve(slot,j,count,compact){
+ // Leave the entire right edge of each held card exposed, including the
+ // purchase seal. In portrait there is room just below the chip tray.
+ if(slot===south){
+   const x=compact?(j-(count-1)/2)*12.2:42.7+10.8*j;
+   const w=compact?11:9.8;
+   return piece(x,.15,compact?44.7:24.55,w,.43,w*326/240,(j-(count-1)/2)*.032);
+ }
  if(slot===1)return piece(36+5.1*j,.2+.4*j,-54.8+.8*j,10,.37,13.6,Math.PI-.15+j*.09);
  return atSeat(slot,slot===0?20:-20,31.4+4.25*j,.18+.4*j,9.5,.37,12.9);
 }
@@ -347,7 +374,7 @@ export default (gl,view,buffer)=>{
  const chip=n=>register('chip'+n,{type:'chip',n});
  function attach(el,s,options){
    root=el;
-   const {style,places,selection,reduced}=options,g=s.game;
+   const {style,places,selection,reduced,hints,compact}=options,g=s.game;
    const mine=g.players.find(p=>p.pid===s.you);
    const before=previous,changed=revision!==g.rev;
    const step=before&&revision+1===g.rev&&!reduced;
@@ -359,6 +386,10 @@ export default (gl,view,buffer)=>{
      return item;
    }
    const target=(item,act,id,count)=>{
+     const cue=act==='card'?hints.cards.get(id):null;
+     if(cue?.buy||cue?.free)item.marks=STAR;
+     if(cue?.reserve||(act==='deck'&&hints.decks.has(id)))item.marks=(item.marks||0)|RIBBON;
+     if((act==='noble'&&hints.nobles.get(id)?.met)||(act==='city'&&hints.cities.has(id)))item.marks=COMPLETE;
      let node=root.querySelector('.sj-stage [data-act="sj-'+act+'"][data-k="'+id+'"]');
      if(!node)return;
      if(act==='player'){
@@ -377,7 +408,8 @@ export default (gl,view,buffer)=>{
      node.classList.add('lb-hit');
      if(item.print){
        node.setAttribute('aria-keyshortcuts','I');
-       if(act!=='card')node.title=(node.title||node.getAttribute('aria-label')||'')+' · Right-click to inspect';
+       if(act==='card'||act==='noble'||act==='deck')node.setAttribute('aria-description','Right-click or press I to inspect');
+       else node.title=(node.title||node.getAttribute('aria-label')||'')+' · Right-click to inspect';
      }
      if(count!=null)node.dataset.count=count;
      if(act==='chip'){
@@ -425,7 +457,8 @@ export default (gl,view,buffer)=>{
      const city=g.mods.cities;
      const w=city?23:14.15;
      const pos=piece(-1+(i-(court.length-1)*.5)*(w+1.56),.39,courtZ,w,.79,city?12.6:13.85);
-     const print=register('court'+c.id,{type:city?'place':'tile',c,n:Math.floor(c.id/2)});
+     const met=city?null:hints.nobles.get(c.id)?.requirements.map(r=>r.met);
+     const print=register('court'+c.id,{type:city?'place':'tile',c,n:Math.floor(c.id/2),met});
      target(add('court'+c.id,pos,print),city?'city':'noble',c.id);
    });
    if(g.mods.posts)SplendorRules.posts.forEach((c,i)=>{
@@ -460,7 +493,7 @@ export default (gl,view,buffer)=>{
        for(let j=0;j<n;j++)add(p.pid+'-'+i+':'+j,purse(slot,i,j),chip(i),1);
      });
      p.hand.forEach((c,j)=>{
-       const pos=reserve(slot,j);
+       const pos=reserve(slot,j,p.hand.length,compact);
        if(p!==mine){
          const item=add(p.pid+'-hidden'+j,pos,back(c.level),0,null,'hidden');
          item.level=c.level;
@@ -471,6 +504,7 @@ export default (gl,view,buffer)=>{
        }
      });
      for(const {card:c,pos,layer} of tableau(p,slot)){
+       if(slot===south&&compact&&p.hand.length)pos.z+=17;
        const item=add('owned'+c.id,pos,face(c),0,back(c.level),'owned');
        Object.assign(item,{layer,key:c.id,description:options.label(c)});
        target(item,'player',index);
@@ -541,7 +575,7 @@ export default (gl,view,buffer)=>{
      root.classList.add('lb-showcase');
    }
    previous=items;
-   const stamp=style+':'+JSON.stringify([...spec].map(([id,v])=>[id,v.info,v.fort,v.c?.color,v.c?.mult]));
+   const stamp=style+':'+JSON.stringify([...spec].map(([id,v])=>[id,v.info,v.fort,v.c?.color,v.c?.mult,v.met]));
    if(stamp!==lastPrint){
      lastPrint=stamp;
      if(edition!==style)ready=false;
@@ -613,13 +647,14 @@ export default (gl,view,buffer)=>{
      const disc=item.kind===1||item.kind===6;
      const {kind}=item;
      const art=rects.get(item.print)||blank,backArt=rects.get(reverse)||art;
-     layers[disc?1:0].push(...matrix(p),...art,...backArt,kind,light,p.h,Number(inspecting?.id===item.id));
+     const marks=inspecting?.id===item.id?1:-(item.marks||0);
+     layers[disc?1:0].push(...matrix(p),...art,...backArt,kind,light,p.h,marks);
      if(inspecting?.id===item.id||kind===6||(!alt&&kind===1&&!item.selected&&p.y>1.22&&light===0))return;
      const floor=kind===1&&item.id.startsWith('bank')?.33:
         item.tag==='market'||item.id.startsWith('deck')||item.id.startsWith('court')?.375:.015;
      const dist=Math.max(0,p.y-floor),pad=1.8+Math.min(6,dist*.38);
      const shadow=piece(p.x+.16+dist*.29,floor,p.z+.13+dist*.1,p.w+pad,.004,p.d+pad,p.angle);
-     layers[disc?3:2].push(...matrix(shadow),...blank,...blank,disc?8:7,.63/(1+dist*.12),pad/Math.max(1,p.w),0);
+     layers[disc?3:2].push(...matrix(shadow),...blank,...blank,disc?8:7,.63/(1+dist*.12),pad/Math.max(1,p.w),marks);
    }
    if(elapsed>2000)flights=[];
    if(!still)for(const f of flights){

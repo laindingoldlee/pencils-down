@@ -7,16 +7,29 @@ export const home = () => ({ x: 0, z: 0, zoom: 1 });
 export function tableCamera(w, h, t, offset) {
   const aspect = w / h, compact = aspect < 1.22;
   const available = clamp((h - 125) / h, .48, .864);
-  // In portrait the private ledger also provides direct access to cards at
-  // the edges. Give the central playing area the available horizontal space.
-  const top = 242 * Math.min(.91 * aspect / (compact ? 88 : 139), available / 95);
-  const seated = compact ? Math.min(1.43, 2.37 * aspect) : Math.min(1.87, aspect * 1.39, 1.07 + h / 900);
+  let top = 242 * Math.min(.91 * aspect / 139, available / 95), topZ = -3.8;
+  let seated = Math.min(1.87, aspect * 1.39, 1.07 + h / 900), seatZ = 106;
   // Keep tall ears and antlers above the far seat in frame. The glass and
   // felt stay at their original scale. Short screens already have spare sky.
   const angle = compact ? 1.14 : Math.min(.705, .168 + Math.atan(.945 / seated));
+  if (compact) {
+    // Frame z = -49 through +53, including the row of private reservations.
+    // Keep the same framing when that row is empty so buying never moves the camera.
+    const small = w <= 860 || h <= 610;
+    const above = small ? 103 : .16 * h + 54;
+    const below = small ? 193 : Math.max(214, .1 * h + 113);
+    const room = Math.max(.36, 1 - (above + below) / h);
+    top = 242 * Math.min(.95 * aspect / 82, room / 105);
+    topZ = 2 + (below - above) * 121 / (top * h);
+    seated = Math.min(1.43, 2.37 * aspect, 2.77 * room);
+    // Invert the seated projection at the nearest edge of the hand.
+    const k = (1 - 2 * below / h) / seated;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    seatZ = Math.max(49, 53 + 112 * (c - k * s) / (s + k * c));
+  }
   return {
     w, h, pitch: mix(-angle, -Math.PI / 2, t),
-    eye: [offset.x, mix(compact ? 112 : 88, 121, t), mix(compact ? 49 : 106, -3.8, t) + offset.z],
+    eye: [offset.x, mix(compact ? 112 : 88, 121, t), mix(seatZ, topZ, t) + offset.z],
     fov: mix(seated, top, t) * offset.zoom
   };
 }

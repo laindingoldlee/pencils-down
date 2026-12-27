@@ -2,6 +2,7 @@
    GPU context per match, independent of DOM updates and turn changes. */
 import createVoice from './voice.js';
 import createScene from './scene.js';
+import { tableHighlights } from './highlights.mjs';
 import { home, navigate, tableCamera, bindManipulation } from './controls.mjs';
 let live;
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
@@ -159,6 +160,17 @@ function session(st,api){
     table.classList.toggle('lb-tall',compact);
     scene?.attach(table,s,{...visuals,compact,places:speakers,reduced:reduced(),fail});
   }
+  if(me>=0&&g.turn===me&&g.phase==='play'&&!visuals.selection.length){
+    const key=document.createElement('div');
+    const full=g.players[me].hand.length>=3;
+    key.className='lb-key';
+    key.setAttribute('role','group');
+    key.setAttribute('aria-label','Table highlights');
+    key.innerHTML='<span title="A gold star marks a card you can buy"><i aria-hidden="true">✦</i>Buy</span>'+
+      (full?'<span class="lb-full">Reserve full</span>':'<span class="lb-ribbon">Reserve</span>')+
+      (g.mods.cities?'':'<span class="lb-noble-key" title="A check marks each noble requirement you meet"><i aria-hidden="true">✓</i>Noble<em> progress</em></span>');
+    table.querySelector('.sj-dock .sj-actions').before(key);
+  }
   for(const node of table.querySelectorAll('.sj-party .sj-player')){
     const id=node.dataset.seat;
     node.classList.add(id===s.you?'lb-me':'lb-pos'+(speakers[id]??3));
@@ -203,11 +215,12 @@ function session(st,api){
   updateOffset(offset);
   showLook();
  }
- return {match:state.match,attach,stop(){dead=true;cancelAnimationFrame(frame);voice.stop();stop.abort();scene?.dispose();view.remove();}};
+ return {match:state.match,viewer:st.you,attach,stop(){dead=true;cancelAnimationFrame(frame);voice.stop();stop.abort();scene?.dispose();view.remove();}};
 }
 export default {
+ highlights:tableHighlights,
  mount(el,st,api,visuals){
-  if(live?.match!==st.game.match){live?.stop();live=session(st,api);}
+  if(live?.match!==st.game.match||live.viewer!==st.you){live?.stop();live=session(st,api);}
   live.attach(el,st,visuals);
  },
  stop(){live?.stop();live=null;}

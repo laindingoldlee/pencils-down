@@ -67,7 +67,8 @@ export function attachPreview(table, markup) {
   if (!table?.querySelector) return;
   const popover = table.querySelector('.sj-preview');
   if (!popover) return;
-  const selector = '.sj-stage [data-act=sj-player],.sj-stage [data-act=sj-card]';
+  const selector = '.sj-stage [data-act=sj-player],.sj-stage [data-act=sj-card]' +
+    (table.classList?.contains('lb-room') ? ',.sj-stage [data-act=sj-noble],.sj-stage [data-act=sj-deck]' : '');
   let current, timer;
   function close() {
     clearTimeout(timer);
