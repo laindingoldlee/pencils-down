@@ -3,9 +3,31 @@
  * Rules and scoring live on the server (games/fifth-element/engine.js). Card counts are
  * never shown as numbers during the game, only as the thickness of each pile.
  */
+import { bindControls, createFoley } from './controls.mjs';
+
 export default function createGame(H) {
 const esc = H.esc;
-const L = { built: '', cardKey: '', pickedSeq: -1, pending: false, wrong: null };
+const L = { cardKey: '', pickedSeq: -1, pending: null, wrong: null };
+const foley = createFoley();
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+let surface;
+function pref(name, fallback) {
+  try { return localStorage.getItem('lt.fifth.' + name) ?? fallback; } catch { return fallback; }
+}
+function save(name, value) {
+  try { localStorage.setItem('lt.fifth.' + name, value); } catch { /* optional */ }
+}
+let view = pref('view', 'angle'), labels = pref('labels', 'off') === 'on';
+if (!['top', 'angle', 'flat'].includes(view)) view = 'angle';
+const still = () => H.S.lowMotion || motion.matches;
+const icon = paths => '<svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' + paths + '</svg>';
+const icons = {
+  angle: icon('<path d="M6 6h12l4 10H2L6 6Zm-4 10v3h20v-3M9 11h6"/>'),
+  top: icon('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="12" r="3.5"/>'),
+  flat: icon('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 11 4-4 4 4-4 5Z"/>'),
+  colors: icon('<circle cx="12" cy="8" r="5.5"/><circle cx="7.5" cy="15" r="5.5"/><circle cx="16.5" cy="15" r="5.5"/>'),
+  help: icon('<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.2c-1.5 1.3-2 1.5-2 3M12 17h.01"/>')
+};
 
 function theme(id) {
   const ts = H.catalog.fifth.themes || [];
@@ -21,10 +43,109 @@ function isLight(hex) {
 }
 function ico(item, color, style) {
   if (!item) return '';
-  return `<span class="ico${isLight(color) ? ' lightc' : ''}" style="--c:${esc(color)};--src:url('${esc(item.src)}');${style || ''}"></span>`;
+  return `<span aria-hidden="true" class="ico${isLight(color) ? ' lightc' : ''}" style="--c:${esc(color)};--src:url('${esc(item.src)}');${style || ''}"></span>`;
 }
 const perCard = deck => Math.min(6, 200 / Math.max(1, deck)); // pile height in px for each card
-const pileH = (n, deck) => Math.min(150, Math.max(n > 0 ? 5 : 0, n * perCard(deck)));
+
+
+function toolbar() {
+  return `<div class="fe-tools" role="group" aria-label="Table view">
+    ${[['angle','Angled'], ['top','Overhead'], ['flat','2D']].map(([key, name]) =>
+      `<button type="button" data-act="fe-view" data-k="${key}" title="${name} view" aria-label="${name} view" aria-pressed="${key === view}">${icons[key]}<span>${name}</span></button>`).join('')}
+    <button type="button" data-act="fe-labels" title="Show color names" aria-label="Show color names" aria-pressed="${labels}">${icons.colors}<span>Colors</span></button>
+  </div>`;
+}
+const deckHTML = `<div class="fe-deck" id="feDeck" role="img" aria-label="Draw pile"><span class="top"></span><span class="edge"></span></div>`;
+const colorOf = item => item.colorName || item.color;
+function boardHTML(t, practice) {
+  return `<div class="fe-board">
+    <div class="fe-field">
+      <div class="fe-stage">
+        ${practice ? '' : deckHTML}
+        <div class="fe-cardwrap" id="${practice ? 'prCard' : 'feCardWrap'}" aria-live="polite" aria-atomic="true"></div>
+      </div>
+      <div class="fe-msg" id="${practice ? 'prMsg' : 'feMsg'}" role="status"></div>
+      <div class="fe-items" id="feItems" role="group" aria-label="Pick an item with a tap or keys 1 to 5">
+        ${t.items.map((it, i) => `<button type="button" class="fe-item idle" data-act="fe-pick" data-k="${i}" aria-keyshortcuts="${i + 1}" aria-label="${esc(it.name)}, ${esc(colorOf(it))}, key ${i + 1}" aria-disabled="true">
+          <span class="fe-piece">${ico(it, it.color)}</span>
+          <span class="fe-caption"><kbd>${i + 1}</kbd><span class="iname">${esc(it.name)}</span></span>
+          <span class="fe-paint">${esc(colorOf(it))}</span>
+        </button>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+function faceHTML(t, shows, result = false) {
+  const label = shows.map(s => colorOf(t.items[s.color]) + ' ' + t.items[s.item].name).join(' and ');
+  return `<div class="fe-card fe-face${result ? ' done' : ''}" id="feCard" role="img" aria-label="${esc(label)}">${shows.map(s => {
+    const item = t.items[s.item], pigment = t.items[s.color];
+    const rot = Number(s.rot) || 0, size = Number(s.size) || 100;
+    return `<span class="slot"><span class="fe-clue" data-shape="${s.item}" data-paint="${s.color}" data-rot="${rot}" data-size="${size}">${ico(item, pigment.color, `transform:rotate(${rot}deg) scale(${size / 100})`)}</span>
+      <span class="fe-paint">${esc(colorOf(pigment))}</span></span>`;
+  }).join('')}</div>`;
+}
+
+function unmount() {
+  surface?.controller?.abort();
+  surface = null;
+}
+function mount(section, t) {
+  unmount();
+  surface = { section, root: section.querySelector('.fe-board'), t };
+  setDisplay();
+}
+function setDisplay() {
+  const s = surface;
+  if (!s) return;
+  const { section, root } = s;
+  const mode = s.failed ? 'flat' : view;
+  section.dataset.view = mode;
+  section.classList.toggle('fe-labels', labels);
+  section.classList.toggle('fe-still', still());
+  for (const btn of section.querySelectorAll('[data-act=fe-view]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.k === mode));
+    btn.disabled = !!s.failed && btn.dataset.k !== 'flat';
+    if (btn.disabled) btn.title = 'Using 2D illustrations on this device';
+  }
+  section.querySelector('[data-act=fe-labels]').setAttribute('aria-pressed', String(labels));
+  if (mode === 'flat') {
+    s.controller?.abort(); s.controller = s.table = null;
+    return;
+  }
+  if (s.controller) {
+    s.table?.setView(mode, still());
+    s.table?.measure();
+    return;
+  }
+  s.controller = new AbortController();
+  const { signal } = s.controller;
+  function fallback(error) {
+    if (signal.aborted || s !== surface) return;
+    console.warn('Fifth Element is using illustrations.', error.message);
+    s.failed = true;
+    setDisplay();
+  }
+  import('./table.mjs').then(async ({ createTable }) => {
+    if (signal.aborted) return;
+    const table = await createTable(root, s.t.items, { signal, view, reduced: still(), fallback });
+    if (signal.aborted) return;
+    s.table = table;
+    table.setView(view, still());
+  }).catch(fallback);
+}
+H.on('fe-view', (_, k) => { view = k; save('view', view); setDisplay(); });
+H.on('fe-labels', () => { labels = !labels; save('labels', labels ? 'on' : 'off'); setDisplay(); });
+H.listen(motion, 'change', setDisplay);
+bindControls(H, {
+  active: () => !!surface && !document.querySelector('dialog[open]:not(#fePractice)'),
+  choose: index => P.on ? practicePick(index) : pick(index),
+  changeView() {
+    if (surface?.failed) return;
+    view = view === 'angle' ? 'top' : 'angle';
+    save('view', view); setDisplay();
+  },
+  unlock: foley.unlock
+});
 
 /* ---------- room settings (shown in the game picker) ---------- */
 function settings(st) {
@@ -41,19 +162,19 @@ function settings(st) {
   return `
   <div class="setting"><span class="label" id="feDeckLbl">Cards in the deck</span>
     <div class="seg" role="group" aria-labelledby="feDeckLbl">${sizes.map(n => `<button type="button" data-act="fe-deck" data-k="${n}" aria-pressed="${s.deck === n}" ${host ? '' : 'disabled'}>${n}</button>`).join('')}</div></div>
-  <div class="setting stack"><span class="label">Item set</span>
-    <div class="themes">${themes.map(th => `<button type="button" class="theme" data-act="fe-theme" data-k="${esc(th.id)}" aria-pressed="${s.theme === th.id}" ${host ? '' : 'disabled'}>
-      <strong>${esc(th.name)}</strong><span class="row">${th.items.map(x => ico(x, x.color)).join('')}</span></button>`).join('')}</div></div>
-  <div class="setting"><span class="label">Practice on your own<br><small class="muted" style="font-weight:400">20 cards, just you, nobody else sees it</small></span>
+  <div class="setting"><span class="label">Solo practice<br><small class="muted" style="font-weight:400">20 cards · ${esc(t.name)}</small></span>
     <button type="button" class="btn" data-act="fe-practice">Practice</button></div>
+  <div class="setting stack"><span class="label" id="feSetLabel">Item set</span>
+    <div class="themes fe-theme-list" role="group" aria-labelledby="feSetLabel">${themes.map(th => `<button type="button" class="theme" data-act="fe-theme" data-k="${esc(th.id)}" aria-pressed="${s.theme === th.id}" ${host ? '' : 'disabled'}>
+      <strong>${esc(th.name)}</strong><span class="row">${th.items.map(x => ico(x, x.color)).join('')}</span></button>`).join('')}</div></div>
   <div class="setting stack"><span class="label">How to play</span>
     <ul class="rules">
-      <li>Each card shows two items. Be the first to click the right one of the five items below the card.</li>
+      <li>Each card shows two items. Be the first to click the right one of the five pieces.</li>
       ${ex ? `<li>If an item on the card is in its own color, click that item. ${esc(it[0].colorName || '')} ${esc(it[0].name)} + ${esc(it[3].colorName || '')} ${esc(it[1].name)} → <b>${esc(it[0].name)}</b>.</li>
       <li>If both items are in the wrong color, cross out the two items and the two colors on the card. Click the one item that’s left. ${esc(it[3].colorName || '')} ${esc(it[0].name)} + ${esc(it[4].colorName || '')} ${esc(it[1].name)} → <b>${esc(it[2].name)}</b>.</li>` : ''}
       <li>The fastest correct click wins the card. A wrong click burns one of your cards and locks you out until the next card.</li>
       <li>If nobody gets it, the card carries over and the next winner takes both.</li>
-      <li>Piles show how many cards you have, but nobody sees the numbers until the end. Most cards wins; a tie goes to sudden death.</li>
+      <li>Piles show how many cards you have, but nobody sees the numbers until the end. The biggest pile wins. Ties go to sudden death.</li>
     </ul></div>`;
 }
 H.on('fe-deck', (b, k) => { const st = H.st; st.settings.fifth.deck = Number(k); H.render(); H.emit('settings', { game: 'fifth', patch: { deck: Number(k) } }); });
@@ -64,14 +185,15 @@ async function pick(item) {
   const st = H.st, g = st && st.game;
   // A click that lands just after someone else won this card still gets your own time back.
   const lateClick = g && g.phase === 'result' && g.result && g.result.winner && g.result.winner !== st.you;
-  if (!g || (g.phase !== 'card' && !lateClick) || L.pending || L.pickedSeq === g.seq) return;
+  if (!g || g.id !== 'fifth' || (g.phase !== 'card' && !lateClick) || L.pending === g.seq || L.pickedSeq === g.seq) return;
   if (g.locked.includes(st.you) || (g.sudden && !g.sudden.includes(st.you))) return;
   L.pickedSeq = g.seq;
-  L.pending = true;
+  L.pending = g.seq;
   const seq = g.seq;
   updateItems(st, g);
   const r = await H.emit('pick', { seq, item });
-  L.pending = false;
+  if (H.signal.aborted || L.pending !== seq || H.st?.game?.seq !== seq) return;
+  L.pending = null;
   if (r.ok && !r.correct) {
     L.wrong = { seq, item };
   } else if (!r.ok && r.late && r.ms != null) {
@@ -84,57 +206,36 @@ async function pick(item) {
   }
   if (H.st && H.st.game) update(H.st, H.st.game);
 }
-// pointerdown answers a few milliseconds sooner than click, which matters in a speed game.
-H.listen(document, 'pointerdown', e => {
-  const b = e.target.closest('.fe-item');
-  if (b && b.closest('#fePractice')) return; // practice has its own handler
-  if (!b || e.button > 0) return;
-  e.preventDefault();
-  pick(Number(b.dataset.k));
-});
-H.on('fe-pick', (b, k) => pick(Number(k)));
-H.listen(document, 'keydown', e => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  const st = H.st;
-  if (document.getElementById('fePractice')) return; // practice has its own keys
-  if (!st || !st.game || st.game.id !== 'fifth') return;
-  const n = Number(e.key);
-  if (n >= 1 && n <= 5) { e.preventDefault(); pick(n - 1); }
-});
-
 /* ---------- rendering ---------- */
 function render(main, st) {
+  if (P.on) closePractice();
   const g = st.game;
   if (g.phase === 'final') return renderFinal(main, st, g);
   const t = theme(g.theme);
   const key = 'fe:' + st.code + ':' + g.theme;
   if (H.S.built !== key || !document.getElementById('feSeats')) {
     H.S.built = key;
-    L.cardKey = '';
+    Object.assign(L, { cardKey: '', pickedSeq: -1, pending: null, wrong: null, lateTime: null });
     main.innerHTML = `
-    <section class="fe" aria-label="The Fifth Element">
+    <section class="fe fe-play" aria-label="The Fifth Element">
       <div class="fe-top">
-        <div class="fe-title">The Fifth Element</div>
-        <div class="fe-left"><span id="feLeft"></span></div>
-        ${H.dd('fe-how', 'How to play', `<ul>
-          <li>An item on the card in its <b>own color</b>? Click that item.</li>
-          <li>Both items in the <b>wrong color</b>? Cross out the two items and the two colors on the card. Click the item that’s left.</li>
-          <li>A wrong click burns one of your cards and locks you out until the next card. On a computer, keys 1–5 work too.</li>
+        <div class="fe-title">The Fifth Element<small>${esc(t.name)}</small></div>
+        <span class="fe-left" id="feLeft"></span>
+        ${toolbar()}
+        ${H.dd('fe-how', icons.help + '<span>How to play</span>', `<ul>
+          <li>One item matches its usual color? Grab it first to win the card.</li>
+          <li>If both colors are wrong, rule out the two shapes and both colors. Grab the remaining item.</li>
+          <li>Pick once per card. A wrong pick costs a card from your pile.</li>
+          <li>Use keys <b>1–5</b> to pick and <b>V</b> to change the camera. Use the three circles to show color names.</li>
         </ul>`, 'fe-how')}
         <span id="feHostCtl"></span>
       </div>
-      <div class="fe-seats" id="feSeats"></div>
-      <div class="fe-stage">
-        <div class="fe-deckrow">
-          <div class="fe-deck" id="feDeck" role="img" aria-label="Cards left in the deck"><span class="top"></span><span class="edge"></span></div>
-          <div class="fe-cardwrap" id="feCardWrap"></div>
-          <span aria-hidden="true"></span>
-        </div>
-        <div class="fe-msg" id="feMsg" aria-live="polite"></div>
-      </div>
-      <div class="fe-items" id="feItems">${t.items.map((it, i) =>
-        `<button type="button" class="fe-item" data-act="fe-pick" data-k="${i}" aria-label="${esc(it.name)}"><kbd>${i + 1}</kbd>${ico(it, it.color)}<span class="iname">${esc(it.name)}</span></button>`).join('')}</div>
+      <div class="fe-seats" id="feSeats" aria-label="Players and their piles"></div>
+      ${boardHTML(t, false)}
     </section>`;
+    const section = main.querySelector('.fe-play');
+    section.querySelector('.fe-how summary').setAttribute('aria-label', 'How to play');
+    mount(section, t);
   }
   update(st, g);
 }
@@ -165,8 +266,8 @@ function updateSeats(st, g) {
   const box = document.getElementById('feSeats');
   if (!box) return;
   const ids = st.players.map(p => p.pid);
-  const max = Math.max(0, ...ids.map(pid => g.piles[pid] || 0));
-  box.style.setProperty('--pbh', Math.max(40, pileH(max, g.deckSize) + 4) + 'px');
+  // Keep the play field fixed while piles grow and players join.
+  box.classList.toggle('crowded', ids.length > 6);
   const have = new Map([...box.children].map(el => [el.dataset.pid, el]));
   ids.forEach((pid, i) => {
     let el = have.get(pid);
@@ -180,9 +281,10 @@ function updateSeats(st, g) {
     have.delete(pid);
     const n = g.piles[pid] || 0;
     const pile = el.querySelector('.pile');
-    pile.style.height = pileH(n, g.deckSize) + 'px';
+    pile.style.height = (n ? Math.min(36, 3 + 33 * Math.sqrt(n / g.deckSize)) : 0) + 'px';
     pile.classList.toggle('empty', n === 0);
-    const av = H.avatar(pid, 44);
+    const av = H.avatar(pid, 34);
+    el.classList.toggle('won', g.phase === 'result' && g.result?.winner === pid);
     const slot = el.querySelector('.avslot');
     if (slot.dataset.html !== av) { slot.innerHTML = av; slot.dataset.html = av; }
     const p = H.player(pid);
@@ -200,11 +302,11 @@ function updateCard(st, g, t) {
   if (!wrap) return;
   const key = g.phase + ':' + g.seq + ':' + (g.card ? 'f' : 'b');
   if (L.cardKey === key) return;
+  if (L.cardKey && g.phase === 'card') foley.play('deal');
   L.cardKey = key;
   if (g.card) {
-    wrap.innerHTML = `<div class="fe-card face${g.phase === 'result' ? ' done' : ''}" id="feCard">${g.card.shows.map(s =>
-      `<span class="slot">${ico(t.items[s.item], t.items[s.color].color, `transform:rotate(${Number(s.rot) || 0}deg) scale(${(Number(s.size) || 100) / 100})`)}</span>`).join('')}</div>`;
-  } else if (g.phase === 'ready' && g.seq > 0) {
+    wrap.innerHTML = faceHTML(t, g.card.shows, g.phase === 'result');
+  } else if (g.phase === 'ready' && g.seq > 0 && !still()) {
     // Between cards: a ring fills up, so everyone can see exactly when the next card lands.
     wrap.innerHTML = `<div class="fe-card back" id="feCard"><svg class="fe-ring" viewBox="0 0 100 100" aria-hidden="true">
       <circle class="bg" cx="50" cy="50" r="${RING_R}"/><circle class="fg" id="feRing" cx="50" cy="50" r="${RING_R}"/></svg><span class="sigil small">✦</span></div>`;
@@ -216,16 +318,17 @@ function updateCard(st, g, t) {
   } else {
     wrap.innerHTML = `<div class="fe-card back wait" id="feCard"><span class="sigil" id="feSigil">✦</span></div>`;
   }
+  surface?.table?.measure();
 }
 const RING_R = 34, RING_C = 2 * Math.PI * RING_R;
 
 function canPick(st, g) {
-  return g.phase === 'card' && !g.locked.includes(st.you) && !(g.sudden && !g.sudden.includes(st.you)) && L.pickedSeq !== g.seq && !L.pending;
+  return g.phase === 'card' && !g.locked.includes(st.you) && !(g.sudden && !g.sudden.includes(st.you)) && L.pickedSeq !== g.seq && L.pending !== g.seq;
 }
 function updateItems(st, g) {
   const live = canPick(st, g);
   const lockedOut = g.phase === 'card' && (g.locked.includes(st.you) || (g.sudden && !g.sudden.includes(st.you)));
-  document.querySelectorAll('.fe-item').forEach(b => {
+  document.querySelectorAll('#main .fe-item').forEach(b => {
     const i = Number(b.dataset.k);
     b.classList.toggle('live', live);
     b.classList.toggle('idle', !live && !lockedOut);
@@ -234,6 +337,7 @@ function updateItems(st, g) {
     b.classList.toggle('answer', g.phase === 'result' && g.result && g.result.answer === i);
     b.setAttribute('aria-disabled', String(!live));
   });
+  surface?.table?.refresh();
 }
 
 function updateMsg(st, g, t) {
@@ -248,16 +352,16 @@ function updateMsg(st, g, t) {
     if (sigil) sigil.textContent = left > 0 ? String(Math.ceil(left / 1000)) : '✦';
   } else if (g.phase === 'ready') {
     if (g.seq === 0) {
-      html = 'Get ready…<small>Watch the card. Fastest correct click wins it.</small>';
+      html = 'Get ready<small>Match the color, or find what’s missing.</small>';
       if (sigil) sigil.textContent = left > 0 ? String(Math.ceil(left / 1000)) : '✦';
     } else {
       html = (g.pot > 0 ? `<span class="gold">Next card…</span><small>Cards from the last one carry over to whoever wins it</small>` : 'Next card…<small>&nbsp;</small>');
-      if (sigil) sigil.textContent = '✦';
+      if (sigil) sigil.textContent = left > 0 ? String(Math.ceil(left / 1000)) : '✦';
     }
   } else if (g.phase === 'card') {
     const worth = g.pot > 1 ? `<small class="gold">Worth ${g.pot} cards!</small>` : '<small>&nbsp;</small>';
     if (g.sudden && !g.sudden.includes(st.you)) html = `Sudden death<small>Only ${names(g.sudden).join(' and ')} can grab this one</small>`;
-    else if (g.locked.includes(st.you)) html = `<span class="bad">Wrong! Your pile burns.</span><small>You’re locked out until the next card</small>`;
+    else if (g.locked.includes(st.you)) html = `<span class="bad">Wrong pick</span><small>Try again on the next card</small>`;
     else html = 'Grab it!' + worth;
   } else if (g.phase === 'result' && g.result) {
     const r = g.result;
@@ -284,27 +388,36 @@ function updateMsg(st, g, t) {
 function seatOf(pid) { return document.querySelector(`.seat[data-pid="${CSS.escape(pid)}"]`); }
 function fx(e, g) {
   if (e.type === 'win') {
+    foley.play('seat');
+    if (still()) return;
     const card = document.getElementById('feCard');
     const seat = seatOf(e.pid);
     if (!card || !seat) return;
     const from = card.getBoundingClientRect();
     const to = seat.querySelector('.pile').getBoundingClientRect();
-    const fly = card.cloneNode(true);
-    fly.removeAttribute('id');
-    fly.className = 'fe-fly fe-card face';
-    Object.assign(fly.style, { inset: 'auto', position: 'fixed', left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px' });
+    // Keep the winning clues readable. A small card back leaves their top
+    // edge and lands at the receiving player's pile.
+    if (to.left < 0 || to.right > window.innerWidth) return;
+    const fly = document.createElement('div');
+    fly.setAttribute('aria-hidden', 'true');
+    fly.className = 'fe-fly fe-card back';
+    const x = from.left + from.width / 2, y = from.top + 22;
+    fly.style.left = x + 'px';
+    fly.style.top = y + 'px';
     H.overlay(fly);
-    const sx = 42 / from.width, dx = to.left + to.width / 2 - 21 - from.left, dy = to.top - 10 - from.top;
+    const dx = to.left + to.width / 2 - x, dy = to.top + to.height / 2 - y;
     const anim = fly.animate([
-      { transform: 'translate(0,0) scale(1)', opacity: 1 },
-      { transform: `translate(${dx}px,${dy}px) scale(${sx},${12 / from.height})`, opacity: 0.85 }
-    ], { duration: 520, delay: 650, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
+      { transform: 'scale(.55)', opacity: 0 },
+      { transform: `translate(${dx * .4}px,${dy * .5 - 19}px) rotate(7deg)`, opacity: 1, offset: .43 },
+      { transform: `translate(${dx}px,${dy}px) scale(${to.width / 76},.12)`, opacity: .5 }
+    ], { duration: 470, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
     anim.onfinish = () => { fly.remove(); seat.classList.remove('gain'); void seat.offsetWidth; seat.classList.add('gain'); };
     H.later(() => fly.remove(), 2000);
   } else if (e.type === 'burn') {
     const st = H.st;
     const seat = seatOf(e.pid);
-    if (seat) {
+    if (e.pid === st?.you) foley.play('miss');
+    if (seat && !still()) {
       seat.classList.remove('shake'); void seat.offsetWidth; seat.classList.add('shake');
       const r = seat.querySelector('.pile').getBoundingClientRect();
       for (let i = 0; i < e.n; i++) {
@@ -343,6 +456,7 @@ function reactionBoard(g, st) {
 }
 
 function renderFinal(main, st, g) {
+  unmount();
   H.S.built = 'fe-final:' + st.code;
   L.cardKey = '';
   const ids = Object.keys(g.piles).filter(pid => H.player(pid));
@@ -394,39 +508,60 @@ function openPractice() {
   if (!t.items || t.items.length !== 5) return;
   closePractice();
   Object.assign(P, { on: true, t, deck: practiceDeck(), i: -1, right: 0, times: [], shownAt: 0, locked: true, timer: null });
-  const d = document.createElement('div');
+  const d = document.createElement('dialog');
   d.id = 'fePractice';
   d.className = 'fe-practice';
-  d.innerHTML = `<section class="fe">
-    <div class="fe-top"><div class="fe-title">Practice · ${esc(t.name)}</div><span class="fe-left" id="prCount"></span><button type="button" class="btn" id="prClose">Close</button></div>
-    <div class="fe-stage"><div class="fe-cardwrap" id="prCard"></div><div class="fe-msg" id="prMsg"></div></div>
-    <div class="fe-items">${t.items.map((it, i) => `<button type="button" class="fe-item live" data-pr="${i}" aria-label="${esc(it.name)}"><kbd>${i + 1}</kbd>${ico(it, it.color)}<span class="iname">${esc(it.name)}</span></button>`).join('')}</div>
+  d.setAttribute('aria-label', 'The Fifth Element practice');
+  d.innerHTML = `<section class="fe fe-play">
+    <div class="fe-top"><div class="fe-title">Practice<small>${esc(t.name)}</small></div>
+      <span class="fe-left" id="prCount"></span>${toolbar()}
+      <button type="button" class="linkbtn" id="prClose" autofocus>Close</button>
+    </div>
+    ${boardHTML(t, true)}
   </section>`;
   H.overlay(d);
+  d.addEventListener('cancel', e => { e.preventDefault(); closePractice(); });
   d.querySelector('#prClose').addEventListener('click', closePractice);
-  d.addEventListener('pointerdown', e => {
-    const b = e.target.closest('[data-pr]');
-    if (b && e.button <= 0) { e.preventDefault(); practicePick(Number(b.dataset.pr)); }
-    const again = e.target.closest('#prAgain');
-    if (again) openPractice();
-  });
+  d.showModal();
+  mount(d.querySelector('.fe'), t);
   nextPractice();
 }
-function closePractice() { H.cancel(P.timer); P.on = false; const d = document.getElementById('fePractice'); if (d) d.remove(); }
+function closePractice() {
+  if (!P.on) return;
+  H.cancel(P.timer);
+  P.on = false;
+  unmount();
+  const d = document.getElementById('fePractice');
+  d?.close();
+  d?.remove();
+}
+function practiceItems(live, picked = null, answer = null) {
+  for (const b of document.querySelectorAll('#fePractice .fe-item')) {
+    const i = Number(b.dataset.k);
+    b.classList.toggle('idle', !live);
+    b.classList.toggle('live', live);
+    b.classList.toggle('wrong', picked === i && i !== answer);
+    b.classList.toggle('answer', answer === i);
+    b.setAttribute('aria-disabled', String(!live));
+  }
+  surface?.table?.measure();
+  surface?.table?.refresh();
+}
 function nextPractice() {
+  if (!P.on) return;
   P.i += 1;
-  const count = document.getElementById('prCount');
   if (P.i >= P.deck.length) return practiceSummary();
-  if (count) count.textContent = `Card ${P.i + 1} of ${P.deck.length}`;
+  document.getElementById('prCount').textContent = `Card ${P.i + 1} of ${P.deck.length}`;
   document.getElementById('prCard').innerHTML = '<div class="fe-card back"><span class="sigil">✦</span></div>';
-  document.getElementById('prMsg').innerHTML = P.i ? '&nbsp;' : 'Get ready…';
-  document.querySelectorAll('#fePractice .fe-item').forEach(b => b.classList.remove('wrong', 'answer'));
+  document.getElementById('prMsg').innerHTML = P.i ? 'Next card…' : 'Get ready<small>Match the color, or find what’s missing.</small>';
+  practiceItems(false);
   P.locked = true;
   P.timer = H.later(() => {
-    const c = P.deck[P.i];
-    document.getElementById('prCard').innerHTML = `<div class="fe-card face">${c.shows.map(s =>
-      `<span class="slot">${ico(P.t.items[s.item], P.t.items[s.color].color, `transform:rotate(${s.rot}deg) scale(${s.size / 100})`)}</span>`).join('')}</div>`;
+    if (!P.on) return;
+    document.getElementById('prCard').innerHTML = faceHTML(P.t, P.deck[P.i].shows);
     document.getElementById('prMsg').innerHTML = 'Grab it!';
+    foley.play('deal');
+    practiceItems(true);
     P.shownAt = performance.now();
     P.locked = false;
   }, P.i ? 900 + Math.random() * 700 : 1500);
@@ -436,14 +571,13 @@ function practicePick(i) {
   P.locked = true;
   const c = P.deck[P.i];
   const ms = performance.now() - P.shownAt;
-  const btn = n => document.querySelector(`#fePractice [data-pr="${n}"]`);
+  practiceItems(false, i, c.answer);
+  foley.play(i === c.answer ? 'seat' : 'miss');
   if (i === c.answer) {
     P.right += 1; P.times.push(ms);
-    btn(i).classList.add('answer');
     document.getElementById('prMsg').innerHTML = `<span class="good">Right!</span><small>${(ms / 1000).toFixed(2)}s</small>`;
   } else {
-    btn(i).classList.add('wrong'); btn(c.answer).classList.add('answer');
-    document.getElementById('prMsg').innerHTML = `<span class="bad">Not quite: it was the ${esc(P.t.items[c.answer].name)}.</span><small>${whyText(c)}</small>`;
+    document.getElementById('prMsg').innerHTML = `<span class="bad">It was the ${esc(P.t.items[c.answer].name)}.</span><small>${whyText(c)}</small>`;
   }
   P.timer = H.later(nextPractice, i === c.answer ? 700 : 2200);
 }
@@ -451,29 +585,38 @@ function practicePick(i) {
 function whyText(c) {
   const it = P.t.items;
   const own = c.shows.find(s => s.item === s.color);
-  if (own) return esc(`The ${it[own.item].name.toLowerCase()} is in its own colour.`);
+  if (own) return esc(`The ${it[own.item].name.toLowerCase()} is in its own color.`);
   return esc(`Cross out the ${it[c.shows[0].item].name.toLowerCase()} and ${it[c.shows[1].item].name.toLowerCase()}, and the ${it[c.shows[0].color].colorName || 'colour'} and ${it[c.shows[1].color].colorName || 'colour'} items.`);
 }
 function practiceSummary() {
   const avg = P.times.length ? P.times.reduce((a, b) => a + b, 0) / P.times.length / 1000 : 0;
   const best = P.times.length ? Math.min(...P.times) / 1000 : 0;
-  document.getElementById('prCount').textContent = 'Done!';
-  document.getElementById('prCard').innerHTML = `<div class="fe-card back"><span class="sigil">${P.right}/${P.deck.length}</span></div>`;
-  document.getElementById('prMsg').innerHTML = `${P.right === P.deck.length ? '<span class="good">Perfect!</span>' : `${P.right} of ${P.deck.length} right`}<small>${P.times.length ? `Average ${avg.toFixed(2)}s · best ${best.toFixed(2)}s` : ''}</small><span><button type="button" class="btn" id="prAgain" style="margin-top:8px">Practice again</button></span>`;
+  unmount();
+  const d = document.getElementById('fePractice');
+  d.querySelector('.fe-tools').remove();
+  d.querySelector('#prCount').remove();
+  d.querySelector('.fe-board').innerHTML = `<div class="fe-summary">
+    <div id="prResult" role="status">
+      <h2>${P.right === P.deck.length ? 'Perfect!' : 'Practice complete'}</h2>
+      <strong>${P.right} of ${P.deck.length} right</strong>
+      ${P.times.length ? `<div>Average ${avg.toFixed(2)}s · Best ${best.toFixed(2)}s</div>` : ''}
+    </div>
+    <button type="button" class="btn primary" id="prAgain" data-act="fe-practice" aria-describedby="prResult">Practice again</button>
+  </div>`;
+  d.querySelector('#prAgain').focus({ preventScroll: true });
 }
-H.on('fe-practice', () => openPractice());
-H.listen(document, 'keydown', e => {
-  if (!P.on || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'Escape') return closePractice();
-  const n = Number(e.key);
-  if (n >= 1 && n <= 5) { e.preventDefault(); practicePick(n - 1); }
-});
+H.on('fe-practice', () => { if (!H.st?.game) openPractice(); });
 
 return {
   title: 'The Fifth Element',
   settings,
   render,
-  fx: (e, g) => fx(e, g),
+  fx,
+  stop() {
+    closePractice();
+    unmount();
+    foley.dispose();
+  },
   tick(st) {
     const g = st.game;
     if (g && g.phase !== 'final' && document.getElementById('feMsg')) updateMsg(st, g, theme(g.theme));
