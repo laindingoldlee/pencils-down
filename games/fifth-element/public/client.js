@@ -353,7 +353,7 @@ function updateItems(st, g) {
   surface?.table?.refresh();
 }
 
-const seconds = ms => (ms / 1000).toFixed(2) + 's';
+const seconds = (ms, precision = 2) => (ms / 1000).toFixed(precision) + 's';
 
 function showClock(ms, countdown) {
   const clock = surface?.clock;
@@ -389,14 +389,16 @@ function roundTiming(st, g, previous) {
   if (!last) return '';
   const mine = last.mine || (L.lateTime?.seq === last.seq ? L.lateTime : null);
   const won = last.winner === st.you;
+  // A close finish can otherwise round two distinct reactions to the same time.
+  const precision = mine?.near ? 3 : 2;
   const rows = [];
   if (previous) rows.push('<span class="fe-last">Last</span>');
   if (last.winner) {
     const name = won ? 'You' : previous ? esc(H.nameOf(last.winner)) : 'Winner';
-    rows.push(`<span class="fe-split winner"><span class="fe-who" title="${name}">${name}</span><b>${seconds(last.ms)}</b></span>`);
+    rows.push(`<span class="fe-split winner"><span class="fe-who" title="${name}">${name}</span><b>${seconds(last.ms, precision)}</b></span>`);
   }
   if (!won && mine) {
-    rows.push(`<span class="fe-split ${mine.correct ? 'good' : 'bad'}">${mine.correct ? 'You' : 'Wrong'} <b>${seconds(mine.ms)}</b></span>`);
+    rows.push(`<span class="fe-split ${mine.correct ? 'good' : 'bad'}">${mine.correct ? 'You' : 'Wrong'} <b>${seconds(mine.ms, precision)}</b></span>`);
     if (mine.correct && last.winner) {
       const diff = mine.ms - last.ms;
       const gap = diff < 1000 ? diff + ' ms' : seconds(diff);

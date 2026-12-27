@@ -99,7 +99,7 @@ async function run(){
     const winner=game.result.ms, mine=game.attempts.get(own);
     assert.ok(mine.near);
     const timing=await page.locator('.fe-timing').textContent();
-    assert.ok(timing.includes((winner/1000).toFixed(2)+'s')&&timing.includes((mine.ms/1000).toFixed(2)+'s'));
+    assert.ok(timing.includes((winner/1000).toFixed(3)+'s')&&timing.includes((mine.ms/1000).toFixed(3)+'s'));
     assert.ok(timing.includes('+'+(mine.ms-winner)+' ms'));
     assert.equal(await page.locator('.fe-clock:visible').count(),0);
     assert.equal(game.piles[own],0);
