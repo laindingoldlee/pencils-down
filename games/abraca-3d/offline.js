@@ -17,7 +17,7 @@ const ctx={
   }
 };
 const client=createGame({
-  player:pid=>({avatar:({p0:'owl',p1:'fox',p2:'raccoon',p3:'owl',p4:'fox'})[pid]}), esc:s=>s, nameOf:id=>labels[id], on:()=>{}, isHost:()=>true,local:true,toast:s=>window.alert(s),
+  player:pid=>({avatar:({p0:'luma',p1:'sprig',p2:'ember',p3:'owl',p4:'miso'})[pid]}), esc:s=>s, nameOf:id=>labels[id], on:()=>{}, isHost:()=>true,local:true,toast:s=>window.alert(s),
   async emit(type,data){
     if(type==='pick')return engine.pick(game,'p0',data);
     if(type==='again'){

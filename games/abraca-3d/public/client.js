@@ -418,6 +418,7 @@ export default function createGame(H) {
         }
       });
       room(root,{tap,hover,still,effects,look:sound.look,speaking:sound.talking,avatar:pid=>H.player?.(pid)?.avatar,
+        guests:st.game.seats.map(s=>H.player?.(s.pid)?.avatar),
         start(n,preview){casting=n;if(!preview)endPreview();},
         finish(){
           if(signal.aborted)return;

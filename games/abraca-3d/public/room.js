@@ -76,7 +76,7 @@ export async function room(host,callbacks,signal) {
   const simple=debug&&/SwiftShader|llvmpipe/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
   const resources=new Set([woods,shop,board,spells,faces,guide]);
   const track=obj=>{resources.add(obj);return obj;};
-  const company=await loadCompany({track,simple,signal,asset}).catch(e=>{
+  const company=await loadCompany({track,simple,signal,asset,guests:callbacks.guests}).catch(e=>{
     if(!signal.aborted)console.warn('Cottage cast',e);
   });
   if(signal.aborted){renderer.dispose();return;}
