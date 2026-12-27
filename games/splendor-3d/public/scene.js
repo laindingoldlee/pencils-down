@@ -20,6 +20,7 @@ flat out vec4 finish;
 uniform vec3 eye, rightDir, upDir, forwardDir;
 uniform vec2 lens;
 uniform int subject, part;
+uniform vec2 rig;
 uniform vec4 action;
 uniform vec3 anchor;
 out vec3 p,n,local;
@@ -42,16 +43,16 @@ void main(){
    local=q*vec3(length(c0),length(c1),length(c2));
    n=normalize(m*(n/vec3(dot(c0,c0),dot(c1,c1),dot(c2,c2))));
    paint=coat;
- } else if(subject<=3){
+ } else if(subject==1){
    float time=action.x;
    if(part==2){
-     float y=subject==1?31.5:(subject==2?31.:30.2);
+     float y=rig.x;
      float blink=smoothstep(.0,.115,abs(mod(time,5.25)-2.64));
      q.y=y+(q.y-y)*mix(.06,1.,blink);
    }
    if(part==1||part==2){
      float pitch=.064+.032*sin(time*1.44)+action.y*.18+action.w*.024;
-     float yaw=.098*sin(time*.92)+.105*float(subject-2);
+     float yaw=.098*sin(time*.92)+.105*anchor.x/76.;
      q.y-=21.;
      q.yz=turn(pitch)*q.yz; n.yz=turn(pitch)*n.yz;
      q.xz=turn(yaw)*q.xz; n.xz=turn(yaw)*n.xz;
@@ -60,7 +61,7 @@ void main(){
      q+=vec3(0.,3.5,4.)*action.y;
    }
    q.xz=turn(action.z)*q.xz; n.xz=turn(action.z)*n.xz;
-   p=anchor+q*(subject==2?.917:.88);
+   p=anchor+q*rig.y;
  }else{p=q;}
  // Orthographic projection from the warm key. Both passes use the same pose.
  vec3 ray=p-vec3(0.,15.,-38.);
@@ -269,7 +270,8 @@ async function get(url,type){
  if(!res.ok)throw Error('Room resource unavailable '+url);
  return res[type]();
 }
-function scene(canvas){
+function scene(canvas,avatars){
+ const {seated,eyeHeight}=globalThis.LanternCast;
  const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'low-power'});
  if(!gl)throw Error('WebGL2 unavailable');
  const draws=[];
@@ -283,7 +285,7 @@ function scene(canvas){
  gl.linkProgram(prog);
  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
  gl.useProgram(prog);
- for(const name of ['eye','forwardDir','rightDir','upDir','lens','anchor','action','flame','subject','part','shade','texel','seats','paper','zoom'])locations[name]=gl.getUniformLocation(prog,name);
+ for(const name of ['eye','forwardDir','rightDir','upDir','lens','anchor','action','flame','subject','part','rig','shade','texel','seats','paper','zoom'])locations[name]=gl.getUniformLocation(prog,name);
  return {prog,...locations};
  }
  const depth=program(vertex.replace('#version 300 es','#version 300 es\n#define DEPTH_ONLY'), '#version 300 es\nprecision highp float;void main(){}');
@@ -361,7 +363,7 @@ function scene(canvas){
   }
  }
  // This reader targets only the three indexed, vertex-painted GLBs in the project.
- function actor(data,what){
+ function actor(data,avatar){
   const n=new DataView(data).getUint32(12,true);
   const model=JSON.parse(new TextDecoder().decode(new Uint8Array(data,20,n)));
   const bin=new Uint8Array(data,28+n);
@@ -369,7 +371,8 @@ function scene(canvas){
    if(node.mesh===undefined)continue;
    const piece=model.meshes[node.mesh].primitives[0],vao=gl.createVertexArray();
    gl.bindVertexArray(vao);
-   const part=node.name.startsWith('Eyes')?2:node.name.startsWith('Head')?1:node.name.startsWith(what===1?'PawR':'PawL')?3:0;
+   const paw=avatar==='raccoon'||avatar==='owl'?'PawL':'PawR';
+   const part=node.name.startsWith('Eyes')?2:node.name.startsWith('Head')?1:node.name.startsWith(paw)?3:0;
    let count,type;
    for(const [location,key] of ['POSITION','NORMAL','COLOR_0','indices'].entries()){
     const a=model.accessors[key==='indices'?piece.indices:piece.attributes[key]],b=model.bufferViews[a.bufferView];
@@ -382,12 +385,12 @@ function scene(canvas){
      view(gl,location,key==='COLOR_0'?4:3,a.componentType,b.byteStride||0,0,0,!!a.normalized);
     }
    }
-   draws.push({vao,part,what,count,type});
+   draws.push({vao,part,what:1,avatar,count,type});
   }
  }
  const loaded=Promise.all([
   get(base+'salon.json','json').then(v=>!disposed&&props(v)),
-  ...['fox','owl','raccoon'].map((name,i)=>get(base+name+'.glb','arrayBuffer').then(v=>!disposed&&actor(v,i+1))),
+  ...seated(avatars).map(id=>get(base+id+'.glb','arrayBuffer').then(v=>!disposed&&actor(v,id))),
   get(base+'inn.png','blob').then(b=>createImageBitmap(b)).then(pic=>{
    if(!disposed){gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pic);gl.generateMipmap(gl.TEXTURE_2D);}
    pic.close();
@@ -401,7 +404,7 @@ function scene(canvas){
    const key=faces.join();
    if(castKey===key)return;
    castKey=key;
-   for(let i=0;i<3;i++)seats[i]=draws.filter(m=>m.what===faces[i]);
+   for(let i=0;i<3;i++)seats[i]=faces[i]?draws.filter(m=>m.avatar===faces[i]):[];
  }
  let fence;
  function paint(t,cam){
@@ -414,12 +417,14 @@ function scene(canvas){
    const {w,h,ratio,pitch,yaw,eye,fov,move,talk}=cam;
    const width=Math.round(w*ratio),height=Math.round(h*ratio);
    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;gl.viewport(0,0,width,height);}
-   assignSeats(cam.faces || [1,2,3]);
+   assignSeats(cam.faces);
    function pose(uniforms,i){
+     const id=cam.faces[i];
+     gl.uniform2f(uniforms.rig,eyeHeight[id],id==='owl'?.917:.88);
      gl.uniform3fv(uniforms.anchor,anchors[i]);
      gl.uniform4f(uniforms.action,t+1.74*i,move[i],(i-1)*.733,talk[i]?Math.sin(t*14):0);
    }
-   pieces.update(cam);
+   if(pieces.update(cam)===false)return;
    shadowTarget(cam.shadow||1);
    if(cam.shadow){
      gl.useProgram(depth.prog);
@@ -453,7 +458,7 @@ function scene(canvas){
    gl.uniform1f(L.zoom,pieces.zoom);
    gl.uniform1f(L.flame,1.+.017*Math.sin(t*2.3));
    for(const m of draws){
-     if(m.what>=1&&m.what<=3)continue;
+     if(m.avatar)continue;
      if(m.sector==='pendant'){
        if(!cam.looking)continue;
      }else if(m.sector!==undefined){

@@ -14,8 +14,9 @@ module.exports = {
   socket: require('./voice'),
   routes(router) {
     const path = require('node:path');
-    // Only the four files used by the renderer are public.
-    for (const file of ['inn.png', 'fox.glb', 'owl.glb', 'raccoon.glb']) {
+    // Keep source scenes private. The salon uses the denser baked-light rigs.
+    const {ids} = require('../../public/foyer/cast');
+    for (const file of ['inn.png', ...ids.map(id => id+'.glb')]) {
       const dir = file === 'inn.png' ? 'art' : 'lamp';
       const asset = path.join(__dirname, '../../rooms/lantern-bay/bay', dir, file);
       router.get('/' + file, (_req, res) => res.sendFile(asset, { maxAge: '1h' }));

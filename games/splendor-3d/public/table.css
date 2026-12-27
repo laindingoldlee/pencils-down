@@ -183,9 +183,9 @@ body:has(.lb-solid){overflow:hidden}
 .lb-solid .sj-party .sj-player:not(.lb-me) .sj-head .sj-score:before{content:'✦ ';font-size:12px}
 .lb-solid .sj-party .sj-player:not(.lb-me) .sj-head{display:flex;gap:13px;align-items:center;justify-content:space-between}
 .lb-solid .sj-party .sj-player:not(.lb-me) .sj-who{min-width:0;overflow:hidden}
-.lb-solid:not(.sj-flat) .sj-party .lb-pos0{left:calc(50% - min(32vw,47svh));top:32.5%;transform:translateX(-50%)}
-.lb-solid:not(.sj-flat) .sj-party .lb-pos2{right:calc(50% - min(32vw,47svh));top:32.5%;transform:translateX(50%)}
-.lb-solid:not(.sj-flat) .sj-party .lb-pos1{top:auto;bottom:77%}
+.lb-solid:not(.sj-flat) .sj-party .lb-pos0{left:calc(50% - min(32vw,47svh));top:calc(32.5% + var(--lb-seat-drop,0px));transform:translateX(-50%)}
+.lb-solid:not(.sj-flat) .sj-party .lb-pos2{right:calc(50% - min(32vw,47svh));top:calc(32.5% + var(--lb-seat-drop,0px));transform:translateX(50%)}
+.lb-solid:not(.sj-flat) .sj-party .lb-pos1{top:auto;bottom:calc(77% - var(--lb-seat-drop,0px))}
 .lb-solid .sj-party .sj-player.lb-speaking{border-color:#84ffd3;box-shadow:0 0 0 2px #62d9a578}
 .lb-solid.lb-tall .sj-party .sj-player:not(.lb-me){
  bottom:auto;width:30%;min-width:0;max-width:140px;top:clamp(82px,16svh,21svh);transform:translateX(-50%);right:auto;padding:5px 8px}
