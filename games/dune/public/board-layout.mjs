@@ -32,7 +32,9 @@ export function planPieces(g,seats,positions,pid) {
   function put(variant,slot,q,scale,title,p=null,space=null,turn=0) {
     const color = p?.color ?? -1;
     const pool = variant+'/'+color;
-    pieces.push({id:pool+'/'+slot,pool,variant,color,title,space,scale,
+    const slotInfo=/^(reserve|garrison|battle|hangar|deployed|negotiator|specimen)-?(\d+)$/.exec(slot);
+    pieces.push({id:pool+'/'+slot,pool,variant,color,title,space,scale,pid:p?.pid,
+      zone:space?'space':slotInfo?.[1]||variant,index:slotInfo?+slotInfo[2]:undefined,
       x:q.x,y:q.y,z:q.z,yaw:(q.yaw||0)+turn});
   }
 
@@ -96,8 +98,8 @@ export function planPieces(g,seats,positions,pid) {
         numbered(count,j=>{
           const large = j<big, variant = kind==='water'?'water':kind+(large?'-5':'-1');
           const index = j%4, scale = large?1.91:2.17;
-          const x = wells[r]+(count===1?0:(index%2-.5)*3.18);
-          const z = -20+(count<=2?0:(Math.floor(index/2)-.5)*3.27);
+          const x = wells[r]+(count===1?0:(index%2-.5)*3.1);
+          const z = -20+(count<=2?0:(Math.floor(index/2)-.5)*3.14);
           put(variant,p.pid+'/'+j,local(x,z,heights[index]),scale,name+' · '+n+' '+kind,null,null,.12*Math.sin(7*j+i));
           heights[index] += scale*(large ? .623:kind==='water' ? .594:kind==='spice' ? .401:.375);
         });
@@ -169,4 +171,25 @@ export function planPieces(g,seats,positions,pid) {
   });
   if(g.prize)numbered(g.prize,j=>put('spice-1','prize'+j,offset(at('tleilaxu-4'),1.18+1.4*j,1),1.27,'Tleilaxu spice prize'));
   return pieces;
+}
+
+// Preview the same slots that an accepted move will occupy, without mutating
+// the server snapshot, producing a cue, or exposing a hidden choice in replay.
+export function deploymentPlan(g,seats,positions,pid,request) {
+  if(!request || !pid || request.pid!==pid || g.turn!==pid || g.replay)return null;
+  const {troops=0,dreads=request.ships??0}=request;
+  const p=g.players.find(p=>p.pid===pid && !p.rival);
+  if(!p || !(troops+dreads) || !g.moves.some(m=>{
+    const order=m.kind==='deploy'?m:m.units;
+    return order?.kind==='deploy' && order.troops===troops && order.ships===dreads;
+  }))return null;
+  const next={...p,troops:p.troops+troops,dreads:p.dreads+dreads,
+    garrison:p.garrison-troops,hangar:p.hangar-dreads};
+  const projected={...g,players:g.players.map(q=>q===p?next:q)};
+  const owned=q=>q.pid===pid;
+  const starts=planPieces(g,seats,positions,pid).filter(q=>owned(q) && (
+    q.zone==='garrison' && q.index>=next.garrison || q.zone==='hangar' && q.index>=next.hangar));
+  const ends=planPieces(projected,seats,positions,pid).filter(q=>owned(q) && (
+    q.zone==='battle' && q.index>=p.troops || q.zone==='deployed' && q.index>=p.dreads));
+  return {starts,ends};
 }
