@@ -203,7 +203,7 @@ function aim(target,p,cam,disc){
  const corners=[];
  for(const [dx,dz] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
    const a=disc?1:Math.cos(p.angle),b=disc?0:Math.sin(p.angle);
-   const x=p.x+(a*dx*p.w-b*dz*p.d)*.5,y=p.y+p.h-eye[1];
+   const x=p.x+(a*dx*p.w-b*dz*p.d)*.5-eye[0],y=p.y+p.h-eye[1];
    const z=p.z+(b*dx*p.w+a*dz*p.d)*.5-eye[2];
    const k=fov*h*.5/(sy*y-cy*z);
    corners.push([w*.5+k*x,h*.5-k*(cy*y+sy*z)]);
@@ -321,12 +321,12 @@ function inspector(root,items,still){
  return (cam,now)=>{
    if(!held)return null;
    const t=closeAt?1-clamp((now-closeAt)/230):clamp((now-start)/315);
-   if((closeAt&&t<=0)||cam.looking){held=null;return null;}
+   if((closeAt&&(still||t<=0))||cam.looking){held=null;return null;}
    const weight=still?Number(!closeAt):smooth(t);
    const dist=38;
    const d=2*dist/cam.fov*Math.min(.62,.72*cam.w/cam.h*held.p.d/held.p.w)*zoom;
    const scale=d/held.p.d;
-   const p=piece(0,cam.eye[1]+dist*Math.sin(cam.pitch),cam.eye[2]-dist*Math.cos(cam.pitch),
+   const p=piece(cam.eye[0],cam.eye[1]+dist*Math.sin(cam.pitch),cam.eye[2]-dist*Math.cos(cam.pitch),
      held.p.w*scale,held.p.h*scale,d);
    p.tilt=Math.PI/2+cam.pitch+tilt;
    p.roll=spin;
@@ -340,7 +340,7 @@ export default (gl,view,buffer)=>{
  const shadowCards=mesh(gl,view,buffer,false),shadowDiscs=mesh(gl,view,buffer,true);
  let root,edition,rects,previous,revision,generation=0,disposed=false,ready=false;
  let items=[],flights=[],actions=[],showcase,lastCamera='',hot=new Map(),lastPrint='';
- let elapsed=0,still=false,lastTick=0,inspect,lastCam,zoom=0;
+ let elapsed=0,still=false,lastTick=0,inspect,lastCam,zoom=0,stillFrame='';
  const spec=new Map();
  function register(id,print){spec.set(id,print);return id;}
  const back=n=>register('back'+n,{type:'back',n});
@@ -352,7 +352,7 @@ export default (gl,view,buffer)=>{
    const before=previous,changed=revision!==g.rev;
    const step=before&&revision+1===g.rev&&!reduced;
    still=reduced;
-   items=[];actions=[];spec.clear();lastCamera='';
+   items=[];actions=[];spec.clear();lastCamera='';stillFrame='';
    function add(id,p,print,kind=0,reverse=null,tag=null){
      const item={id,p,print,kind,reverse,tag};
      items.push(item);
@@ -377,7 +377,7 @@ export default (gl,view,buffer)=>{
      node.classList.add('lb-hit');
      if(item.print){
        node.setAttribute('aria-keyshortcuts','I');
-       node.title=(node.title||node.getAttribute('aria-label')||'')+' · Right-click to inspect';
+       if(act!=='card')node.title=(node.title||node.getAttribute('aria-label')||'')+' · Right-click to inspect';
      }
      if(count!=null)node.dataset.count=count;
      if(act==='chip'){
@@ -549,7 +549,7 @@ export default (gl,view,buffer)=>{
      const current=++generation;
      atlas.load(style).then(()=>{
        if(current!==generation||disposed)return;
-       rects=atlas.draw(spec);ready=true;
+       rects=atlas.draw(spec);ready=true;stillFrame='';
      }).catch(error=>{if(current===generation&&!disposed)options.fail(error);});
    }
    inspect=inspector(root,actions,reduced);
@@ -563,7 +563,9 @@ export default (gl,view,buffer)=>{
    for(const item of actions)aim(item.button,item.p,cam,item.kind===1||item.kind===6);
  }
  function update(cam){
-   if(!ready||!root)return;
+   // Keep the playable layout until the atlas is ready. Drawing an empty
+   // salon first queues an expensive extra frame ahead of the actual market.
+   if(!ready||!root)return false;
    root.classList.add('lb-solid');
    // Use time between frames actually submitted to the GPU. When a device
    // stalls, keep enough intermediate poses to see the flight and landing.
@@ -571,6 +573,14 @@ export default (gl,view,buffer)=>{
    elapsed+=Math.min(135,now-lastTick);
    let inspecting=inspect(cam,now);
    const reveal=showcase&&root.querySelector('.sj-reveal[open]');
+   // A stationary table needs no further GPU submissions. Keep polling focus
+   // and the camera so keyboard inspection and gestures still work when still.
+   if(still&&cam.still&&!reveal){
+     const lit=actions.filter(({button})=>button&&!button.disabled&&button.matches(':hover,:focus-visible')).map(a=>a.id);
+     const stamp=JSON.stringify([cam,lit,inspecting]);
+     if(stillFrame===stamp)return false;
+     stillFrame=stamp;
+   }else stillFrame='';
    if(reveal&&reveal.dataset.begin&&!cam.looking){
      const {enter,hold,exit}=SplendorRules.revealTime;
      const age=now-Number(reveal.dataset.begin);
@@ -578,7 +588,7 @@ export default (gl,view,buffer)=>{
      const weight=smooth(clamp(age/enter))*(1-out);
      const dist=36;
      const d=2*dist/cam.fov*Math.min(.55,.72*cam.w/cam.h);
-     const front=piece(0,cam.eye[1]+dist*Math.sin(cam.pitch),cam.eye[2]-dist*Math.cos(cam.pitch),d*240/326,.027*d,d);
+     const front=piece(cam.eye[0],cam.eye[1]+dist*Math.sin(cam.pitch),cam.eye[2]-dist*Math.cos(cam.pitch),d*240/326,.027*d,d);
      front.tilt=Math.PI/2+cam.pitch;
      const p=lerp(out?showcase.dest.p:showcase.from,front,weight);
      if(showcase.dest.tag==='hidden')p.roll=out*Math.PI;
