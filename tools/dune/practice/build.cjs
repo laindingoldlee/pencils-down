@@ -9,7 +9,7 @@ const source = name=>read(name).toString('utf8');
 const game='games/dune/', pub=game+'public/', bay='rooms/lantern-bay/', art='tools/dune/table-3d/';
 const local=name=>source('tools/dune/practice/'+name);
 const assets = {}, modules = {};
-const extension = {glb:'model/gltf-binary',json:'application/json',webp:'image/webp',jpeg:'image/jpeg',png:'image/png',ttf:'font/ttf'};
+const extension = {glb:'model/gltf-binary',json:'application/json',webp:'image/webp',jpeg:'image/jpeg',png:'image/png',ttf:'font/ttf',wav:'audio/wav'};
 function asset(url,file) {
   assets[url]=[extension[file.split('.').at(-1)],read(file).toString('base64')];
 }
@@ -27,6 +27,8 @@ for(const key of ['base','both','ix','immortality'])
   asset('/games/dune/boards/'+key+'.webp',art+'build/'+key+'.webp');
 asset('/games/dune/boards/boards.json',art+'pack/boards/boards.json');
 asset('/games/dune/pieces.glb',art+'blender/Dune-Pieces.glb');
+asset('/games/dune/atelier.glb',pub+'atelier.glb');
+for(const id of ['card','tile','troop'])asset('/games/dune/sounds/'+id+'.wav',pub+'sounds/'+id+'.wav');
 const fronts=JSON.parse(source(art+'build/cards.json'));
 for(const id of require(path.resolve(root,game+'dune-content.js')).definitions.keys()) {
   const img=fronts[id]?.img;
@@ -51,7 +53,7 @@ function patch(s,pattern,replacement) {
   if (out===s)throw Error('Update practice bundle mapping for '+pattern);
   return out;
 }
-for(const name of ['client.js','controls.mjs','stage.mjs','board.mjs','board-layout.mjs','chamber.mjs','crew.mjs','deal.mjs']) {
+for(const name of ['client.js',...fs.readdirSync(path.resolve(root,pub)).filter(f=>f.endsWith('.mjs')&&f!=='crew-voice.mjs')]) {
   let s=source(pub+name)
     .replaceAll('/bay/lib/examples/jsm/loaders/GLTFLoader.js','gltf-loader')
     .replace(/(['"])\.\/([\w-]+\.m?js)\1/g,"'practice/$2'");
@@ -64,7 +66,6 @@ for(const name of ['client.js','controls.mjs','stage.mjs','board.mjs','board-lay
       .replaceAll('The server assigns','The game assigns');
   }
   if(name==='controls.mjs') {
-    s=patch(s,/\(me&&!replay\?'<h3>Seat voice<\/h3>'[\s\S]*?\+\s*'<h3>Game<\/h3>'/,"'<h3>Game</h3>'");
     s=s.replaceAll('Return to room','Return to setup');
   }
   modules['practice/'+name]=s;

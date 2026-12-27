@@ -50,7 +50,7 @@ function play(){
     return {pid:i?'pilot-'+i:self,avatar:model,bot:!!i,connected:true,
       name:i?names[cast.indexOf(model)]+' · AI':names[cast.indexOf(model)],color:i};
   });
-  const api={esc,st,S:{connected:true,lowMotion:false},player,signal,emit,send,subscribe,toast,render,
+  const api={practice:true,esc,st,S:{connected:true,lowMotion:false},player,signal,emit,send,subscribe,toast,render,
     isHost:()=>true,nameOf:id=>player(id)?.name||'',
     avatar:(id,size)=>'<img alt="" width="'+size+'" src="'+practiceAsset(player(id).avatar+'.webp')+'">',
     on:(id,fn)=>actions.set(id,fn),
