@@ -24,7 +24,7 @@ modules['@tweenjs/tween.js']=vendor('dist/tween.esm.js');
 modules.animejs=vendor('lib/anime.esm.min.js');
 modules['geometry-utils']=vendor('examples/jsm/utils/BufferGeometryUtils.js');
 modules['gltf-loader']=vendor('examples/jsm/loaders/GLTFLoader.js').replaceAll('../utils/BufferGeometryUtils.js','geometry-utils');
-for(const name of ['catalog.mjs','crew.mjs','foley.mjs','scene.mjs','client.js']){
+for(const name of ['catalog.mjs','crew.mjs','foley.mjs','navigation.mjs','controls.mjs','workshop.mjs','scene.mjs','client.js']){
  modules['practice/'+name]=src(pub+name).replaceAll('/bay/lib/examples/jsm/loaders/GLTFLoader.js','gltf-loader')
   .replace(/(['"])\.\/([\w-]+\.m?js)\1/g,"'practice/$2'");
 }

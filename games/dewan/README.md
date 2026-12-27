@@ -9,9 +9,32 @@ The source material comes from the supplied rulebook and photographs, the Estuar
 
 Open Dewan-Riverwatch.html locally in a recent desktop version of Chrome or Edge. The file embeds the models, fonts, client, cards and rules. Start with the three-seat photo layout to play against two bots. Choose an avatar, seats, scenario and bot difficulty. Team play seats partners opposite one another. In a shared room, each person selects their own character in the lobby.
 
-Choose a story from the five shown or pick the blind stack. On your turn choose two adjacent cards, or select **Place camp**. Choose a highlighted space for a suggested route. **Trace your own route** lets you select each step from an existing camp, cross an opponent and review the toll before confirming. Click a payment to reassign it. A single Water payment covers a connected water zone. When a slot opens, select the end you want to keep visible. Completed stories slide into their top catches and add a card.
+Choose a story from the five shown or pick the blind stack. On your turn, select a terrain card and a highlighted neighbour, then confirm **Take both cards**. You can use the cards on the table or the same illustrations in the side panel. The first tap only previews a choice.
 
-Use the number keys 1–5 for seat, map, board, overhead and look around. Drag to turn and scroll to zoom. Select a player for their board, select an illustration for its requirements, or open Journal to revisit a public position. Your hand returns when you leave replay. M toggles local sounds, R toggles reduced motion and W waves. The field guide includes the five core rules in English and Traditional Chinese. The interface is primarily English.
+Alternatively, select **Place camp**. Point to a ring on the map to preview the route. Select it to see the cards, tolls and bonuses before committing. **Destinations** lists the same routes by name. **Trace your own route** lets you select each step from an existing camp, cross an opponent and review the toll. Click a payment to reassign it. A single Water payment covers a connected water zone. When a slot opens, select the end you want to keep visible. Completed stories slide into their top catches and add a card.
+
+### Find your way around
+
+The game opens on **Map** with the terrain, story tiles and card row in view. **Table** gives a straight overhead view of every player board. In a two-player game on a wide screen, the trays sit left and right to make the most of the display. Select **Seat** to look across the lodge.
+
+| Action | Pointer or touch | Keyboard |
+| --- | --- | --- |
+| Move around the table | Drag with one finger or use the arrows in Controls | Focus the table and use the arrow keys |
+| Zoom | Pinch, scroll over a piece or use + and − | + or − |
+| Reset the current view | Fit | 0 or Home |
+| Turn the camera | Shift-drag, right-drag or drag in Look around | 5 opens Look around, then use the arrow keys |
+| Switch views | Use the header or Controls | 1 Seat, 2 Map, 3 My board, 4 Table, 5 Look around |
+| Inspect another board | Hover over a name or wooden tray to preview it. Select it for a close look. | Tab to a player and press Enter. [ and ] cycle through seats. |
+| Review your cards | Select **Hand** or one of your cards. Choose a thumbnail or use the arrows to flip through your hand. | H opens or closes your hand. ← and → move between cards. |
+| Return to the previous view | Back to play | Esc |
+
+Select a story to check its requirements. Open **Journal** to revisit a public position. Your hand returns when you leave replay. M toggles local sounds, R toggles reduced motion and W waves. The browser remembers your sound, motion, graphics and guide language preferences where storage is available. Microphone access always starts off.
+
+### Learn at the table
+
+Select **Learn** or press T to open the nine-step tutorial in English or Traditional Chinese. Follow the gold markers or use the matching actions in the panel. Choose a story, take an adjacent pair, pay for a route from home, pitch a practice camp and visit another player's tray. You can go back, restart or leave at any time. The field guide also covers the five core rules in both languages. The rest of the interface is primarily English.
+
+The tutorial uses the public map with a separate set of example cards and camps. It sends no game moves and leaves the current practice save untouched. Offline bots wait while you practise. A shared room keeps playing and a **Your turn** prompt offers a quick return. A pending choice survives the tutorial if the live position has stayed the same.
 
 Local practice saves one unfinished game in browser storage when allowed. Keep the file at the same path in the same browser. Starting a different game replaces that save. Practice uses local bots and has no microphone or network connection.
 
@@ -45,6 +68,13 @@ The native relay uses port 3459 by default. The in-game friends panel opens with
     node tools/dewan/practice/simulate.cjs 100
     godot --headless --path rooms/lantern-bay/bay --script tools/dewan/practice/native.gd
     node tools/dewan/practice/build.cjs Dewan-Riverwatch.html
+
+For the optional browser checks, make Playwright available to Node and set CHROMIUM_PATH to an installed Chromium executable if needed. The first command tests a local file in offline mode, including the nine physical tutorial targets, public board previews, card selection, replay and phone layouts. The second starts a temporary loopback room with a guest and verifies that practising leaves the game revision unchanged. Screenshots go under the ignored build folder.
+
+    node tools/dewan/check-table.cjs Dewan-Riverwatch.html tools/dewan/build/checks --all-seats
+    node tools/dewan/check-table.cjs Dewan-Riverwatch.html tools/dewan/build/room --web
+
+The tap and button alternatives follow [W3C guidance for dragging movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements). The practice sequence follows [Microsoft's guidance on interactive, repeatable tutorials](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/109).
 
 The simulator includes 13 scenario and seat-count combinations. It checks final scoring, private hands and card conservation. The browser build requires only the checked-in files. The Riverwatch Blender scene is in tools/dewan/lodge. Its modeling script can regenerate the hall and GLB using Blender 4.3.2. The other import helpers are a record of how the runtime files were converted from earlier asset workspaces. They are optional, and depend on the original v4, v6 and v8 intermediate export folders. The shipping game uses the processed meshes and face art directly.
 
