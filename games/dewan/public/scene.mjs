@@ -4,26 +4,32 @@ import {GLTFLoader} from '/bay/lib/examples/jsm/loaders/GLTFLoader.js';
 import {Tween,Group,Easing} from '@tweenjs/tween.js';
 import {createCrew} from './crew.mjs';
 import {foley} from './foley.mjs';
+import {mapLayout,preset,poseAt,moveCamera,turnCamera,interpolate,trayRadius} from './navigation.mjs';
+import {gestureInput} from './controls.mjs';
 
-const PI=Math.PI,tau=2*PI,d=Math.sqrt(3),V=(...x)=>new T.Vector3(...x);
+const PI=Math.PI,tau=2*PI,V=(...x)=>new T.Vector3(...x);
 const art=name=>'/games/dewan/art/'+name;
 const pos=[-5.32,-3.816,-2.32,-.686,.976,2.625,4.277,5.82],ang=[0,48,90,48,90,48,90,0],colours=[2,1,0,3];
 const zOf={H:.302,W:.209,M:.322,B:.302,G:.29,D:.256,V:.299,L:.365};
-const silk=['#39dbc6','#f37065','#ffc560','#bc8de6'];
 export function mount(host,api,first,settings,click,ready,onMicChange,inspect){
  const canvas=document.createElement('canvas');
+ canvas.tabIndex=0;canvas.setAttribute('aria-label','Dewan 3D table. Arrow keys pan, plus and minus zoom, 0 resets this view. All actions are also in the panel.');
  const context=canvas.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance'});
  if(!context){ready(new Error('WebGL 2 unavailable'));return null}
  const renderer=new T.WebGPURenderer({canvas,context,forceWebGL:true,antialias:true,powerPreference:'high-performance'});
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(49,1,.9,3500);
  const geometry=new Set(),materials=new Set(),textures=new Set(),tweens=new Group();
- const hold=x=>{(x.isTexture?textures:x.isMaterial?materials:geometry).add(x);return x};
+ const hold=x=>{
+  if(dead)x.dispose();
+  else (x.isTexture?textures:x.isMaterial?materials:geometry).add(x);
+  return x;
+ };
  const loader=new GLTFLoader(),tl=new T.TextureLoader(),meshes={},trays=[],ink={},printed={};
- const map=new T.Group(),props=new T.Group(),hints=new T.Group(),root=new T.Group();
+ const map=new T.Group(),props=new T.Group(),hints=new T.Group(),preview=new T.Group(),root=new T.Group();
  const ray=new T.Raycaster(),mouse=new T.Vector2(),audio=foley(camera,settings);
  const seats=Array.from({length:first.n},(_,i)=>{const yaw=-i*tau/first.n;return {x:85*Math.sin(yaw),z:85*Math.cos(yaw),yaw}});
- let game=first,spot=Math.max(0,first.me),crew,mode='seat',hover=[],plan,roll=0,pitch=0,zoom=1;
- let dead=false,loaded=false,need=true,paused=false,key,camMove,observer,frame,prior=0,last=0,focus=V(),pin,selection=[];
+ let game=first,spot=Math.max(0,first.me),crew,mode=api.setup?'seat':'map',hover=[],plan,lesson=[],selected,trail=[];
+ let dead=false,loaded=false,need=true,key,camMove,observer,frame,prior=0,last=0,selection=[],pose;
  const now=()=>performance.now(),render=()=>need=true;
  const here=(i,x,y,z)=>V(x,y,z).applyAxisAngle(V(0,1,0),seats[i].yaw);
  const place=(obj,parent,point,yaw=0,size=1)=>{obj.position.copy(point);obj.rotation.y=yaw;obj.scale.setScalar(size);parent.add(obj);return obj};
@@ -43,6 +49,7 @@ export function mount(host,api,first,settings,click,ready,onMicChange,inspect){
   if(!r.ok)throw Error('Missing '+name);
   const buf=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const obj=(await loader.parseAsync(buf,'')).scene;
+  if(dead){watch(obj);return}
   const mats=new Map();
   for(const node of [...obj.children]){
    const tag=node.userData;
@@ -91,6 +98,7 @@ export function mount(host,api,first,settings,click,ready,onMicChange,inspect){
  }
  async function lodge(){
   const hall=(await loader.loadAsync(art('riverwatch.glb'))).scene;watch(hall);
+  if(dead)return;
   const grain=noise(true),felt=noise(false);
   hall.scale.setScalar(100);
   hall.traverse(m=>{
@@ -132,15 +140,28 @@ export function mount(host,api,first,settings,click,ready,onMicChange,inspect){
   renderer.shadowMap.enabled=!settings.low;renderer.shadowMap.type=T.PCFShadowMap;
  }
  const ringGeo=hold(new T.RingGeometry(.875,1,50)),spots=new Map();
- function circle(point,r,colour){
-  if(!spots.has(colour))spots.set(colour,hold(new T.MeshBasicMaterial({color:colour,side:T.DoubleSide,depthTest:false,transparent:true,opacity:.91})));
-  const obj=place(new T.Mesh(ringGeo,spots.get(colour)),hints,point,0,r);obj.rotation.x=-PI/2;obj.renderOrder=23;return obj;
+ const pin=host.querySelector('.dw-pin'),projected=V();
+ let pinned;
+ function positionPin(){
+  if(!pin)return;
+  pin.hidden=!pinned;
+  if(!pinned)return;
+  projected.copy(pinned.p).project(camera);
+  pin.hidden=projected.z>1||projected.z< -1||Math.abs(projected.x)>.97||projected.y>.92||projected.y< -1;
+  if(!pin.hidden){
+   pin.style.left=(1+projected.x)*50+'%';
+   pin.style.top=(1-projected.y)*50+'%';
+  }
  }
- const low=(a)=>Math.min(...a),high=(a)=>Math.max(...a);
- const xs=first.cells.map(c=>d*c.x),zs=first.cells.map(c=>c.y);
- const ox=(low(xs)+high(xs))/2,oz=(low(zs)+high(zs))/2;
- const f=Math.min(4.18,62/(high(xs)-low(xs)+2.5),67/(high(zs)-low(zs)+2.5));
- const cell=(i,extra=0)=>V((xs[i]-ox)*f,zOf[game.cells[i].t]*f+extra+.05,(zs[i]-oz)*f);
+ function inkFor(colour){
+  if(!spots.has(colour))spots.set(colour,hold(new T.MeshBasicMaterial({color:colour,side:T.DoubleSide,depthTest:false,depthWrite:false,transparent:true,opacity:.95})));
+  return spots.get(colour);
+ }
+ function circle(point,r,colour,parent=hints){
+  const obj=place(new T.Mesh(ringGeo,inkFor(colour)),parent,point,0,r);obj.rotation.x=-PI/2;obj.renderOrder=23;return obj;
+ }
+ const layout=mapLayout(first),f=layout.unit;
+ const cell=(i,extra=0)=>V(layout.place[i].x,zOf[game.cells[i].t]*f+extra+.05,layout.place[i].z);
  function terrain(){
   map.clear();
   game.tiles.forEach((tile,k)=>{
@@ -160,22 +181,71 @@ export function mount(host,api,first,settings,click,ready,onMicChange,inspect){
    }
   });
  }
- const b=2.69,boardR=62.8;
+ const b=2.69,boardR=trayRadius;
  const seatpt=(i,x,y,z)=>here(i,b*x,b*y,boardR+b*z);
  const storypt=k=>V(-38,.08,(k-2.5)*7.61),cardpt=k=>V(38,.08,(k-3)*5.92);
  const coin=hold(new T.CylinderGeometry(1.44,1.46,.23,32)),gold=hold(new T.MeshStandardMaterial({color:0xffca60,metalness:.37}));
  const active=hold(new T.MeshBasicMaterial({color:0xffdc78})),turnGeo=hold(new T.BoxGeometry(13,.072,.25));
- let pathTube;
- function mark(choices,choice){
-  hover=choices;plan=choice;
+ const stroke=hold(new T.BoxGeometry(1,.035,1)),cream='#fff4ce',copper='#ffc751',mint='#72ffe3';
+ function line(parent,p,yaw,w,h,colour){
+  const o=place(new T.Mesh(stroke,inkFor(colour)),parent,p,yaw);
+  o.scale.set(w,1,h);o.renderOrder=22;
+ }
+ function underline(parent,target,tint){
+  const {type,id}=target;
+  if(type==='cell'){
+   circle(cell(id,.18),f*.73,tint,parent);
+   return;
+  }
+  const item=selection.find(item=>type===item.type&&id===item.id);
+  if(!item)return;
+  const {p,w,d,yaw}=item,length=Math.min(w,d)*.27,thick=Math.max(.21,length*.11);
+  const center=p.clone();center.y+=.23;
+  const pt=(x,z)=>V(x,0,z).applyAxisAngle(V(0,1,0),yaw).add(center);
+  for(const i of [-1,1])for(const j of [-1,1]){
+   line(parent,pt((w-length)*i/2,d*j/2),yaw,length,thick,tint);
+   line(parent,pt(w*i/2,(d-length)*j/2),yaw,thick,length,tint);
+  }
+ }
+ function highlight(item,route){
   if(!loaded)return;
+  const key=item&&item.type+' '+item.id+' '+(route?.path?.join(',')||'');
+  if(selected===key)return;
+  selected=key;preview.clear();
+  if(item){
+   underline(preview,item,mint);
+   if(route?.path)route.path.slice(1).forEach((id,j)=>{
+    const a=cell(route.path[j],.7),b=cell(id,.7),v=b.clone().sub(a);
+    line(preview,a.lerp(b,.5),-Math.atan2(v.z,v.x),Math.hypot(v.x,v.z),.22,mint);
+   });
+  }
+  render();
+ }
+ let pathTube;
+ function mark(choices,choice,targets=[]){
+  if(dead)return;
+  hover=choices;plan=choice;lesson=targets;
+  if(!loaded)return;
+  highlight(null);
   hints.clear();if(pathTube){pathTube.dispose();pathTube=null}
   const marked=new Set(choices);
-  for(const i of marked)circle(cell(i,.22),.65*f,choice?.path?.at(-1)===i?'#ffce54':'#fffde4');
+  for(const i of marked)circle(cell(i,.22),.65*f,choice?.path?.at(-1)===i||choice?.k===i?copper:cream);
+  if(choice?.kind==='story')underline(hints,{type:'market',id:choice.k},copper);
+  if(choice?.kind==='take'||choice?.kind==='anchor'){
+   const pair=choice.kind==='take';
+   for(const j of pair?[choice.k,choice.k+1]:[choice.k-1,choice.k,choice.k+1]){
+    underline(hints,{type:'terrain',id:j},pair||j===choice.k?copper:cream);
+   }
+  }
+  for(const item of targets)underline(hints,item,copper);
+  const target=targets[0];
+  pinned=target&&selection.find(item=>item.type===target.type&&item.id===target.id);
+  if(pin&&pinned)pin.textContent=target.number;
+  positionPin();
   if(choice?.path?.length>1){
    const points=choice.path.map(i=>cell(i,1.1));
    pathTube=new T.TubeGeometry(new T.CatmullRomCurve3(points),points.length*10,.14,6,false);
-   const obj=new T.Mesh(pathTube,active);hints.add(obj);
+   const obj=new T.Mesh(pathTube,inkFor(copper));obj.renderOrder=19;hints.add(obj);
    for(const v of points)circle(v,.78,'#ffd062');
   }
   render();
@@ -215,14 +285,21 @@ export function mount(host,api,first,settings,click,ready,onMicChange,inspect){
   ride.push(move);
  }
  function refresh(g,reset=false){
+  if(dead)return;
   if(!loaded){game=g;return}
+  if(settings.reduced&&camMove)view(mode,spot,true,trail);
   const previous=game,old=game.rev;game=g;crew?.sync(g);
-  if(old===game.rev&&previous.replay===g.replay&&!reset)return;
+  if(old===game.rev&&previous.replay===g.replay&&previous.me===g.me&&!reset)return;
   props.clear();selection=[];for(const k of ride){k.stop();tweens.remove(k)}ride.length=0;
-  const cue=!reset&&!settings.reduced&&!g.replay&&!previous.replay&&old+1===g.rev?g.last:null;
+  const action=!reset&&!g.replay&&!previous.replay&&old+1===g.rev?g.last:null;
+  const cue=settings.reduced?null:action;
+  if(settings.reduced&&action&&['place','story','take','store'].includes(action.kind)){
+   const p=action.kind==='place'?cell(action.path.at(-1)):here(action.i,0,0,boardR);
+   audio.sound(action.kind==='place'?'agent':'card',p.x,p.z);
+  }
   if(reset||g.cells.some((c,i)=>previous.cells[i].t!==c.t))terrain();
   if(cue)crew?.gesture(g.players[cue.i].pid);
-  const hit=(p,r,type,id)=>selection.push({p,r,type,id});
+  const hit=(p,r,type,id,w=r*2,d=w,yaw=0,owner)=>selection.push({p,r,type,id,w,d,yaw,owner});
   for(const c of g.cells){
    const q=cell(c.i);shade(q.x+.29,.024,q.z+.34,f*3.24,f*3.14);
    hit(cell(c.i),1.02*f,'cell',c.i);
@@ -238,7 +315,7 @@ export function mount(host,api,first,settings,click,ready,onMicChange,inspect){
    const middle=here(i,0,0,boardR+.64);
    shade(middle.x+.19,.026,middle.z+.24,42.8,22,yaw,'box');
    place(trays[k].clone(),props,here(i,0,0,boardR),yaw,b);
-   hit(here(i,0,1,boardR),10,'board',i);
+   hit(here(i,0,1,boardR),23,'board',i,42,20.5,yaw,i);
    if(g.first===i)place(new T.Mesh(coin,gold),props,seatpt(i,7.74,.073,-1.84),yaw);
    if(g.turn===i)place(new T.Mesh(turnGeo,active),props,here(i,0,.08,boardR-10.3),yaw);
    for(let j=0;j<p.berries;j++)place(meshes.Fruit.clone(),props,seatpt(i,-7.5-.7*(j%2),.17,-1.9+Math.floor(j/2)*.7),yaw,1.89);
@@ -268,7 +345,7 @@ export function mount(host,api,first,settings,click,ready,onMicChange,inspect){
      animate(o,[storypt(cue.slot<0?5:cue.slot)],30,710,8,'card');
     }
     else if(cue?.completed.includes(s.id))animate(o,[loc(.517)],cue.kind==='place'?1020:540,390,.025,'slide');
-    hit(o.position,4.5,'story',s.id);
+    hit(loc(s.done?1.079:.517),4.5,'story',s.id,8.55,9.65,yaw,i);
    }
    for(const s of p.stored){
     const j=2+2*s.slot;
@@ -279,6 +356,7 @@ export function mount(host,api,first,settings,click,ready,onMicChange,inspect){
    for(let j=0;j<count;j++){
     const own=game.me===i&&p.hand;
     const o=place(paper('card',own?'TC-'+p.hand[j]:'compass'),props,seatpt(i,(j-(count-1)/2)*Math.min(1.76,13/count),.08+.022*j,5.45),yaw,2.15);
+    if(own)hit(o.position.clone(),3,'inspect',j,3.88,5.87,yaw,i);
     if(!own)o.rotation.z=PI;
     if(cue?.kind==='take'&&cue.i===i&&j>=p.count-2)animate(o,[cardpt(cue.slot+j-p.count+2)],70*(j+3-p.count),590,7.8,'card');
    }
@@ -286,12 +364,12 @@ export function mount(host,api,first,settings,click,ready,onMicChange,inspect){
   for(let j=0;j<g.market.length;j++){
    shade(-37.7,.03,storypt(j).z+.21,10.1,8.65,0,'box');const id=g.market[j],o=place(paper('story',id),props,storypt(j),PI/2,2.4);
    if(cue?.kind==='story'&&cue.slot===j)animate(o,[storypt(5)],350,480,3,'card');
-   hit(o.position,4.1,'market',j);
+   hit(storypt(j),4.1,'market',j,9.35,7.55);
   }
   for(let j=0;j<g.row.length;j++){
    shade(38.19,.03,cardpt(j).z+.21,9.8,6.52,0,'box');const o=place(paper('card','TC-'+g.row[j]),props,cardpt(j),-PI/2,3.32);
    if(cue?.kind==='take'&&j>=cue.slot&&j<=cue.slot+1)animate(o,[cardpt(6)],320+(j-cue.slot)*86,480,3.5,'card');
-   hit(o.position,3.25,'terrain',j);
+   hit(cardpt(j),3.25,'terrain',j,9.28,5.8);
   }
   for(const story of [false,true]){
    const pt=story?storypt(5):cardpt(6),cnt=story?g.pileCount:g.drawCount;
@@ -300,71 +378,92 @@ export function mount(host,api,first,settings,click,ready,onMicChange,inspect){
     place(obj,props,pt.clone().add(V(0,(j+1)*(story?.252:.145),0)),PI/2+.027*sin(j*453),story?2.4:3.32);
     obj.rotation.z=PI;
    }
-   if(story&&cnt)hit(pt,4.4,'market',-1);
+   if(story&&cnt)hit(pt.clone().add(V(0,Math.min(cnt,10)*.252,0)),4.4,'market',-1,9.35,7.55);
   }
-  mark(hover,plan);render();
+  mark(hover,plan,lesson);render();
  }
  const sin=Math.sin;
- function aim(){
-  camera.lookAt(focus);camera.rotateY(roll);camera.rotateX(pitch);camera.zoom=zoom;camera.updateProjectionMatrix();camera.updateMatrixWorld();render();
+ function aim(next){
+  pose=next;
+  const eye=poseAt(next);
+  camera.position.set(eye.x,eye.y,eye.z);
+  // Euler orientation retains the selected seat's "up" at exactly 90°.
+  camera.rotation.set(-next.pitch,next.yaw,0,'YXZ');
+  camera.fov=next.fov;camera.zoom=next.zoom;
+  camera.updateProjectionMatrix();camera.updateMatrixWorld();positionPin();render();
  }
- function view(name=mode,index=spot,instant=false){
-  inspect(null);mode=name;spot=index;roll=0;pitch=0;zoom=1;
-  const h=(x,y,z)=>here(spot,x,y,z),aspect=camera.aspect,adjust=Math.max(1,1.08/aspect);
-  let a=h(0,59,117),c=h(0,6.5,6),fov=Math.max(52,Math.min(69,79/aspect));
-  if(mode==='seat'&&aspect<1){a=h(0,79,124);fov=66}
-  if(mode==='map'){a=h(0,83*adjust,13*adjust);c=V(0,0,0);fov=53}
-  if(mode==='survey'){a=h(0,159*adjust,34*adjust);c=V(0,0,0);fov=58}
-  if(mode==='board'){a=h(0,32*adjust,boardR+14*adjust);c=h(0,0,boardR+2);fov=49}
-  if(mode==='look'){a=h(0,42,99);c=h(0,28,-54);fov=65}
-  if(mode==='market'){a=V(-37,56*adjust,16*adjust);c=V(-37,0,0);fov=56}
-  if(camMove){camMove.stop();tweens.remove(camMove)}
-  const start=camera.position.clone(),target=focus.clone(),z=camera.fov;
-  function apply(t){camera.position.lerpVectors(start,a,t);focus.lerpVectors(target,c,t);camera.fov=z+(fov-z)*t;aim()}
-  if(instant||settings.reduced||!loaded)apply(1);
-  else camMove=new Tween({t:0},tweens).to({t:1},535).easing(Easing.Cubic.InOut).onUpdate(s=>apply(s.t)).start(now());
+ function interrupt(){
+  if(!camMove)return;
+  camMove.stop();tweens.remove(camMove);camMove=null;
+  if(pose.eye&&mode!=='look'||!pose.eye&&mode==='look')aim(preset(layout,camera.aspect,mode,spot,trail));
+ }
+ function view(name=mode,index=spot,instant=false,path=[],snapshot){
+  if(dead)return;
+  inspect(null);highlight(null);interrupt();
+  mode=name;spot=index;trail=path;gestures.reset();
+  const dest=snapshot?.aspect===camera.aspect?snapshot.pose:preset(layout,camera.aspect,mode,spot,trail);
+  if(instant||settings.reduced||!loaded||!pose){aim(dest);return}
+  const start=pose,travel=Math.hypot(dest.x-start.x,dest.z-start.z);
+  const duration=(api.catalog.dewan?.camera?.transition??.35)*1000*(1+Math.min(.85,travel/106));
+  camMove=new Tween({t:0},tweens).to({t:1},duration).easing(Easing.Cubic.InOut)
+   .onUpdate(({t})=>aim(interpolate(start,dest,t))).onComplete(()=>{camMove=null}).start(now());
  }
  function resize(){
   const w=host.clientWidth||1,h=host.clientHeight||1;
   renderer.setPixelRatio(Math.min(devicePixelRatio,settings.low?1:1.35,Math.sqrt(2500000/w/h)));
-  renderer.setSize(w,h,false);camera.aspect=w/h;view(mode,spot,true);
+  renderer.setSize(w,h,false);
+  if(camera.aspect!==w/h||!pose||!loaded){
+   camera.aspect=w/h;view(mode,spot,true,trail);
+  }else render();
  }
+ const tablePlane=new T.Plane(V(0,1,0)),point=V();
  function pick(e){
   const rect=canvas.getBoundingClientRect();mouse.set((e.clientX-rect.left)*2/rect.width-1,1-(e.clientY-rect.top)*2/rect.height);
   ray.setFromCamera(mouse,camera);
-  const pt=V(),hits=[];
+  let best,cost=Infinity;
   for(const item of selection){
-   if(ray.ray.intersectPlane(new T.Plane(V(0,1,0),-item.p.y),pt)){
-    const delta=pt.distanceTo(item.p);
-    if(delta<=item.r)hits.push([delta/item.r+(item.type==='board'?.8:0),item]);
-   }
+   tablePlane.constant=-item.p.y;
+   if(!ray.ray.intersectPlane(tablePlane,point))continue;
+   const dx=point.x-item.p.x,dz=point.z-item.p.z,s=Math.sin(item.yaw),c=Math.cos(item.yaw);
+   const delta=item.type==='cell'?Math.hypot(dx,dz)/item.r:
+     Math.max(Math.abs(dx*c-dz*s)*2/item.w,Math.abs(dx*s+dz*c)*2/item.d);
+   if(delta>1)continue;
+   // The overhead overview opens the whole tray. In close-up, its printed
+   // stories and the viewer's own hand become independent hit targets.
+   const priority=lesson.some(t=>t.type===item.type&&t.id===item.id)?-3:
+    item.type==='board'?(mode==='survey'?-1.1:1):0;
+   if(delta+priority<cost){cost=delta+priority;best=item}
   }
-  return hits.sort((a,b)=>a[0]-b[0])[0]?.[1]
+  return best;
  }
- canvas.onpointerdown=e=>{audio.enable();inspect(null);pin={x:e.clientX,y:e.clientY,roll,pitch};canvas.setPointerCapture(e.pointerId)};
- canvas.onpointermove=e=>{
-  if(!pin){
-   if(e.pointerType==='mouse'){
-    const item=pick(e);inspect(item?.type==='cell'?item.id:null);
-    canvas.style.cursor=item?'pointer':'grab';
-   }
-   return;
-  }
-  const dx=e.clientX-pin.x,dy=e.clientY-pin.y;
-  if(Math.abs(dx)+Math.abs(dy)>5){pin.drag=true;roll=pin.roll+dx*.005;pitch=T.MathUtils.clamp(pin.pitch+dy*.005,-1.1,1.24);aim()}
- };
- canvas.onpointerleave=()=>inspect(null);
- canvas.onpointerup=e=>{
-  if(pin&&!pin.drag){const item=pick(e);if(item)click(item.type,item.id)}
-  pin=null;
- };
- canvas.onpointercancel=()=>pin=null;
- canvas.onwheel=e=>{e.preventDefault();zoom=T.MathUtils.clamp(zoom*Math.exp(-e.deltaY*.001),.6,3.9);aim()};
+ const center={x:0,y:0};
+ function drag(from,to,factor){
+  if(!pose||!loaded)return;
+  interrupt();inspect(null);highlight(null);
+  aim(moveCamera(pose,camera.aspect,from,to,factor,mode==='look'));
+ }
+ function turn(dx,dy){
+  if(!pose||!loaded)return;
+  interrupt();inspect(null);highlight(null);
+  aim(turnCamera(pose,dx,dy,mode==='look'));
+ }
+ function zoom(n,where=center){drag(where,where,n)}
+ function pan(direction){
+  const [x,y]={left:[-1,0],right:[1,0],up:[0,1],down:[0,-1]}[direction];
+  if(mode==='look')turn(-x*.15,y*.1);
+  else drag({x:x*.22,y:y*.22},center);
+ }
+ const gestures=gestureInput(canvas,{
+  start(){audio.enable();canvas.focus({preventScroll:true})},
+  tap(e){const item=pick(e);if(item)click(item.type,item.id,item.owner)},
+  hover(e){const item=e?pick(e):null;inspect(item,e);return !!item},
+  drag,turn,zoom,looking:()=>mode==='look'
+ });
  function loop(t){
   if(dead)return;
   frame=requestAnimationFrame(loop);
   if(document.hidden)return;
-  tweens.update(t);
+  tweens.update(t,false);
   if(settings.software&&t-last<150)return;
   if(need||(!settings.reduced&&!settings.software&&t-last>(settings.low?82:35))){
    crew?.update(t/1000,Math.min(.09,(t-prior)/1000),mode==='survey',settings.reduced);
@@ -374,21 +473,30 @@ export function mount(host,api,first,settings,click,ready,onMicChange,inspect){
  }
  function dispose(){
   if(dead)return;
-  dead=true;observer?.disconnect();cancelAnimationFrame(frame);tweens.removeAll();crew?.dispose();audio.dispose();
+  dead=true;observer?.disconnect();gestures.dispose();cancelAnimationFrame(frame);tweens.removeAll();crew?.dispose();audio.dispose();
   canvas.remove();pathTube?.dispose();key?.shadow.dispose();
-  for(const a of [geometry,materials,textures])for(const x of a)x.dispose();
+  for(const a of [geometry,materials,textures]){for(const x of a)x.dispose();a.clear()}
   renderer.dispose();
  }
  async function init(){
-  await renderer.init();if(dead)return;const gl=renderer.backend?.gl,ext=gl?.getExtension("WEBGL_debug_renderer_info");if(ext&&/swiftshader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))){settings.low=true;settings.software=true}
-  scene.add(root);root.add(map,props,hints);
-  await Promise.all([lodge(),...['story','card','boards','world'].map(model),createCrew({THREE:T,GLTFLoader,scene,api,seats,g:first,pid:api.st.you,camera,onMicChange}).then(c=>crew=c)]);
+  await renderer.init();
+  if(dead){renderer.dispose();return}
+  const gl=renderer.backend?.gl,ext=gl?.getExtension("WEBGL_debug_renderer_info");
+  if(ext&&/swiftshader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))){settings.low=true;settings.software=true}
+  scene.add(root);root.add(map,props,hints,preview);
+  await Promise.all([lodge(),...['story','card','boards','world'].map(model),
+   createCrew({THREE:T,GLTFLoader,scene,api,seats,g:first,pid:api.st.you,camera,onMicChange:()=>{if(!dead)onMicChange()}})
+    .then(c=>{if(dead)c?.dispose();else crew=c})]);
   if(dead){crew?.dispose();return}
   host.prepend(canvas);resize();observer=new ResizeObserver(resize);observer.observe(host);
   loaded=true;refresh(game,true);loop(now());ready();
  }
- init().catch(e=>{if(!dead){console.error(e);ready(e)}});
- return {dispose,mark,view,sync:refresh,unlock:audio.enable,mode:()=>mode,zoom(n){zoom=T.MathUtils.clamp(n*zoom,.6,4);aim()},
+ init().catch(e=>{if(!dead){console.error(e);dispose();ready(e)}});
+ return {dispose,mark,view,sync:refresh,unlock:audio.enable,mode:()=>mode,zoom,pan,highlight,
+  feedback:kind=>audio.sound(kind),
+  reset:()=>view(mode,spot,false,trail),
+  save:()=>pose&&{mode,index:spot,pose:camMove?preset(layout,camera.aspect,mode,spot,trail):pose,trail,aspect:camera.aspect},
+  restore:s=>view(s.mode,s.index,false,s.trail,s),
   wave(){crew?.wave()},mic:v=>crew?.mic(v),mute:v=>crew?.mute(v),mutePlayer:(id,v)=>crew?.mutePlayer(id,v),
   quality(){renderer.shadowMap.enabled=!settings.low;resize()},get micOn(){return !!crew?.micOn}};
 }
