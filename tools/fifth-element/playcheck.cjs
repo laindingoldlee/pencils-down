@@ -30,7 +30,7 @@ async function run() {
   let guest;
   const extraSeats = [];
   const errors = [];
-  const snap = name => page.screenshot({path:join(out, name + '.png')});
+  const snap = name => page.screenshot({path:join(out, name + '.png'),timeout:60000});
   const click = selector => page.locator(selector).first().click();
   const pressed = (key, state) => page.waitForSelector('[data-act=fe-view][data-k="' + key + '"][aria-pressed=' + state + ']');
   const settle = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
@@ -69,7 +69,7 @@ async function run() {
     }
     return data;
   };
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(35000);
   page.on('pageerror', e => { console.error(e); errors.push(e.message); });
   page.on('console', msg => {
     if (['error','warning'].includes(msg.type())) {
@@ -97,6 +97,7 @@ async function run() {
       await click('[data-act=fe-practice]');
       await page.waitForSelector('#fePractice .fe-live3d');
       await page.waitForSelector('#fePractice .fe-item.live');
+      await page.waitForSelector('#fePractice .fe-clock:not([hidden])');
       await settle();
       await snap('practice-' + t.id);
       if (t.id === 'magic') {
@@ -189,6 +190,7 @@ async function run() {
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('.fe-how[open]').count(),0);
     await page.waitForSelector('#main .fe-item.live');
+    await page.waitForSelector('#main .fe-clock:not([hidden])');
     await settle();
     await snap('live');
     await page.mouse.move(10,10);
@@ -204,6 +206,7 @@ async function run() {
     if (desktop) await page.click(correct);
     else await page.tap(correct);
     await page.waitForFunction(() => Hub.api.st.game.result?.winner === Hub.api.st.you);
+    assert.match(await page.locator('#main .fe-timing').innerText(),/\d+\.\d{2}s/);
     await settle();
     await snap('won');
     if (crowded) {

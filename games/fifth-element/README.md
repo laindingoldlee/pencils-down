@@ -4,6 +4,10 @@ In **Game settings**, choose an item set and select **Practice** to try 20 cards
 
 Pick the piece shown in its own color. If neither color matches, eliminate both shapes and both colors and take the only remaining piece.
 
+Live cards have a 20-second countdown. The clock turns amber for the last three seconds. Practice measures elapsed time with no deadline. Both clocks sit beside the prompt in the angled, overhead and 2D views.
+
+The result shows the winner’s reaction time and your own attempt. A correct pick up to 100 ms behind the winner shows **Near miss** and the exact difference. It counts toward reaction statistics without awarding a second card. The last result remains below the next prompt, including after a reconnect. Your individual gap and final near-miss count are personal.
+
 | Action | Input |
 | --- | --- |
 | Pick a piece | Tap, press the mouse button, use 1–5 or activate a focused piece |
@@ -30,6 +34,9 @@ From the repository root run `npm test -- fifth-element` for model, input, card 
 ```sh
 node tools/fifth-element/playcheck.cjs --all --round --crowded
 node tools/fifth-element/playcheck.cjs --desktop
+node tools/fifth-element/check-timing.cjs
 ```
 
 The first command checks every theme with reduced motion and emulated touch, plays a full solo round and joins a room with up to 20 seats. The desktop run checks mouse input, camera controls and deliberate graphics context loss with a successful follow-up pick. Captures stay under the ignored `tools/fifth-element/checks/` directory.
+
+The timing check simulates two closely spaced picks in a private loopback room. It checks the live clock, personal gap, next-card recap, wrong answers, touch targets and final count at desktop and mobile sizes.

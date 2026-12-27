@@ -64,7 +64,16 @@ function boardHTML(t, practice) {
         ${practice ? '' : deckHTML}
         <div class="fe-cardwrap" id="${practice ? 'prCard' : 'feCardWrap'}" aria-live="polite" aria-atomic="true"></div>
       </div>
-      <div class="fe-msg" id="${practice ? 'prMsg' : 'feMsg'}" role="status"></div>
+      <div class="fe-msg">
+        <div class="fe-call">
+          <div class="fe-notice" id="${practice ? 'prMsg' : 'feMsg'}" role="status"></div>
+          <span class="fe-clock" role="timer" aria-live="off" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8.5"/><path d="M9 1.5h6M12 4V2m0 6v5l3 2"/></svg>
+            <b></b><span>${practice ? 'elapsed' : 'left'}</span>
+          </span>
+        </div>
+        <div class="fe-timing" role="status" aria-atomic="true" hidden></div>
+      </div>
       <div class="fe-items" id="feItems" role="group" aria-label="Pick an item with a tap or keys 1 to 5">
         ${t.items.map((it, i) => `<button type="button" class="fe-item idle" data-act="fe-pick" data-k="${i}" aria-keyshortcuts="${i + 1}" aria-label="${esc(it.name)}, ${esc(colorOf(it))}, key ${i + 1}" aria-disabled="true">
           <span class="fe-piece">${ico(it, it.color)}</span>
@@ -92,6 +101,9 @@ function unmount() {
 function mount(section, t) {
   unmount();
   surface = { section, root: section.querySelector('.fe-board'), t };
+  surface.clock = section.querySelector('.fe-clock');
+  surface.digits = surface.clock.querySelector('b');
+  surface.timing = section.querySelector('.fe-timing');
   setDisplay();
 }
 function setDisplay() {
@@ -198,7 +210,7 @@ async function pick(item) {
     L.wrong = { seq, item };
   } else if (!r.ok && r.late && r.ms != null) {
     // Someone beat you to it: remember your own time to show under the result.
-    L.lateTime = { seq, ms: r.ms, correct: r.correct, diff: r.ms - r.winnerMs };
+    L.lateTime = { seq, ms: r.ms, correct: r.correct, near: r.near };
   } else if (!r.ok) {
     // Too late (someone else got it) or not allowed: let them try again if the card is still up.
     if (H.st && H.st.game && H.st.game.seq === seq && !r.late) L.pickedSeq = -1;
@@ -226,6 +238,7 @@ function render(main, st) {
           <li>One item matches its usual color? Grab it first to win the card.</li>
           <li>If both colors are wrong, rule out the two shapes and both colors. Grab the remaining item.</li>
           <li>Pick once per card. A wrong pick costs a card from your pile.</li>
+          <li>The clock counts down until the card expires. A correct pick up to 100 ms behind the winner is a near miss. Your last time stays on the table for the next card.</li>
           <li>Use keys <b>1–5</b> to pick and <b>V</b> to change the camera. Use the three circles to show color names.</li>
         </ul>`, 'fe-how')}
         <span id="feHostCtl"></span>
@@ -340,48 +353,100 @@ function updateItems(st, g) {
   surface?.table?.refresh();
 }
 
+const seconds = ms => (ms / 1000).toFixed(2) + 's';
+
+function showClock(ms, countdown) {
+  const clock = surface?.clock;
+  if (!clock) return;
+  clock.hidden = !Number.isFinite(ms);
+  if (clock.hidden) return;
+  const tenths = Math.max(0, countdown ? Math.ceil(ms / 100) : Math.floor(ms / 100));
+  const text = (tenths / 10).toFixed(1) + 's';
+  if (surface.digits.textContent !== text) surface.digits.textContent = text;
+  clock.classList.toggle('urgent', countdown && tenths <= 30);
+}
+
+function liveClock(g) {
+  const now = H.now();
+  showClock(g.phase === 'card' && g.cardEndsAt != null ? g.cardEndsAt - now : null, true);
+  if (g.phase === 'ready' || g.phase === 'sudden') {
+    const left = Math.ceil((g.revealAt - now) / 1000);
+    H.setText('feSigil', left > 0 ? String(left) : '✦');
+  }
+}
+
+function showTiming(html) {
+  const timing = surface?.timing;
+  if (!timing) return;
+  timing.hidden = !html;
+  if (timing.innerHTML !== html) timing.innerHTML = html;
+}
+
+// Results persist for the next clue. Only the winner's time is public.
+// A late acknowledgement can arrive before the next server snapshot.
+function roundTiming(st, g, previous) {
+  const last = g.lastRound;
+  if (!last) return '';
+  const mine = last.mine || (L.lateTime?.seq === last.seq ? L.lateTime : null);
+  const won = last.winner === st.you;
+  const rows = [];
+  if (previous) rows.push('<span class="fe-last">Last</span>');
+  if (last.winner) {
+    const name = won ? 'You' : previous ? esc(H.nameOf(last.winner)) : 'Winner';
+    rows.push(`<span class="fe-split winner"><span class="fe-who" title="${name}">${name}</span><b>${seconds(last.ms)}</b></span>`);
+  }
+  if (!won && mine) {
+    rows.push(`<span class="fe-split ${mine.correct ? 'good' : 'bad'}">${mine.correct ? 'You' : 'Wrong'} <b>${seconds(mine.ms)}</b></span>`);
+    if (mine.correct && last.winner) {
+      const diff = mine.ms - last.ms;
+      const gap = diff < 1000 ? diff + ' ms' : seconds(diff);
+      rows.push(`<span class="fe-gap${mine.near ? ' nearmiss' : ''}">${mine.near ? 'Near miss ' : ''}+${gap}</span>`);
+    }
+  }
+  return last.winner || mine ? rows.join('') : '';
+}
+
 function updateMsg(st, g, t) {
   const el = document.getElementById('feMsg');
   if (!el) return;
-  const left = Math.max(0, g.revealAt - H.now());
   const names = pids => pids.map(pid => esc(pid === st.you ? 'You' : H.nameOf(pid)));
-  let html = '';
-  const sigil = document.getElementById('feSigil');
+  let html = '', timing = roundTiming(st, g, g.phase !== 'result');
   if (g.phase === 'sudden') {
-    html = `<span class="gold">Sudden death!</span><small>${names(g.sudden).join(' vs ')} · first correct click wins the game</small>`;
-    if (sigil) sigil.textContent = left > 0 ? String(Math.ceil(left / 1000)) : '✦';
+    html = '<span class="gold">Sudden death!</span>';
+    const tied = names(g.sudden).join(' vs ');
+    timing = `<span class="fe-explain">${tied.length > 25 ? g.sudden.length + ' tied players' : tied} · First correct pick wins</span>`;
   } else if (g.phase === 'ready') {
     if (g.seq === 0) {
-      html = 'Get ready<small>Match the color, or find what’s missing.</small>';
-      if (sigil) sigil.textContent = left > 0 ? String(Math.ceil(left / 1000)) : '✦';
+      html = 'Get ready';
+      timing = 'Match the color, or find what’s missing.';
     } else {
-      html = (g.pot > 0 ? `<span class="gold">Next card…</span><small>Cards from the last one carry over to whoever wins it</small>` : 'Next card…<small>&nbsp;</small>');
-      if (sigil) sigil.textContent = left > 0 ? String(Math.ceil(left / 1000)) : '✦';
+      html = g.pot > 0 ? '<span class="gold">Next card · Carryover</span>' : 'Next card…';
     }
   } else if (g.phase === 'card') {
-    const worth = g.pot > 1 ? `<small class="gold">Worth ${g.pot} cards!</small>` : '<small>&nbsp;</small>';
-    if (g.sudden && !g.sudden.includes(st.you)) html = `Sudden death<small>Only ${names(g.sudden).join(' and ')} can grab this one</small>`;
-    else if (g.locked.includes(st.you)) html = `<span class="bad">Wrong pick</span><small>Try again on the next card</small>`;
-    else html = 'Grab it!' + worth;
+    if (g.sudden && !g.sudden.includes(st.you)) {
+      html = 'Sudden death';
+      timing = '<span class="fe-explain">Only tied players can pick</span>';
+    } else if (g.locked.includes(st.you)) {
+      html = '<span class="bad">Wrong pick</span>';
+      timing = `${g.wrongMs == null ? '' : '<b>' + seconds(g.wrongMs) + '</b>'} Try again next card`;
+    } else {
+      html = g.pot > 1 ? `<span class="gold">Grab ${g.pot} cards!</span>` : 'Grab it!';
+    }
   } else if (g.phase === 'result' && g.result) {
     const r = g.result;
-    const ans = t.items[r.answer] ? esc(t.items[r.answer].name) : '';
+    const ans = esc(t.items[r.answer]?.name || '');
     if (r.winner) {
       const who = r.winner === st.you ? 'You' : esc(H.nameOf(r.winner));
-      const extra = r.cards > 1 ? ` · ${r.cards} cards` : '';
-      // Your own time, if you clicked just after the winner.
-      const lt = L.lateTime && L.lateTime.seq === g.seq && r.winner !== st.you ? L.lateTime : null;
-      const mine = !lt ? '' : !lt.correct ? ` · you picked the wrong one (${(lt.ms / 1000).toFixed(2)}s)`
-        : lt.diff <= 100 ? ` · <span class="nearmiss">Near miss!</span> You: ${(lt.ms / 1000).toFixed(2)}s`
-        : ` · You: ${(lt.ms / 1000).toFixed(2)}s`;
-      html = `<span class="${r.winner === st.you ? 'good' : ''}">${who} grabbed the ${ans}!</span><small>${(r.ms / 1000).toFixed(2)}s${extra}${mine}</small>`;
-    } else if (r.lost) {
-      html = `Nobody got it. It was the ${ans}.<small>That was the last card, so it’s discarded</small>`;
+      const extra = r.cards > 1 ? `<span aria-label="${r.cards} cards">×${r.cards}</span>` : '';
+      html = `<span class="fe-award${r.winner === st.you ? ' good' : ''}"><span class="fe-who">${who}</span><span class="fe-grabbed">grabbed the</span><span class="fe-answer">${ans}!</span>${extra}</span>`;
     } else {
-      html = `Nobody got it. It was the ${ans}.<small class="gold">The card carries over to the next winner</small>`;
+      html = `${r.why === 'time' ? 'Time’s up' : 'No winner'} · ${ans}`;
+      timing += r.lost ? '<span>Last card discarded</span>' : '<span>Card carries over</span>';
     }
   }
   if (el.innerHTML !== html) el.innerHTML = html;
+  showTiming(timing);
+  liveClock(g);
 }
 
 /* ---------- effects ---------- */
@@ -450,6 +515,8 @@ function reactionBoard(g, st) {
   if (!r.length) return '';
   const s = ms => (ms / 1000).toFixed(2) + 's';
   return `<div class="fe-react"><div class="eyebrow muted">Reaction times</div>
+    <div class="fe-recap">Your near misses <strong>${g.nearMisses || 0}</strong></div>
+    ${g.lastRound?.winner ? `<div class="fe-timing">${roundTiming(st,g,true)}</div>` : ''}
     <table><thead><tr><th></th><th>Player</th><th>Fastest</th><th>Average</th><th>Correct</th></tr></thead><tbody>
     ${r.map((x, i) => `<tr${x.pid === st.you ? ' class="me"' : ''}><td class="pl">${i === 0 ? '⚡' : i + 1}</td><td>${esc(H.nameOf(x.pid))}${x.pid === st.you ? ' <small>(you)</small>' : ''}</td><td class="t">${s(x.best)}</td><td>${s(x.avg)}</td><td>${x.n}</td></tr>`).join('')}
     </tbody></table></div>`;
@@ -507,7 +574,7 @@ function openPractice() {
   const t = theme((st && st.settings && st.settings.fifth && st.settings.fifth.theme) || undefined);
   if (!t.items || t.items.length !== 5) return;
   closePractice();
-  Object.assign(P, { on: true, t, deck: practiceDeck(), i: -1, right: 0, times: [], shownAt: 0, locked: true, timer: null });
+  Object.assign(P, { on: true, t, deck: practiceDeck(), i: -1, right: 0, times: [], shownAt: 0, locked: true, timer: null, clock: null, last: null });
   const d = document.createElement('dialog');
   d.id = 'fePractice';
   d.className = 'fe-practice';
@@ -529,6 +596,7 @@ function openPractice() {
 function closePractice() {
   if (!P.on) return;
   H.cancel(P.timer);
+  H.cancel(P.clock);
   P.on = false;
   unmount();
   const d = document.getElementById('fePractice');
@@ -547,23 +615,31 @@ function practiceItems(live, picked = null, answer = null) {
   surface?.table?.measure();
   surface?.table?.refresh();
 }
+function practiceClock() {
+  if (!P.on || P.locked) return;
+  showClock(performance.now() - P.shownAt, false);
+  P.clock = H.later(practiceClock, 100);
+}
 function nextPractice() {
   if (!P.on) return;
   P.i += 1;
   if (P.i >= P.deck.length) return practiceSummary();
   document.getElementById('prCount').textContent = `Card ${P.i + 1} of ${P.deck.length}`;
   document.getElementById('prCard').innerHTML = '<div class="fe-card back"><span class="sigil">✦</span></div>';
-  document.getElementById('prMsg').innerHTML = P.i ? 'Next card…' : 'Get ready<small>Match the color, or find what’s missing.</small>';
+  document.getElementById('prMsg').textContent = P.i ? 'Next card…' : 'Get ready';
+  showTiming(P.last || 'Match the color, or find what’s missing.');
   practiceItems(false);
   P.locked = true;
   P.timer = H.later(() => {
     if (!P.on) return;
     document.getElementById('prCard').innerHTML = faceHTML(P.t, P.deck[P.i].shows);
     document.getElementById('prMsg').innerHTML = 'Grab it!';
+    showTiming(P.last || '');
     foley.play('deal');
     practiceItems(true);
     P.shownAt = performance.now();
     P.locked = false;
+    practiceClock();
   }, P.i ? 900 + Math.random() * 700 : 1500);
 }
 function practicePick(i) {
@@ -571,13 +647,18 @@ function practicePick(i) {
   P.locked = true;
   const c = P.deck[P.i];
   const ms = performance.now() - P.shownAt;
+  H.cancel(P.clock);
+  showClock(null, false);
+  P.last = `<span class="fe-last">Last</span><span class="${i === c.answer ? 'good' : 'bad'}">${i === c.answer ? 'Right' : 'Wrong'} · ${seconds(ms)}</span>`;
   practiceItems(false, i, c.answer);
   foley.play(i === c.answer ? 'seat' : 'miss');
   if (i === c.answer) {
     P.right += 1; P.times.push(ms);
-    document.getElementById('prMsg').innerHTML = `<span class="good">Right!</span><small>${(ms / 1000).toFixed(2)}s</small>`;
+    document.getElementById('prMsg').innerHTML = '<span class="good">Right!</span>';
+    showTiming(`<b class="good">${seconds(ms)}</b>`);
   } else {
-    document.getElementById('prMsg').innerHTML = `<span class="bad">It was the ${esc(P.t.items[c.answer].name)}.</span><small>${whyText(c)}</small>`;
+    document.getElementById('prMsg').innerHTML = `<span class="bad">${esc(P.t.items[c.answer].name)} · ${seconds(ms)}</span>`;
+    showTiming(`<span class="fe-explain">${whyText(c)}</span>`);
   }
   P.timer = H.later(nextPractice, i === c.answer ? 700 : 2200);
 }
@@ -619,7 +700,7 @@ return {
   },
   tick(st) {
     const g = st.game;
-    if (g && g.phase !== 'final' && document.getElementById('feMsg')) updateMsg(st, g, theme(g.theme));
+    if (g && g.phase !== 'final' && !P.on && surface) liveClock(g);
   }
 };
 }

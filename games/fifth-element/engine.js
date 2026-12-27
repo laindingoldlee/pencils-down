@@ -24,6 +24,7 @@ const FIRST_READY_MS = 3000;     // countdown before the first card
 const NEXT_MIN_MS = 1000;        // pause before each later card, picked at random between these
 const NEXT_MAX_MS = 2200;
 const RESULT_MS = 2400;          // how long the answer stays up after each card
+const NEAR_MS = 100;             // a correct pick this close to the winner is a near miss
 const CARD_MS = 20000;           // a card nobody wins in this time carries over
 const SUDDEN_INTRO_MS = 3500;
 const BURN = 1;
@@ -122,6 +123,7 @@ function start(ctx, settings) {
     phase: 'ready', revealAt: 0, shownAt: 0, seq: 0,
     card: null, pot: 0, locked: new Set(), result: null,
     piles: {}, burned: 0, sudden: null, winner: null, timer: null,
+    attempts: new Map(), lastRound: null, nearMisses: new Map(),
     times: {}            // every correct reaction per player, in ms, for the leaderboard
   };
   for (const pid of ctx.playerIds()) g.piles[pid] = 0;
@@ -148,6 +150,7 @@ function queueNext(g, delay) {
 }
 function reveal(g) {
   clear(g);
+  g.attempts = new Map();
   g.card = g.sudden ? dress(allCards()[crypto.randomInt(120)]) : dress(g.deck[g.dealt++]);
   g.pot += 1;
   g.seq += 1;
@@ -161,22 +164,25 @@ function canPlay(g, pid) { return !g.sudden || g.sudden.includes(pid); }
 function eligible(g) { return g.ctx.onlineIds().filter(pid => canPlay(g, pid)); }
 
 function pick(g, pid, payload) {
+  const item = Number(payload.item);
+  if (!Number.isInteger(item) || item < 0 || item > 4) return { ok: false };
   // Clicked just after someone else won this card: no effect on the game, but tell the player
   // their own reaction time (timed the same way as the winner's) and whether they had it right.
   if (g.phase === 'result' && payload.seq === g.seq && g.result && g.result.winner && g.result.winner !== pid && !g.locked.has(pid)) {
-    if (g.lateSeen && g.lateSeen.seq === g.seq && g.lateSeen.pids.has(pid)) return { ok: false, late: true };
-    if (!g.lateSeen || g.lateSeen.seq !== g.seq) g.lateSeen = { seq: g.seq, pids: new Set() };
-    g.lateSeen.pids.add(pid);
-    const correct = Number(payload.item) === g.result.answer, ms = Date.now() - g.shownAt;
+    if (!canPlay(g, pid) || g.attempts.has(pid)) return { ok: false, late: true };
+    const correct = item === g.result.answer, ms = Math.max(g.result.ms, Date.now() - g.shownAt);
+    const near = correct && ms - g.result.ms <= NEAR_MS;
+    g.attempts.set(pid, { correct, ms, near });
+    if (near) g.nearMisses.set(pid, (g.nearMisses.get(pid) || 0) + 1);
     if (correct) (g.times[pid] = g.times[pid] || []).push(ms);
-    return { ok: false, late: true, correct, ms, winnerMs: g.result.ms };
+    return { ok: false, late: true, correct, ms, near, winnerMs: g.result.ms };
   }
   if (g.phase !== 'card' || payload.seq !== g.seq) return { ok: false, late: true };
   if (!canPlay(g, pid)) return { ok: false, error: 'Only the tied players play the sudden-death card.' };
   if (g.locked.has(pid)) return { ok: false, error: 'You’re locked out of this card.' };
-  const item = Number(payload.item);
-  if (!Number.isInteger(item) || item < 0 || item > 4) return { ok: false };
   if (!(pid in g.piles)) g.piles[pid] = 0;
+  const ms = Math.max(0, Date.now() - g.shownAt);
+  g.attempts.set(pid, { correct: item === g.card.answer, ms, near: false });
 
   if (item === g.card.answer) {
     clear(g);
@@ -184,7 +190,8 @@ function pick(g, pid, payload) {
     g.piles[pid] += won;
     g.pot = 0;
     g.phase = 'result';
-    g.result = { winner: pid, answer: item, cards: won, ms: Date.now() - g.shownAt };
+    g.result = { winner: pid, answer: item, cards: won, ms };
+    rememberRound(g);
     (g.times[pid] = g.times[pid] || []).push(g.result.ms);
     g.ctx.fx({ type: 'win', pid, n: won });
     g.timer = g.sudden
@@ -206,6 +213,12 @@ function pick(g, pid, payload) {
   return { ok: true, correct: false, burned };
 }
 
+// Keep the last finished card, including replies received just after the win.
+// reveal() replaces the map. A subsequent card can never overwrite these times.
+function rememberRound(g) {
+  g.lastRound = { seq: g.seq, winner: g.result.winner, ms: g.result.ms, attempts: g.attempts };
+}
+
 /* Everyone who can still play this card has been locked out: nobody wins it. */
 function checkAllLocked(g) {
   if (g.phase !== 'card') return false;
@@ -220,6 +233,7 @@ function noWinner(g, why) {
   const last = !g.sudden && g.dealt >= g.deck.length;
   g.phase = 'result';
   g.result = { winner: null, answer: g.card.answer, why, carried: last ? 0 : g.pot, lost: last ? g.pot : 0 };
+  rememberRound(g);
   if (last) g.pot = 0;
   g.timer = setTimeout(safe(() => queueNext(g, between(NEXT_MIN_MS, NEXT_MAX_MS))), RESULT_MS);
   g.ctx.broadcast();
@@ -271,8 +285,9 @@ function reactionStats(g) {
 
 /* What each player's page gets. The answer stays on the server until the card is over,
    and the card itself until the moment it is revealed. */
-function view(g) {
+function view(g, pid) {
   const showCard = g.phase === 'card' || g.phase === 'result';
+  const last = g.lastRound;
   return {
     id: 'fifth',
     theme: g.theme,
@@ -282,6 +297,10 @@ function view(g) {
     readyAt: g.readyAt,
     revealAt: g.revealAt,
     shownAt: g.shownAt,
+    cardEndsAt: g.phase === 'card' ? g.shownAt + CARD_MS : null,
+    wrongMs: g.phase === 'card' && g.locked.has(pid) ? g.attempts.get(pid)?.ms : null,
+    lastRound: last ? { seq: last.seq, winner: last.winner, ms: last.ms, mine: last.attempts.get(pid) || null } : null,
+    nearMisses: g.phase === 'final' ? g.nearMisses.get(pid) || 0 : null,
     seq: g.seq,
     card: showCard && g.card ? { shows: g.card.shows } : null,
     pot: g.pot,

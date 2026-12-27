@@ -164,14 +164,40 @@ body:has(#main > .fe) .emotebar .in{flex-wrap:nowrap;overflow-x:auto;justify-con
 .fe-deck.gone{visibility:hidden}
 .fe-msg {
   display:flex;flex-direction:column;justify-content:center;align-items:center;align-self:center;
-  text-align:center;font:400 clamp(19px,4.75cqh,33px)/1.16 var(--font-display);color:#fff0d3;z-index:3;
-  padding:0 4px;max-width:100%;overflow-wrap:anywhere;text-wrap:balance;
+  text-align:center;font:400 clamp(18px,4.4cqh,31px)/1.1 var(--font-display);color:#fff0d3;z-index:3;
+  padding:0 3px;width:100%;min-width:0;gap:clamp(3px,1cqh,7px);pointer-events:none;
 }
-.fe-msg small{display:block;color:var(--felt-soft);font:400 clamp(12px,2.65cqh,16px)/1.25 var(--font-body)}
-.fe-msg .good{color:#89efca}
-.fe-msg .bad{color:#ffaaa7}
-.fe-msg .gold,.fe-msg .nearmiss{color:var(--gold)}
-.fe-msg .nearmiss{font-weight:700}
+.fe-call,.fe-award,.fe-clock,.fe-timing,.fe-split{display:flex;align-items:center;justify-content:center;min-width:0;max-width:100%}
+.fe-call{gap:clamp(8px,1.6cqw,19px)}
+.fe-notice{min-width:0}
+.fe-award{gap:.22em;white-space:nowrap}
+.fe-award .fe-who{max-width:22ch}
+@container (width < 600px){
+  .fe-grabbed{display:none}
+  .fe-answer::before{content:"· "}
+}
+.fe-who{display:block;min-width:0;max-width:15ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fe-clock,.fe-timing{font-family:var(--font-body);font-variant-numeric:tabular-nums}
+.fe-clock{gap:.38em;flex:none;color:var(--gold);font-size:clamp(15px,3.35cqh,25px);
+  border-left:1px solid #dfcda064;padding-left:clamp(8px,1.6cqw,19px)}
+.fe-clock svg{width:1.06em;height:1.06em;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+.fe-clock span{font-size:.76em;color:#d6e0ef}
+.fe-clock.urgent,.fe-clock.urgent span{color:#ffb493}
+.fe-timing{gap:clamp(8px,1.32cqw,18px);font-size:clamp(14px,2.9cqh,19px);font-weight:500;line-height:1.16;color:#dae6f7}
+.fe-clock[hidden],.fe-timing[hidden]{display:none}
+.fe-timing .fe-split{gap:.32em;white-space:nowrap}
+.fe-timing .fe-split:not(.winner),.fe-timing b,.fe-timing .fe-gap,.fe-last{flex:none}
+.fe-timing .winner b,.fe-recap strong{color:var(--gold)}
+.fe-timing b{font-weight:700;color:#fff9e9}
+.fe-timing .fe-gap{white-space:nowrap;color:#bbcadc;font-weight:700}
+.fe-last{font-size:.74em;letter-spacing:.1em;text-transform:uppercase;color:#bbc6dd}
+.fe-msg .good,.fe-timing .good b{color:#89efca}
+.fe-msg .bad,.fe-timing .bad b{color:#ffaaa7}
+.fe-msg .gold{color:var(--gold)}
+.fe-timing .nearmiss{background:#46311b;color:#ffe5a4;border:1px solid #dcad5aab;padding:.06em .48em .11em;border-radius:99px}
+.fe-explain{font-size:.92em;text-wrap:balance;overflow-wrap:anywhere}
+.fe-final .fe-timing{justify-content:start;flex-wrap:wrap;font-size:15px;gap:10px}
+.fe-recap{color:var(--felt-soft);font-size:15px}
 .fe-items {
   display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(1px,1.5cqw,23px);
   width:min(100%,180cqh,1240px);margin:0 auto;min-height:0;
@@ -323,7 +349,10 @@ dialog.fe-practice::backdrop{background:#050b18d9;backdrop-filter:blur(4px)}
   .fe-board:not(.fe-live3d) .fe-piece .ico{width:min(80%,17cqh)}
   .fe-caption{font-size:clamp(.73rem,3.25vw,.92rem);gap:3px}
   .fe-msg{font-size:clamp(17px,4.3cqh,22px)}
-  .fe-msg small{font-size:clamp(11px,2.6cqh,14px)}
+  .fe-timing{font-size:clamp(12px,3.1cqw,15px);gap:clamp(5px,1.9cqw,10px)}
+  .fe-timing .winner{flex-shrink:2}
+  .fe-clock{font-size:clamp(15px,3cqh,19px)}
+  .fe-award .fe-who{max-width:24cqw}
   .fe-seats{padding-block:3px;min-height:44px}
   .fe-labels .fe-paint{font-size:.7rem}
   .fe-practice .fe-field{grid-template-rows:minmax(0,1fr) max(70px,15cqh) 49cqh}
@@ -349,16 +378,17 @@ dialog.fe-practice::backdrop{background:#050b18d9;backdrop-filter:blur(4px)}
   .fe-stage{grid-area:stage}
   .fe-deck{display:none}
   .fe-stage .fe-cardwrap{width:min(100%,104cqh)}
-  .fe-field{grid-template-columns:31% minmax(0,1fr);grid-template-rows:minmax(0,1fr) 43px;
-     grid-template-areas:"stage items" "msg items";gap:2px 1.8cqw;padding:3px 1.5cqw 7px}
-  .fe-items{grid-area:items;align-self:center;width:100%;height:min(94cqh,17cqw);gap:.7cqw}
-  .fe-msg{grid-area:msg;font-size:15px;line-height:1.1}
-  .fe-msg small{font-size:11px}
+  .fe-field{grid-template-columns:31% minmax(0,1fr);grid-template-rows:minmax(0,1fr) 42px;
+     grid-template-areas:"stage items" "msg msg";gap:3px 1.8cqw;padding:3px 1.5cqw 5px}
+  .fe-items{grid-area:items;align-self:center;width:100%;height:min(100%,17cqw);gap:.7cqw}
+  .fe-msg{grid-area:msg;font-size:16px;line-height:1.05;gap:2px}
+  .fe-timing{font-size:13px}
+  .fe-clock{font-size:15px}
   .fe-caption{font-size:12px}
   .fe-field:before{background-position:10% center}
   .fe-board:not(.fe-live3d) .fe-piece .ico{width:min(85%,55cqh)}
   .fe-card{border-radius:10px}
-  .fe-practice .fe-field{grid-template-rows:minmax(0,1fr) 72px}
+  .fe-practice .fe-field{grid-template-rows:minmax(0,1fr) 55px}
 }
 @media (max-height:535px) and (max-width:735px) and (orientation:landscape) {
   .fe-caption{font-size:11px;gap:1px}
