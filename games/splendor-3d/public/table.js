@@ -17,7 +17,7 @@ function session(st,api){
  const voice=createVoice(api,st.game.match,signal);
  let table, lens, hint, stage, rotation, active=false, drag, focus=0, pitch=0, yaw=0, scene, dead=false;
  let prev=0,frame,slot=-1,moved=-900,w=0,h=0,speakers={},time=0;
- let occupied=[],compact=innerWidth/innerHeight<1.22;
+ let faces=[1,2,3],occupied=[],compact=innerWidth/innerHeight<1.22;
  let detail='Auto', scale=1, slow=0;
  try{detail=localStorage.getItem('lantern.detail')||'Auto';}catch{}
  function fail(err){
@@ -97,7 +97,7 @@ function session(st,api){
   const u=focus+(1-focus)*fp;
   const cam={w,h,ratio,looking:active,pitch:-.705+pitch-u*.86,yaw,
     eye:[0,88+u*33,106-110*u],fov:compact&&!active?Math.min(1.32,w/h*(1.21-.02*focus)):(1.86-.51*u)*(active?Math.max(.66,narrow):narrow),
-    move:moves,talk,occupied,shadow};
+    move:moves,talk,occupied,faces,shadow};
   const drawn=scene?.paint(time,cam);
   if(detail==='Auto'&&drawn===false&&++slow>=8){
     scale=Math.max(.65,scale-.13);slow=0;
@@ -110,6 +110,12 @@ function session(st,api){
   const others=me<0?g.players.slice(0,3):g.players.slice(me+1).concat(g.players.slice(0,me));
   const places=[[1],[0,2],[0,1,2]][others.length-1]||[];
   occupied=[0,1,2].map(i=>places.includes(i));
+  faces=[1,2,3];
+  others.forEach((q,i)=>{
+    const avatar=s.players.find(p=>p.pid===q.pid)?.avatar;
+    const model=['fox','owl','raccoon'].indexOf(avatar);
+    if(model>=0)faces[places[i]]=model+1;
+  });
   speakers=Object.fromEntries(others.map((q,i)=>[q.pid,places[i]]));
   state.newMove=state.rev!==g.rev;
   if(state.newMove){slot=speakers[g.history[0]?.pid]??-1;moved=performance.now();state.rev=g.rev;}

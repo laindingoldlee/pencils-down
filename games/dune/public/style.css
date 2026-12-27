@@ -233,3 +233,72 @@ body:has(.du-play) .emotebar .elbl{color:#eee}
   body:has(.du-play) .etoggle{padding:2px;font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){.du *{transition:none!important}}
+.du-front{display:block;width:min(100%,320px);height:auto;max-height:54dvh;object-fit:contain;margin:6px auto 12px;border-radius:8px}
+.du-tiles .du-front{width:100%;margin:0 0 6px}
+.du-details{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:8px 0}
+.du-details .du-front{flex:1 1 200px;min-width:0}
+.du-details p{flex:1 1 160px;overflow-wrap:anywhere}
+.du-conflict .du-btn{display:block;text-align:left;font-weight:bold}
+
+/* The controls leave the centre of the playing surface clear. */
+@font-face{font-family:DuneRoom;src:url(/bay/DM.ttf)}
+@font-face{font-family:DuneSerif;src:url(/bay/Lora.ttf)}
+body:has(.dc){overflow:hidden;background:#051320}
+body:has(.dc) .emotebar{display:none}
+.dc{position:fixed;inset:0;isolation:isolate;background:radial-gradient(ellipse at 50% 10%,#204057,#030c15);font:14px/1.35 DuneRoom,system-ui;color:#f2f7fc;--gold:#bfe7ff;--line:#b3dced57;--bright:#e1f2fa}
+.dc-stage,.dc-hud,.dc-stage canvas{width:100%;height:100%;position:absolute;inset:0;display:block}
+.dc-stage canvas{touch-action:none;outline:0}
+.dc-hud{pointer-events:none;text-shadow:0 2px 9px #0007;background:linear-gradient(#03101fd9,transparent 16%,transparent 86%,#020f1dc7)}
+.dc-hud>*{pointer-events:auto;position:absolute}
+.dc-hud .du-btn{font:13px/1.25 DuneRoom,sans-serif;min-height:35px;border:1px solid #80c2db50;border-radius:4px;background:#061823c9;color:#e0f3ff;padding:8px 13px;transition:background .2s}
+.dc-hud .du-btn.du-on,.dc .du-btn.du-main{color:#102334;background:#c3ebfa;border-color:#b1dded;text-shadow:none;box-shadow:none}
+.dc-hud .du-btn:hover:not(:disabled),.dc .du-btn:focus-visible{background:#28516a;color:white;border-color:#aae4fa}
+.dc-hud .du-btn.du-main:hover:not(:disabled){background:white;color:#14273a}
+.dc-round{top:22px;left:27px;display:flex;align-items:center;gap:15px}
+.dc-title{letter-spacing:.29em;font-size:11px;color:#d3edfb}
+.dc-round span{display:block;font:22px/1.5 DuneSerif,serif}
+.dc-round i{font-style:normal;opacity:.55}
+.dc-eye{height:37px;width:37px;position:relative;border:1px solid #cff3ff;border-radius:50%;box-shadow:inset 8px 3px 0 -2px #b6ecff;transform:rotate(-18deg)}
+.dc-eye:after{content:'';width:52px;height:9px;border:1px solid #aee2fc;border-radius:50%;position:absolute;left:-9px;top:13px}
+.dc-turn{top:26px;left:50%;transform:translateX(-50%);font-size:14px;letter-spacing:.055em;background:#061621ad;border:1px solid #9ac7df44;border-radius:30px;padding:9px 23px;white-space:nowrap}
+.dc-menu{top:26px;right:24px;display:flex;gap:6px}
+.dc-bottom{left:24px;bottom:21px;display:grid;gap:8px;justify-items:start}
+.dc-stats,.dc-bottom nav{display:flex;background:#051726e6;box-shadow:0 6px 16px #0002;border:1px solid #a1d7ee40;border-radius:5px;padding:3px;gap:2px}
+.dc-bottom .du-btn{border-color:transparent;background:transparent}
+.dc-stats{padding:0;background:#071c2ecc}
+.dc-stats .du-btn{font-size:12px;min-height:26px;color:#cbe4ef}
+.dc-action{bottom:21px;right:24px;max-height:42vh;width:max-content;max-width:min(342px,38vw);overflow:auto;background:#051625e6;border:1px solid #a1d7ee55;border-radius:7px;padding:12px 13px;box-shadow:0 5px 25px #00111e60}
+.dc-action strong{font:16px/1.4 DuneSerif,Georgia,serif;display:block;margin:1px 3px 6px;color:#e7f7fd}
+.dc-action p{color:#b5d7e9;margin:5px 3px;line-height:1.35;font-size:13px}
+.dc-action .du-btn{margin:3px;min-height:33px;padding:7px 10px}
+.dc-status{font-size:14px;color:#d0ecfc}
+.dc-mic{top:75px;right:24px}.dc-show{bottom:16px;right:18px;opacity:.35}.dc-show:hover{opacity:1}
+.dc-hud:has(.dc-show){background:none}
+.dc-loading{left:50%;top:50%;transform:translate(-50%,-50%);color:#cee9f8;font:22px DuneSerif,serif}
+.dc-tip{position:absolute;z-index:1;border:1px solid #b3def86b;padding:7px 16px;border-radius:4px;background:#071925eb;color:#fff;pointer-events:none;max-width:min(300px,80vw)}
+.dc dialog{background:linear-gradient(150deg,#112e41,#020f1b);color:white;border-color:#86bcd59e;border-radius:9px;padding:27px;font-family:DuneRoom,sans-serif}
+.dc dialog h2{font-family:DuneSerif,serif}
+.dc .du-front{max-height:49vh;max-width:100%;object-fit:contain;margin:12px auto;display:block}
+.dc .dc-person{margin:16px 0}.dc .dc-person>.du-player{width:100%}
+.dc dialog .du-btn{border-color:#9ccfe25b;border-radius:5px;background-color:#092735}
+.dc dialog .du-main{background:#abdaed}
+@media(max-width:900px),(max-height:560px){
+  .dc-round{left:12px;top:13px;gap:9px}.dc-round span{font-size:16px}.dc-title{font-size:9px}
+  .dc-menu{right:11px;top:13px;gap:3px}.dc-turn{top:12px;padding:8px 13px;font-size:12px}
+  .dc-bottom{bottom:10px;left:10px;gap:4px}.dc-action{right:10px;bottom:10px;padding:7px;max-width:43vw}
+  .dc-hud .du-btn{font-size:12px;min-height:32px;padding:6px 9px}
+  .dc-action strong{font:14px DuneRoom;margin:1px 3px}.dc-action p{font-size:12px}.dc-mic{top:52px;right:9px}
+}
+@media(max-width:680px){
+  .dc-eye{display:none}.dc-title{font-size:8px;letter-spacing:.14em}
+  .dc-menu{right:7px;top:12px}.dc-round{top:12px;left:9px}.dc-turn{left:8px;top:55px;transform:none}
+  .dc-bottom{left:7px;right:7px;bottom:8px;justify-items:stretch}.dc-bottom nav{justify-content:space-evenly}.dc-bottom nav button{flex:1}
+  .dc-stats{justify-self:start}
+  .dc-action{bottom:98px;right:7px;max-width:calc(100vw - 14px);max-height:26vh}
+  .dc .dc-action .du-btn{min-height:33px}.dc-hud .du-btn{padding:7px}
+}
+@media(prefers-reduced-motion:reduce){.dc *{transition:none!important}}
+
+.dc-show{opacity:0;transition:opacity .25s}.dc-show:hover,.dc-show:focus-within{opacity:1}
+.dc-hud:has(.dc-show){cursor:auto}
+.dc-stage:has(+ .dc-hud .dc-show) .dc-tip{display:none}

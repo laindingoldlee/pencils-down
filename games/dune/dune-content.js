@@ -1,7 +1,4 @@
 'use strict';
-// Practice inventory. Keep component definitions separate from the turn engine.
-// Counts and examples come from the three supplied booklets. The remaining
-// slots use practice designs until the group supplies its printed components.
 const groups = ['Emperor', 'Spacing Guild', 'Bene Gesserit', 'Fremen', 'Landsraad', 'City', 'Spice Trade'];
 const flags = ['Imperial Basin', 'Arrakeen', 'Carthag'];
 const spaces = [
@@ -50,131 +47,53 @@ const research = [
   {'-2':'beetle',0:'exchange',2:'trash specimen'},
   {'-1':'spice:2',1:'beetle',3:'invest'}
 ];
-const leaders = [
-  // ID, name, passive rule, signet ability, Ix only.
-  ['paul','Paul Atreides','Privately see the top card of your deck.','draw'],
-  ['beast','Glossu Rabban','Start with 1 spice and 1 Solari.','muster'],
-  ['earl','Earl Memnon Thorvald','Take 3 spice when you join the High Council.','influence'],
-  ['ilban','Count Ilban Richese','Draw when paying Solari to visit a space.','solari'],
-  ['ariana','Countess Ariana Thorvald','Draw when harvesting, taking 1 less spice.','water'],
-  ['leto','Duke Leto Atreides','Landsraad spaces cost 1 less Solari.','politics'],
-  ['helena','Helena Richese','Ignore enemy agents on city and Landsraad spaces.','draw'],
-  ['baron','Baron Harkonnen','Secretly choose two factions. Deploy 4+ troops in one turn to gain both influences once.','scheme'],
-  ['rhombur','Prince Rhombur Vernius','Dreadnoughts provide 4 strength each.','bargain',true],
-  ['hundro','Viscount Hundro Moritani','Begin with an extra intrigue.','passage',true],
-  ['tessia','Tessia Vernius','Gain an intrigue the first time you form an alliance.','influence',true],
-  ['ilesa','Ilesa Ecaz','First single-icon card sent each round gives 1 spice.','draw',true],
-  ['yuna','Princess Yuna Moritani','Each time you gain Solari on your turn, gain 1 extra.','troop:2',true],
-  ['armand','Archduke Armand Ecaz','Reveal with two or more non-faction agents for 1 persuasion.','spice',true]
-].map(([id,name,passive,ring,ix=false])=>({id,name,passive,ring,ix}));
-const cards = {};
-function card(id,name,icons,agent,reveal,cost=0,extra={}) {
-  cards[id]={name,icons:[...icons].map(Number),agent,reveal,cost,...extra};
+
+const inventory = require('../../tools/dune/Dune-Imperium-Inventory.json').items.filter(x=>x.deck!=='hagal');
+const printed = new Map(inventory.map(item=>[item.id,item]));
+const definitions = new Map();
+const cards = {}, leaders = [], conflicts = [], tech = [], intrigues = [];
+function register(printId, allowed, data) {
+  const item=printed.get(printId);
+  if(!item || !allowed.includes(item.deck) || definitions.has(printId))
+    throw new Error('Invalid or duplicate printed definition: '+printId);
+  const {title,deck,set,copies,tier,perPlayer}=item;
+  const rule={printId,name:title,deck,set,copies,tier,perPlayer,ix:set==='ix',...data};
+  definitions.set(printId,rule);
+  return rule;
 }
-card('argument','Convincing Argument','','','persuasion:2');
-card('dagger','Dagger','4','','sword');
-card('diplomacy','Diplomacy','0123','','persuasion');
-card('dune','Dune, the Desert Planet','6','','persuasion');
-card('experiment','Experimentation','6','research','persuasion specimen');
-card('control','Control the Spice','6','spice','persuasion spice');
-card('recon','Reconnaissance','5','','persuasion');
-card('seek','Seek Allies','0123','consume','');
-card('ring','Signet Ring','456','ring','persuasion');
-card('liaison','Arrakis Liaison','45','','persuasion:2',2);
-card('flow','The Spice Must Flow','','','spice',9,{acquire:'vp'});
-card('fold','Foldspace','0123456','draw consume','');
-card('initiate','Bene Gesserit Initiate','456','draw','persuasion',3);
-card('doctor','Dr. Yueh','5','draw','persuasion',1);
-card('truth','Piter De Vries','45','intrigue','persuasion:3 sword',5);
-card('smuggler','Spice Smugglers','5','smuggle','persuasion sword',2);
-card('soldier','Gurney Halleck','5','troop:2 draw','persuasion:2 musterPaid',6);
-card('duncan','Duncan Idaho','5','waterTrade','persuasion sword:2',4);
-card('power','Power Play','0123','double','persuasion:2',5);
-card('corsair','Basin Corsairs','56','troop spice','sword:3',4);
-card('guard','Palace Watch','04','troop:2','persuasion:2 sword',4);
-card('sage','Council Archivist','24','trash','persuasion:3',4);
-card('warden','Cistern Warden','35','water','persuasion sword:2',3);
-card('route','Transit Permit','16','solari:2','persuasion:2',3);
-card('envoy','Desert Envoy','013','intrigue troop','persuasion:3 sword',6);
-card('mentor','House Tutor','0245','draw:2','persuasion:3',7,{acquire:'intrigue'});
-card('convoy','Twilight Caravan','56','spice:2','persuasion:2 solari',4);
-card('augur','The Augur','023','draw influence','persuasion:4',8,{acquire:'water'});
-const basePool=Object.keys(cards).slice(12);
-card('delegate','CHOAM Delegate','6','solari','persuasion:2',3,{infiltrate:[6]});
-card('admin','Guild Chief Administrator','14','admin','persuasion:2',4);
-card('esmar','Esmar Tuek','6','freight','spice:2 solari:2',5,{unload:true});
-card('probe','Guild Probe','15','freight','persuasion:2',4);
-card('vanguard','Ixian Vanguard','45','ship','sword:3',6);
-card('factor','Patent Broker','46','tech:1','persuasion:2 solari',4);
-card('stowaway','Stowaway','5','draw','persuasion sword',3,{infiltrate:[5]});
-card('drone','Courier Drone','456','negotiator','persuasion solari',2,{unload:true});
-card('cargo','Heavy Cargo','16','freight freight','persuasion:3',7);
-const ixPool=Object.keys(cards).slice(12+basePool.length);
-card('corrino','Corrino Genes','05','ifGrafted','persuasion:2',3);
-card('tanks','From the Tanks','56','troop:2','persuasion specimen',4);
-card('geneticist','Field Geneticist','56','research','persuasion:2',3);
-card('biopsy','Sample Collector','245','specimen','persuasion specimen',2);
-card('lineage','Hidden Lineage','23','beetle','persuasion:2 sword',5);
-card('culture','Tissue Culture','45','specimen:2','persuasion research',4);
-card('clone','Engineered Cadre','35','troop:2 specimen','persuasion:2 sword:2',5);
-card('lens','Crystal Lens','246','research research','persuasion:3',6);
-const immPool=Object.keys(cards).slice(12+basePool.length+ixPool.length);
-card('ghola','Ghola','5','copy','persuasion sword',3,{graft:true});
-card('reflex','Unnatural Reflexes','6','reflex','sword:2',2,{graft:true});
-card('chairdog','Chairdog','4','returnMate','persuasion:2',2,{graft:true});
-card('farmer','Slig Farmer','4','solari:2 beetle','persuasion:2',2);
-card('splice','Neural Splice','2','research','persuasion:2',2,{graft:true});
-card('sentry','Second Guard','5','troop','sword:2',1,{graft:true});
-card('eye','Borrowed Eyes','1','intrigue','persuasion sword',2,{graft:true});
-card('husk','Tissue Bank','6','specimen','persuasion',1);
-card('twin','Perfect Twin','03','beetle','persuasion:2 sword',3,{graft:true});
-const tleilaxPool=Object.keys(cards).slice(12+basePool.length+ixPool.length+immPool.length);
-const intrigues=[
-  ['Ambush','combat','sword:4'],['Last Stand','combat','sword:3'],
-  ['Blade Feint','combat','sword:2'],['Bribery','plot','bribe'],
-  ['Windfall','plot','solari:2'],['Sealed Orders','plot','troop:2'],
-  ['Cistern Key','plot','water'],['Hidden Cache','plot','spice:2'],
-  ['Charisma','plot','persuasion:2'],['Old Debts','end','wealthVP'],
-  ['Freight Charter','plot','freight','ix'],['Ixian Relay','plot','negotiator','ix'],
-  ['Gunship Escort','combat','sword:3','ix'],['New Discovery','plot','research','imm'],
-  ['Spare Parts','plot','specimen','imm'],['Vicious Talents','combat','talents','imm']
-].map(([name,when,effect,set='base'])=>({name,when,effect,set}));
-const tech=[
-  // Acquire once, active once per round, persistent ability
-  ['Spaceport',5,'draw:2','','May top-deck purchases'],
-  ['Disposal Facility',3,'trash','trash'],
-  ['Restricted Ordnance',4,'troop','','+1 strength per dreadnought'],
-  ['Chaumurky',4,'intrigue','','Wins VP ties'],
-  ['Sand Skimmers',3,'spice','solari'],['Cistern Pumps',4,'water','water'],
-  ['Polar Relay',5,'freight','freight'],['Ore Refinery',4,'','spice'],
-  ['Recruiting Office',3,'troop','troop'],['Orbital Docks',6,'ship','negotiator'],
-  ['Tactical Array',5,'intrigue','sword:2'],['Cargo Bay',2,'solari:2',''],
-  ['Deep Sensors',5,'spice:2','persuasion'],['Council Transmitter',5,'influence','persuasion'],
-  ['Navigation Core',6,'vp',''],['Patent Office',3,'negotiator','negotiator'],
-  ['Survey Optics',3,'draw','sword'],['Solar Foundry',6,'troop:2','solari:2']
-].map(([name,cost,gain,active,passive])=>({name,cost,gain,active,passive}));
-const conflicts=[
-  [1,'Desert patrol','water intrigue','solari:2','solari'],
-  [1,'Supply drop','spice:2 solari','spice','solari'],
-  [1,'Frontier levy','solari:4','solari:2','solari'],
-  [1,'Observation post','intrigue:2','intrigue','solari'],
-  [2,'Siege of Arrakeen','vp','solari:4','solari:2','Arrakeen'],
-  [2,'Siege of Carthag','vp','intrigue spice','spice','Carthag'],
-  [2,'Basin campaign','vp','spice:3','spice','Imperial Basin'],
-  [2,'Desert uprising','vp intrigue','water spice','water'],
-  [2,'Palace intrigue','vp solari:2','intrigue:2','intrigue'],
-  [2,'Trade blockade','spice:5','spice:3','spice'],
-  [2,'Escarpment','vp water','water:2','water'],
-  [2,'Caravan raid','vp spice','solari:4','spice'],
-  [2,'Under cover','vp intrigue','intrigue spice','solari:2'],
-  [2,'Imperial bounty','vp solari:3','solari:4','solari:2'],
-  [3,'Battle for Arrakeen','vp:2','vp','spice:2','Arrakeen'],
-  [3,'Battle for Carthag','vp:2','vp','intrigue','Carthag'],
-  [3,'Battle for the Basin','vp:2','vp','solari:3','Imperial Basin'],
-  [3,'Last alliance','vp:2 spice','vp','spice:3'],
-  [1,'Ixian outpost','troop:2 spice','troop:2','troop',null,true],
-  [1,'Broken convoy','spice:3','solari:3','solari',null,true],
-  [2,'Dockyard battle','vp troop:2','spice:2','troop',null,true],
-  [3,'War of machines','vp:2','vp','troop:3',null,true]
-].map(([tier,name,a,b,c,flag,ix])=>({tier,name,rewards:[a,b,c],flag,ix}));
-module.exports={groups,flags,board,research,leaders,cards,basePool,ixPool,immPool,tleilaxPool,intrigues,tech,conflicts};
+require('./printed')({
+  card(printId,id,cost,access,agent,reveal,factions='',acquire='',flags={}) {
+    if(Object.hasOwn(cards,id))throw new Error('Duplicate card key: '+id);
+    cards[id]=register(printId,['imperium','starter','reserve','tleilax'],{
+      id,cost,icons:[...access].map(Number),agent,reveal,affiliations:[...factions].map(Number),acquire,...flags
+    });
+  },
+  conflict(printId,rewards,flag){conflicts.push(register(printId,['conflict'],{rewards,flag}));},
+  leader(printId,id,ring,passive){leaders.push(register(printId,['leader'],{id,ring,passive}));},
+  tile(printId,cost,gain,active,passive){tech.push(register(printId,['tech'],{cost,gain,active,passive}));},
+  intrigue(printId,windows){
+    intrigues.push(register(printId,['intrigue'],{windows,when:Object.keys(windows).join(' / '),effect:Object.values(windows).join(' / ')}));
+  }
+});
+for(const id of printed.keys())if(!definitions.has(id))throw new Error('Missing rules for '+id);
+
+function composition(opts) {
+  const enabled=x=>x.set==='base' || (x.set==='ix'?opts.ix:opts.imm);
+  const copies=(n,x)=>Array(n).fill(x);
+  const pile=deck=>Object.values(cards).filter(c=>c.deck===deck && enabled(c))
+    .flatMap(c=>copies(c.copies,c.id));
+  const starter=Object.values(cards).filter(c=>c.deck==='starter' && c.set==='base')
+    .flatMap(c=>copies(c.perPlayer,c.id));
+  if(opts.imm)starter.forEach((id,i)=>{if(id==='dune')starter[i]='experiment';});
+  const discard=[];
+  if(opts.ix && opts.variant==='epic') {
+    if(opts.imm)discard.push('control');
+    else starter[starter.indexOf('dune')]='control';
+  }
+  const reserve=Object.fromEntries(Object.values(cards).filter(c=>c.deck==='reserve' && !c.permanent)
+    .map(c=>[c.id,c.copies]));
+  return {starter,discard,reserve,imperium:pile('imperium'),tleilax:pile('tleilax'),
+    plots:intrigues.filter(enabled).flatMap(c=>copies(c.copies,c)),tech:tech.filter(enabled),
+    conflicts:conflicts.filter(enabled),leaders:leaders.filter(enabled)};
+}
+module.exports={groups,flags,board,research,leaders,cards,intrigues,tech,conflicts,definitions,composition};

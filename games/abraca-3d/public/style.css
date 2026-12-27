@@ -171,3 +171,17 @@ body:has(.ab) .emotebar,body:has(.ab) header.bar{display:none}
  .ab-fx .ab-studio .ab-choice span{font-size:10px}
  .ab-fx .ab-studio .ab-choice b{font-size:11px}
 }
+.ab .ab-portrait{display:inline-flex;border-radius:50%;position:relative;flex:none}
+.ab .ab-portrait .av{display:grid;flex:none;overflow:hidden;place-items:center;width:35px;height:35px;border-radius:50%}
+.ab .ab-portrait img{width:100%;height:100%;object-fit:cover}
+.ab .ab-speaking{outline:3px solid #80ffe8;box-shadow:0 0 18px #64ffce}
+.ab .ab-speaking::after{content:"▮▏▮";position:absolute;background:#095650;color:#fff;border-radius:6px;padding:2px;bottom:-4px;right:-3px;font-size:9px}
+.ab .ab-talk,.ab .ab-wave:not(:empty){position:absolute;z-index:7;right:2%;top:39%;border-radius:24px;box-shadow:0 4px 17px #0b071488;touch-action:none}
+.ab .ab-talk{background:#234737ef;border-color:#81d7ab;font-size:14px;padding:12px 16px}
+.ab .ab-live{background:#9f3344}
+.ab .ab-wave:not(:empty){top:18%;left:50%;right:auto;transform:translateX(-50%);background:#1a1027ed;padding:9px 20px;color:var(--gold);pointer-events:none}
+.ab .ab-talk[hidden]{display:none}
+@media(max-width:900px){.ab .ab-portrait .av{width:27px;height:27px}.ab nav button{padding:7px 9px}}
+@media(max-width:630px),(max-height:540px){.ab .ab-tag .ab-portrait:not(.ab-speaking){display:none}.ab nav button{font-size:12px;padding:7px 6px}.ab .ab-talk{top:57%;font-size:12px;padding:9px 13px}}
+@media(max-width:360px){.ab nav button{padding:6px 4px}.ab .ab-banner nav{gap:3px}}
+@media(prefers-reduced-motion:reduce){.ab *{transition:none!important;animation:none!important}.ab button.ab-choice:enabled:hover{transform:none}}

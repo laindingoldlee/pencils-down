@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Bay • Material and motion study</title>
+<style>
+@font-face{font-family:Lora;src:url(../bay/fonts/Lora_400Regular.ttf)}
+@font-face{font-family:DM;src:url(../bay/fonts/DMSans_400Regular.ttf)}
+body{background:#091e24;color:#ffefd6;margin:0;font:16px DM,sans-serif;overflow:hidden}
+canvas{display:block;touch-action:none}header,footer{position:absolute;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+header{top:0;left:0;width:100%;padding:1.6rem 2rem;background:linear-gradient(#07121cab,transparent);pointer-events:none}
+h1{font:30px Lora,serif;margin:0}small{color:#ffcb83;text-transform:uppercase;letter-spacing:.16em;font-size:11px}
+footer{bottom:1.25rem;left:50%;transform:translateX(-50%);padding:.65rem .8rem .65rem 1.3rem;border:1px solid #fed89755;border-radius:16px;background:#081f29ef;justify-content:center;width:max-content;max-width:89vw;box-sizing:border-box}
+button{cursor:pointer;font:inherit;color:#ffebc4;border-radius:10px;background:#153740;border:1px solid #edd1a944;padding:.65rem 1rem}
+button:first-of-type{background:#ffcf82;color:#142a32}button:disabled{opacity:.52;cursor:default}
+@media(max-width:620px){header{padding:1rem;display:block}h1{font-size:24px}footer{gap:.5rem;padding:.6rem}button{padding:.4rem .65rem}span{width:100%;text-align:center}}
+</style>
+<script type="importmap">
+{"imports":{"three":"./vendor/build/three.webgpu.min.js","three/webgpu":"./vendor/build/three.webgpu.min.js","three/tsl":"./vendor/build/three.tsl.min.js","animejs":"./vendor/lib/anime.esm.min.js","@tweenjs/tween.js":"./vendor/dist/tween.esm.js"}}
+</script>
+<header><h1>Lantern Bay</h1><small>Material &amp; motion study</small></header>
+<footer><span role="status">Opening the room…</span><button disabled id="move">Sail</button><button id="drop" disabled>Drop a bead</button><button id="motion">Full motion</button></footer>
+<script src="./vendor/builds/ammo.wasm.js"></script>
+<script type="module" src="./study.mjs"></script>
+</html>

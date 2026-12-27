@@ -1,9 +1,11 @@
 'use strict';
 
 // The server owns the draw order. Rack indices are positions, never stone identities.
-const defaults = () => ({ randomFirst: false });
-const cleanSettings = (p, base) => ({randomFirst: typeof p.randomFirst === 'boolean' ? p.randomFirst : !!base.randomFirst});
-const canStart = (_, n) => n < 2 || n > 5 ? '需要 2 至 5 位魔法師。' : null;
+const {minSeats,maxSeats,defaultSeats,rules,session} = require('../../rooms/lantern-bay/bay/games/abraca-3d/table.json');
+const defaults = () => ({randomFirst:false, spectators:session.spectators});
+const cleanSettings = (p, base) => Object.fromEntries(
+  Object.keys(defaults()).map(k=>[k,typeof p[k]==='boolean'?p[k]:!!base?.[k]]));
+const canStart = (_, n) => n < minSeats || n > maxSeats ? '需要 2 至 5 位魔法師。' : null;
 const numbers = [1,2,3,4,5,6,7,8];
 const random = n => Math.floor(Math.random() * n);
 const die = () => 1 + random(3);
@@ -12,7 +14,8 @@ const reject = error => ({ok:false,error});
 function start(ctx, settings = defaults()) {
   const order = ctx.onlineIds().slice();
   const host = order.findIndex(id => ctx.isHost(id));
-  const g = { id:'abraca', ctx, order, seats:order.map(pid => ({pid, score:0})),
+  const match = globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+  const g = { id:'abraca', match, spectators:settings.spectators===true, ctx, order, seats:order.map(pid => ({pid, score:0})),
     i: settings.randomFirst ? random(order.length) : Math.max(0,host), rev:0, round:0 };
   deal(g);
   return g;
@@ -31,8 +34,8 @@ function deal(g) {
     const j = random(i+1);
     [g.deck[i], g.deck[j]] = [g.deck[j], g.deck[i]];
   }
-  for (const s of g.seats) Object.assign(s,{hp:6, earned:0, hand:g.deck.splice(0,5), secrets:[]});
-  g.owl = g.deck.splice(0,4);
+  for (const s of g.seats) Object.assign(s,{hp:rules.life, earned:0, hand:g.deck.splice(0,rules.defaultRack), secrets:[]});
+  g.owl = g.deck.splice(0,rules.owl);
   g.board = g.deck.splice(0,Math.max(0,(4-g.order.length)*6));
 }
 
@@ -46,7 +49,7 @@ function finish(g, reason) {
     s.score += s.earned;
   }
   const best = Math.max(...g.seats.map(s => s.score));
-  if (best >= 8) {
+  if (best >= session.target) {
     g.phase = 'over';
     let ties = g.seats;
     for (const key of ['score','earned','hp']) {
@@ -59,7 +62,7 @@ function finish(g, reason) {
 
 function pass(g) {
   const s = g.seats[g.i];
-  while (s.hand.length < 5 && g.deck.length) s.hand.push(g.deck.pop());
+  while (s.hand.length < rules.defaultRack && g.deck.length) s.hand.push(g.deck.pop());
   g.chain = 0;
   g.i = (g.i + 1) % g.order.length;
 }
@@ -82,7 +85,7 @@ function cast(g, n) {
   g.board.push(n);
   g.chain = n;
   const left = seats[(g.i + 1) % count], right = seats[(g.i + count - 1) % count];
-  const heal = k => { s.hp = Math.min(6,s.hp+k); };
+  const heal = k => { s.hp = Math.min(rules.life,s.hp+k); };
   const hurt = (t,k) => { t.hp = Math.max(0,t.hp-k); };
   switch(n) {
     case 1: case 2:
@@ -104,14 +107,15 @@ function cast(g, n) {
 }
 
 function pick(g, pid, data) {
-  if (!data || g.stopped || data.rev !== g.rev) return reject('桌面已更新，請重新選擇。');
+  if (!g.order.includes(pid)) return reject('觀戰者不能施法。');
+  if (!data || g.stopped || data.rev !== g.rev || (data.match!=null && data.match!==g.match)) return reject('桌面已更新，請重新選擇。');
   const {kind,n} = data;
   if (kind === 'next' && g.phase === 'round' && g.ctx.isHost(pid)) {
     g.i = (g.i + 1) % g.order.length;
     deal(g);
   } else {
     if (g.order[g.i] !== pid) return reject('還沒輪到你。');
-    if (g.phase === 'owl' && kind === 'owl' && Number.isInteger(n) && n >= 0 && n < 4 && g.owl[n]) {
+    if (g.phase === 'owl' && kind === 'owl' && Number.isInteger(n) && n >= 0 && n < g.owl.length && g.owl[n]) {
       const s = g.seats[g.i];
       s.secrets.push(g.owl[n]);
       g.owl[n] = 0;
@@ -132,8 +136,22 @@ function pick(g, pid, data) {
 }
 
 function view(g,pid) {
+  if(!g.order.includes(pid)){
+    if(!g.spectators)return {id:g.id,waiting:true,seats:[]};
+    return publicView(g);
+  }
+  return project(g,pid);
+}
+function publicView(g){return project(g,null);}
+function project(g,pid) {
   const {id,rev,round,phase,reason,chain,roll,winners} = g;
-  return {id,rev,round,phase,reason,chain,roll,winners:[...winners],turn:g.order[g.i],
+  const avatarEffects={};
+  for(const [i,s] of g.seats.entries()){
+    if(g.winners.includes(s.pid))avatarEffects[i]='winner';
+    else if(!s.hp)avatarEffects[i]='stunned';
+    else if(i===g.i&&['play','owl'].includes(g.phase))avatarEffects[i]='turn';
+  }
+  return {id,avatarEffects,match:g.match,spectator:pid===null,rev,round,phase,reason,chain,roll,winners:[...winners],turn:g.order[g.i],
     deck:g.deck.length, board:[...g.board], owl:g.owl.map(Boolean),
     history:g.history.slice(-40).map(ev => ({...ev})),
     seats:g.seats.map(s => ({pid:s.pid, hp:s.hp, score:s.score, earned:s.earned,
@@ -173,10 +191,11 @@ function playersChanged(g) {
     if (g.ctx.onlineIds().includes(pid)) return;
     const plan = bot(g,pid);
     if (plan) pick(g,pid,plan.move);
-  },10000);
+  },rules.botDelaySeconds*1000);
+  g.away.unref?.();
 }
 function stop(g) { g.stopped = true; clearTimeout(g.away); }
 
-module.exports = {id:'abraca',name:'出包魔法師',minPlayers:2,defaults,cleanSettings,canStart,
+module.exports = {id:'abraca',name:'出包魔法師',defaultSeats,minPlayers:minSeats,publicView,defaults,cleanSettings,canStart,
   start,stop,view,pick,bot,playersChanged,playerJoined:playersChanged,
   result:g => g.phase === 'over' ? g.winners : null};

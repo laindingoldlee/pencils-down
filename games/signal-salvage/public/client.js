@@ -7,6 +7,8 @@
  * (back.png), the table (background.jpg), the logo (logo.svg), the Starting Crew card (crew.png),
  * a Specialist (void-angler.png) or a Mission Protocol (signal-thieves.png) replaces its placeholder.
  */
+import { bindControls } from './controls.mjs';
+
 export default function createGame(H) {
 const esc = H.esc;
 
@@ -133,8 +135,7 @@ async function move(p) {
   if (!r.ok && r.error) H.toast(r.error);
   return r;
 }
-H.on('ss-scan', b => { b.disabled = true; move({ a: 'scan' }); });
-H.on('ss-collect', b => { b.disabled = true; move({ a: 'collect' }); });
+bindControls(H, move);
 H.on('ss-choose', (b, k) => { b.disabled = true; move({ a: 'choose', k }); });
 H.on('ss-spec', (b, k) => {
   if (k === 'custodian') { L.specPick = k; return H.render(); }
@@ -142,14 +143,6 @@ H.on('ss-spec', (b, k) => {
 });
 H.on('ss-target', (b, k) => { b.disabled = true; move({ a: 'spec', id: 'custodian', target: k }); L.specPick = null; });
 H.on('ss-spec-back', () => { L.specPick = null; H.render(); });
-H.listen(document, 'keydown', e => {
-  const g = H.st && H.st.game;
-  if (!g || g.id !== 'ss' || e.target !== document.body || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  const t = g.turn;
-  if (!t || t.pid !== H.st.you) return;
-  if ((e.key === ' ' || e.key === 's') && t.canScan) { e.preventDefault(); move({ a: 'scan' }); }
-  if ((e.key === 'c' || e.key === 'Enter') && t.canCollect) { e.preventDefault(); move({ a: 'collect' }); }
-});
 
 /* ---------- rendering ---------- */
 function render(main, st) {

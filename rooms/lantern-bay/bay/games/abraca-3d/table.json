@@ -1,0 +1,23 @@
+{
+  "minSeats": 2, "maxSeats": 5, "defaultSeats": 3, "seatSpacingCm": 56,
+  "cameraFov": 58, "pieceSeconds": 0.59, "liftCm": 23,
+  "effects": {
+    "idle": true, "speaking": true, "gestures": true, "sparks": true,
+    "strength": 1, "accent": "ffdc89", "speakingColor": "80ffe8"
+  },
+  "layout": {
+    "shape": "round", "seating": "even", "boardRadiusCm": 49,
+    "personalDepthCm": 39, "personalWidthCm": 60,
+    "zones": ["hand", "board", "resources", "deck", "score", "abilities", "dice"]
+  },
+  "camera": {"autoFollow":false,"transition":0.52,"minZoom":0.66,"maxZoom":1.31},
+  "session": {
+    "mode":"turns","order":"clockwise","first":0,"teams":0,"clock":"none",
+    "bots":0,"difficulty":"normal","personality":"balanced","undo":"off",
+    "disconnect":"bot","late":"closed","spectators":false,"victory":"points","target":8
+  },
+  "environment":{"theme":"witch cottage","time":"night","weather":"mist","light":"candles","motion":true,"quality":"high"},
+  "audio":{"acoustics":"wood","voice":1,"music":0,"pieces":1,"avatars":0.7,"ui":0.8},
+  "preferences":{"language":"zh-Hant","tooltips":true,"legal":true},
+  "rules":{"privateSeats":true,"defaultRack":5,"life":6,"owl":4,"botDelaySeconds":10}
+}

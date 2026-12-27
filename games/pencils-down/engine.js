@@ -184,6 +184,7 @@ function publicState(room, forPid) {
     players: orderedPlayers(room).map(p => ({
       pid: p.pid,
       name: p.name,
+      avatar: room.avatars?.get(p.pid),
       connected: isOn(p),
       present: present(p),
       score: tot[p.pid] || 0,
@@ -690,7 +691,7 @@ setInterval(safe(() => {
 /* ---------- used by party rooms ---------- */
 /* Open a fresh Pencils Down game with the party room's code. The party host becomes
    this game's host when they arrive; if they don't, the first player here takes over. */
-function prepareRoom(code, hostPid, bots) {
+function prepareRoom(code, hostPid, bots, avatars) {
   const old = rooms.get(code);
   if (old) {
     clearTimer(old); cancelAdvance(old); clearTimeout(old.hostTimer);
@@ -698,6 +699,7 @@ function prepareRoom(code, hostPid, bots) {
   }
   const room = makeRoom(code);
   room.party = code;
+  room.avatars = new Map(avatars || []);
   room.hostPid = isId(hostPid) ? hostPid : null;
   for (const b of (bots || []).slice(0, MAX_PLAYERS - 1)) {
     const p = newPlayer(b.pid, null, str(b.name, 20) || 'Bot', Date.now());

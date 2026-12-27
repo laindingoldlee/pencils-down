@@ -2,7 +2,7 @@ import createGame from './public/client.js';
 import engine from './engine.js';
 const names=['你','星羽','青焰','墨月','晨曦'];
 const main=document.querySelector('main');
-let game, timer, seats=3;
+let game, timer, seats=engine.defaultSeats;
 const labels=Object.fromEntries(names.map((name,i)=>['p'+i,name]));
 const ctx={
   onlineIds:()=>Object.keys(labels).slice(0,seats),
@@ -17,7 +17,7 @@ const ctx={
   }
 };
 const client=createGame({
-  esc:s=>s, nameOf:id=>labels[id], on:()=>{}, isHost:()=>true,local:true,toast:s=>window.alert(s),
+  player:pid=>({avatar:({p0:'owl',p1:'fox',p2:'raccoon',p3:'owl',p4:'fox'})[pid]}), esc:s=>s, nameOf:id=>labels[id], on:()=>{}, isHost:()=>true,local:true,toast:s=>window.alert(s),
   async emit(type,data){
     if(type==='pick')return engine.pick(game,'p0',data);
     if(type==='again'){
