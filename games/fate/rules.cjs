@@ -3,12 +3,12 @@
 const FATE=(()=>{
 const suits='ABCDX', resource=['全知之眼','命運絲線','占卜之文','靈魂符文','背誓之匕'];
 const role=['盲眼先知','解夢師','盜命師','編織者','戲命師','復甦師','苦行者','無可視之人'];
-const ability=['知曉第三張命運，全程禁語。','預知兩張下方啟示。','全局一次，查看池中所有牌，與手牌等量交換。','每輪一次，交換兩張手牌和兩張棄牌，公開結果。','從兩張候選牌秘密決定第一輪命運。','全局一次，復活一名玩家。','多一條戒律，手牌上限九張，匕首致死門檻 +1。','不受戒律約束。'];
+const ability=['知曉第三張命運，全程禁語。','預知兩張下方啟示。','全局一次，查看池中暗牌，最多交換三張暗牌。','每輪一次，兩張手牌交換兩張棄牌，雙方合計最多一張 X，公開結果。','從兩張候選牌秘密決定第一輪命運。','全局一次，復活一名玩家。','多一條戒律，手牌上限九張，匕首致死門檻 +1。','不受戒律約束。'];
 const vows=['憤怒','嫉妒','貪婪','怠惰','色慾','暴食','傲慢','孤傲','苦願'];
-const vowsText=['第一輪不可失敗兩次。','第一輪不可使用角色與資源技能，盲眼先知除外。','手牌不可少於兩張。','前兩輪不可親手開啟啟示，第三輪必須開啟。','每輪結束至少一張 X。','第一、二輪各須至少執行一次「額外抽一張」。每輪結束時須有四張以上手牌。','前兩輪不可棄牌。','終局猜中其他人的所有戒律。','每次投入命運之影須含 X。'];
+const vowsText=['第一輪不可失敗兩次。','第一輪不可使用角色與資源技能，盲眼先知除外。','手牌不可少於兩張。','前兩輪不可親手翻牌。第三輪公開怠惰，只有你能翻開啟示，且必須親手翻開。','每輪結束至少一張 X。','第一、二輪各須至少執行一次「額外抽一張」。每輪結束時須有四張以上手牌。','前兩輪不可棄牌。','終局選三位不同的其他玩家，各猜中一條戒律，可選死者。','每次投入命運之影須含 X。'];
 const arc=['愚者','魔術師','女祭司','皇后','皇帝','教皇','戀人','戰車','力量','隱者','命運之輪','正義','倒吊人','死神','節制','惡魔','高塔','星星','月亮','太陽','審判','世界'];
 const cost=['**','ABCD','AAA','CCD','XAAD','BBC','ADD','ADX','ABD','CCDD','CCCD','XABCD','BBBBB','DDDD','','DDD','CCDDX','ABBC','BBCC','BBDD','CCDD',''];
-const effect=['指定兩人各抽兩張。','交換兩人的戒律。','公開任一輪的命運。','本輪每項需求減二。','本輪你每回合可行動兩次。','公開一人戒律。','交換兩人全部手牌。','持有最多 X 的玩家解除戒律。','指定一人秘密丟棄至多兩張 X。','私看一人的所有手牌。','若本輪命運會致死，重抽一次。','公開所有手牌，持有最多 X 的背誓者死亡。','背誓者公開身分並轉為戒律者，全員 X 致死門檻減一。','擲骰最高者死亡，直接開啟本輪命運。','不限次數，棄任意張後補回相同張數。','本輪各需求加二，之後回合開始改抽三張。','本輪開池可多失敗一次。','獲得一次免死。','隨機替換一張啟示。','日、月、星同時在場時，公開兩人身分。','復活一人，對背誓者無效。','第三輪最後翻開此牌，戒律者立即勝利。'];
+const effect=['指定兩人各抽兩張。','交換兩人的戒律。','公開任一輪的命運。','本輪每項需求減二。','本輪你每回合可行動兩次。','公開一人戒律。','交換兩人全部手牌。','持有最多 X 的玩家解除戒律。','指定一人秘密丟棄至多兩張 X。','私看一人的所有手牌。','若本輪命運會致死，重抽一次。','公開所有手牌，持有最多 X 的背誓者死亡。','背誓者公開身分並轉為戒律者，全員 X 致死門檻減一。','擲骰最高者死亡，直接開啟本輪命運。','不限次數，棄任意張後補回相同張數。','本輪各需求加二，之後回合開始改抽三張。','本輪開池可多失敗一次。','獲得一次免死。','指定替換一張啟示，不可替換「世界」。','日、月、星同時公開時，公開兩人身分，否則替換太陽。','復活一人，對背誓者無效。','第三輪最後翻開此牌，戒律者立即勝利。'];
 const fates=[['命運的祝福','交會','爭鋒','平衡','歧路','啟迪','封存','昇華','遺忘','贖罪','亂舞'],['審判','無上','仁慈','平等','宣言','窺探','信仰','遮蔽','先知'],['背誓','破碎','幻滅','終結','復生','最後一搏','渾沌','現在','過去']];
 const ft=[['全體存活玩家各抽一張牌。','每人可給另一人一至三張牌，對方可以拒收。','最多手牌者搶走最少者的所有牌。','最多手牌者給最少者兩張牌。','最少手牌者從棄牌堆取回一張 X。','替換一張已公開的啟示。','替換一張蓋住的啟示。','擲骰最高者公開並解除戒律。','擲骰最低者棄光手牌。','擲骰最低者加一條公開戒律，背誓者除外。','混洗並均分手牌，不足補抽。'],['持有最多 X 者擲骰，低於三死亡。','替換第三輪命運，先知也無法預知。','第三輪各需求減二。','第三輪起背誓者也要遵守戒律。','手牌少於兩張者公開戒律。','每人可棄三張私看一人的戒律。','全員各抽兩張。','封鎖一張蓋住的啟示。','公開第三輪命運。'],['背誓者從棄牌堆拿兩張 X。','手牌少於三張者死亡。','手牌多於三張者死亡。','所有人死亡。','所有死者復活。','背誓者可擲骰，出現六即逆轉獲勝。','重新洗發身分後結算。','沒有額外效果。','公開所有戒律。']];
 const chapters=['編織','衡量','終結'],range=n=>Array.from({length:n},(_,i)=>i);
@@ -21,7 +21,9 @@ const living=s=>s.P.filter(p=>!p.dead),say=(s,m)=>{s.log.unshift(m);s.log.length
 function tell(p,msg){p.notes.unshift(msg);p.notes.length=Math.min(p.notes.length,12)}
 const seat=i=>(i+1)+' 號',limit=p=>p.r===6?9:7, bound=(s,p)=>!p.free&&p.r!==7&&(!p.bad||s.equality&&s.ch===2);
 const vow=(s,p,i)=>bound(s,p)&&p.v.includes(i),names=p=>p.v.map(i=>vows[i]).join('、');
-const goal=s=>s.need.reduce((a,b)=>a+b,0)+2, maxTurn=s=>5+s.ch*2, need=(s,d)=>s.need=s.need.map(x=>Math.max(0,x+d));
+const faceUp=s=>s.ch===0?4:s.n+4;
+const sloth=s=>s.ch===2?living(s).filter(p=>vow(s,p,3)).map(p=>p.i):[];
+const goal=s=>s.need.reduce((a,b)=>a+b,0)+s.n-1, maxTurn=s=>5+s.ch*2, need=(s,d)=>s.need=s.need.map(x=>Math.max(0,x+d));
 function draw(s,p,n){while(n-->0){if(!s.deck.length)s.deck=shuffle(s,s.bin.splice(0));if(!s.deck.length)break;p.h.push(s.deck.pop())}}
 function pullX(s,p,n){while(n--){const i=s.bin.findIndex(id=>suit(id)==='X');if(i<0)break;p.h.push(...s.bin.splice(i,1))}}
 function take(a,indices){const cards=indices.map(i=>a[i]);[...indices].sort((a,b)=>b-a).forEach(i=>a.splice(i,1));return cards}
@@ -30,8 +32,31 @@ function kill(s,p){
  p.dead=true;s.hadDeath=true;say(s,seat(p.i)+' 倒下了。')
 }
 function revive(s,p){if(!p.dead)return;p.dead=false;say(s,seat(p.i)+' 重返牌桌。')}
+// One entry per completed game. Only final identities and survival affect scoring.
+function score(players,bad){
+ const deaths=players.filter(p=>p.dead).length;
+ return players.map(p=>{
+  if(p.bad)return bad?5+deaths:0;
+  const team=players.filter(q=>q!==p&&!q.bad);
+  return Number(!bad)+(p.dead?0:2)+team.reduce((points,q)=>points+(q.dead?-2:1),0)
+ })
+}
+function nextGame(s,rev){
+ if(!s.win||s.history.length>=3||rev!==s.rev)return false;
+ const fresh=start(s.n);
+ fresh.rev=s.rev+1;
+ fresh.history=[...s.history];
+ if(fresh.win)fresh.history.push(fresh.win.points);
+ for(const key of Object.keys(s))delete s[key];
+ Object.assign(s,fresh);
+ return true
+}
 function end(s,bad,reason){
- if(s.win)return;s.win={bad,reason,winners:s.P.filter(p=>p.bad===bad&&(bad||!p.dead)).map(p=>p.i)};
+ if(s.win)return;
+ if(s.tally?.seq===s.rev)s.tally.terminal=true;
+ s.win={bad,reason,winners:s.P.filter(p=>p.bad===bad&&(bad||!p.dead)).map(p=>p.i)};
+ s.win.points=score(s.P,bad);
+ s.history.push(s.win.points);
  s.phase='over';s.queue=[];say(s,reason+' ｜ '+(bad?'背誓者':'戒律者')+'勝利。')
 }
 function check(s,ending=false){
@@ -49,10 +74,10 @@ function check(s,ending=false){
 }
 function start(n,seed=(globalThis.crypto||require('node:crypto').webcrypto).getRandomValues(new Uint32Array(1))[0]){
  if(![4,5,6,7,8].includes(n))throw Error('需要 4–8 人');
- const s={n,seed:seed||71921,rev:0,ch:0,turn:1,phase:'draw',queue:[],log:[],P:[],pool:[],bin:[],drawN:2,penalty:0,win:null,hadDeath:false,open:[false,false,false],used:[],blocked:-1};
+ const s={n,history:[],seed:seed||71921,rev:0,ch:0,turn:1,phase:'draw',queue:[],log:[],P:[],pool:[],bin:[],drawN:2,penalty:0,win:null,hadDeath:false,open:[false,false,false],used:[],blocked:-1};
  s.deck=shuffle(s,range(180));s.arcDeck=shuffle(s,range(22));s.tarot=s.arcDeck.splice(0,6);s.up=[true,true,true,false,false,false];
  s.fate=fates.map(a=>rnd(s,a.length));s.alt=pick(s,range(11).filter(k=>k!==s.fate[0]));
- const roles=shuffle(s,range(8)),evil=shuffle(s,range(n)).slice(0,n>=6?2:1);s.vDeck=shuffle(s,range(9));
+ const roles=shuffle(s,range(8)),evil=shuffle(s,range(n)).slice(0,n>=7?2:1);s.vDeck=shuffle(s,range(9));
  for(let i=0;i<n;i++){
   const p={i,bad:evil.includes(i),r:roles[i],v:s.vDeck.splice(0,roles[i]===6?2:1),h:[],notes:[],dead:false,shield:0,free:false};
   s.P.push(p);draw(s,p,4);
@@ -64,9 +89,10 @@ function start(n,seed=(globalThis.crypto||require('node:crypto').webcrypto).getR
 }
 function chapter(s){
  s.turn=1;s.fail=0;s.insured=false;s.wheel=false;s.used=range(6).map(()=>0);
- s.need=range(4).map(()=>s.ch===0?(s.n===4?2:3):s.ch===1?s.n-1:4+rnd(s,6)-(s.mercy?2:0));
+ s.need=range(4).map(()=>s.ch===0?(s.n===4?2:3):s.ch===1?s.n-2:3+rnd(s,6)-(s.mercy?2:0));
  for(const p of s.P){p.extra=0;p.opened=false;p.woven=false;p.double=false}
  say(s,'第 '+(s.ch+1)+' 輪「'+chapters[s.ch]+'」開始。每項需求為 '+s.need.join(' / ')+'。');
+ if(sloth(s).length)say(s,'怠惰公開，只有 '+sloth(s).map(seat).join('、')+' 能翻開啟示。');
  cycle(s)
 }
 function cycle(s){s.order=living(s).map(p=>p.i);s.pass={};begin(s)}
@@ -80,7 +106,7 @@ function after(s){
  if(s.phase==='guess'){end(s,false,'完成命運三部曲');return}
  if(s.phase==='pass')return;
  let p=s.P[s.active];
- if(!p.dead&&(s.phase==='draw'||s.phase==='act'&&s.left>0))return;
+ if(!p.dead&&(s.phase==='draw'||s.phase==='trim'||s.phase==='act'&&s.left>0))return;
  if(!p.dead&&p.h.length>limit(p)){s.phase='trim';return}
  s.order.shift();while(s.order.length&&s.P[s.order[0]].dead)s.order.shift();
  if(s.order.length){begin(s);return}
@@ -94,10 +120,15 @@ function passDone(s){
  a.forEach((p,i)=>a[(i+1)%a.length].h.push(...out[i]));
  say(s,'所有存活者已順時針傳牌。');s.turn++;check(s);if(!s.win)cycle(s)
 }
-function replace(s,j){
+function replace(s,j,moon=false){
  if(j===undefined||!s.arcDeck.length)return;
- const old=s.tarot[j];s.tarot[j]=s.arcDeck.pop();s.arcDeck.unshift(old);s.used[j]=0;
- say(s,'替換了第 '+(j+1)+' 張啟示。')
+ if(moon&&!s.up[j])say(s,'月亮指定了第 '+(j+1)+' 張蓋牌。');
+ if(moon&&s.tarot[j]===21)return
+ let index=s.arcDeck.length-1;
+ if(moon&&s.arcDeck[index]===21)index--;
+ if(index<0)return;
+ const old=s.tarot[j];s.tarot[j]=s.arcDeck.splice(index,1)[0];s.arcDeck.unshift(old);s.used[j]=0;
+ if(!moon||s.up[j])say(s,'替換了第 '+(j+1)+' 張啟示。')
 }
 function reveal(s,p,j){
  s.up[j]=true;p.opened=true;say(s,seat(p.i)+' 開啟「'+arc[s.tarot[j]]+'」。');
@@ -115,15 +146,34 @@ function roll(s,high=true){
 function test(s,force=false){
  if(s.win||!force&&s.pool.length<goal(s))return;
  const nums=[...suits].map(q=>s.pool.filter(c=>c.as===q).length);
- const success=force||nums[4]<3&&s.need.every((r,i)=>nums[i]>=r);
- if(!force)say(s,'驗池　'+nums.map((n,i)=>suits[i]+' × '+n).join('　'));
+ // Publish aggregate counts only. Never link a covered card to a seat or deposit order.
+ const wild=s.pool.filter(c=>c.as==='*').length;
+ let spare=wild;
+ const bonus=s.need.map((r,i)=>{
+   const used=Math.min(spare,Math.max(0,r-nums[i]));spare-=used;return used
+ });
+ const success=force||nums[4]<3&&s.need.every((r,i)=>nums[i]+bonus[i]>=r);
+ if(!force){
+   s.tally={seq:s.rev,ch:s.ch,turn:s.turn,need:s.need.slice(),goal:goal(s),size:s.pool.length,
+    nums,wild,bonus,success,fail:s.fail+Number(!success),forced:false};
+   say(s,'驗池　'+nums.map((n,i)=>suits[i]+' × '+n).join('　')+(wild?'　萬用 × '+wild:''))
+ }
  s.bin.push(...s.pool.flatMap(c=>c.ids));s.pool=[];
  if(!success){
    s.fail++;need(s,-1);say(s,'開池失敗 '+s.fail+' 次，清池並降低需求。');
    if(!s.ch&&s.fail===2)for(const p of living(s))if(vow(s,p,0))kill(s,p);
    check(s);if(s.win)return;
    if(s.fail>=3+Number(s.insured)){end(s,true,'命運連續開啟失敗');return}
-   if(s.n>5||s.ch||s.fail<2)return;
+   if(s.n>5||s.ch||s.fail<2){
+     // Restart the turn order only. Preserve all once-per-chapter state and hands.
+     say(s,'需求各減一，從第 1 回合重新開始。');
+     s.turn=1;
+     if(s.P[s.active].h.length>limit(s.P[s.active])&&!s.P[s.active].dead){
+       s.phase='trim';s.restart=true;s.left=0
+     }else cycle(s);
+     return
+   }
+   s.tally.forced=true;
    say(s,'四、五人局第一輪兩次失敗，強制開啟命運。')
  }
  s.phase='last';
@@ -184,7 +234,7 @@ function finishChapter(s){
  if(s.win)return;check(s,true);if(s.win)return;
  if(s.ch===2){
   s.phase='guess';
-  for(const p of living(s))if(vow(s,p,7))for(const q of s.P)if(q!==p)q.v.forEach((_,j)=>s.queue.push({k:'guess',i:p.i,to:q.i,j}));
+  for(const p of living(s))if(vow(s,p,7))s.queue.push({k:'guess',i:p.i,guessed:[]});
   if(!s.queue.length)end(s,false,'完成命運三部曲');return
  }
  s.ch++;
@@ -214,8 +264,8 @@ function magic(s,p,j,targets,arg,indices){
  case 15:need(s,2);s.drawN=3;break;
  case 16:s.insured=true;break;
  case 17:p.shield++;break;
- case 18:replace(s,rnd(s,6));break;
- case 19:u.showID=v.showID=true;break;
+ case 18:replace(s,arg,true);break;
+ case 19:if(u&&v)u.showID=v.showID=true;else replace(s,j);break;
  case 20:if(!u.bad)revive(s,u);break;
  }
 }
@@ -225,7 +275,15 @@ function menu(s,i){
  if(s.win||!s.P[i])return[];
  const p=s.P[i],a=living(s).map(p=>p.i),other=a.filter(j=>j!==i),dead=s.P.filter(p=>p.dead).map(p=>p.i),q=s.queue[0],h=letters(p.h),n=h.length,actions=[];
  const add=(key,label,desc='',args={})=>{if((args.min||0)>n||args.targets?.length<args.n||args.values?.length===0||args.cost&&!affordable(h,args.cost))return;actions.push({key,label,desc,...args})};
- const skip=()=>add('skip','略過'),acc=()=>{if(!p.bad)add('accuse','指認背誓者','猜錯立刻落敗。',target(other))};
+ const skip=()=>add('skip','略過'),acc=()=>{if(!p.bad)add('accuse','指認背誓者','存活者匿名表決，至少半數同意才判定。通過後猜錯立即落敗。',target(other))};
+ if(s.vote){
+   const vote=s.vote;
+   if(!p.dead&&vote.answers[i]===undefined){
+    const desc=seat(vote.by)+' 指認 '+seat(vote.to)+'，需 '+vote.required+' 票通過。';
+    add('yes','同意指認',desc);add('no','不同意指認',desc)
+   }
+   return actions
+ }
  if(q){
  if(q.i!==i)return[];
  switch(q.k){
@@ -235,10 +293,15 @@ function menu(s,i){
  case 'balance':add('give','平衡 · 交牌','交給 '+seat(q.to),hand(Math.min(n,2)));break;
  case 'peek':add('peek','窺探','棄三張看一人戒律。',{...hand(3),...target(other)});skip();break;
  case 'secret':add('secret','力量 · 秘密棄牌','限 X，零至兩張。',{...hand(0,Math.min(2,xn(p))),only:'X'});break;
- case 'swap':add('swap','盜命師 · 交換','從池中與手中選等量的牌。',{...hand(0,Math.min(n,s.pool.length)),source:s.pool.map(x=>x.as)});break;
+ case 'swap':{
+  const source=s.pool.filter(x=>!x.up).map(x=>x.as);
+  add('swap','盜命師 · 交換','僅顯示暗牌。選擇最多三張，或直接確認不交換。',{...hand(0,Math.min(3,n,source.length)),source});break
+ }
  case 'accuse':acc();skip();break;
  case 'identify':add('identify','再公開一個身分','選一位玩家。',target(range(s.n).filter(j=>j!==q.exclude)));break;
- case 'guess':add('guess','孤傲 · 猜戒律',seat(q.to)+' 的第 '+(q.j+1)+' 條戒律。',choice(range(9),vows));break;
+ case 'guess':add('guess','孤傲 · 猜戒律','第 '+(q.guessed.length+1)+' / 3 人，可選死者。猜中任一條即算成功。',{
+   ...target(range(s.n).filter(j=>i!==j&&!q.guessed.includes(j))),...choice(range(9),vows)
+ });break;
  }
  return actions
  }
@@ -251,24 +314,28 @@ function menu(s,i){
  if(s.phase==='draw'){add('draw','抽 '+s.drawN+' 張','抽完後再選擇行動。');add('decline','不抽牌','直接進入行動階段。');return actions}
  if(s.phase==='trim'){add('trim','棄至 '+limit(p)+' 張','請選出超過上限的牌。',hand(n-limit(p)));return actions}
  if(s.phase!=='act')return[];
- add('pool','投入命運之影','每次 1–3 張，池中前四張公開。',hand(1,Math.min(n,3)));
+ add('pool','投入命運之影','每次 1–3 張，本輪前 '+faceUp(s)+' 張公開。',hand(1,Math.min(n,3)));
  add('extra','額外抽一張','花費一次行動。');
  for(let j=0;j<6;j++){
   const k=s.tarot[j],c=cost[k],o={cost:c,...(k===14?hand(1,n):hand(c.length))};
-  if(!s.up[j]||k===21||k!==14&&s.used[j]>=(s.n>=6?2:1)||k===19&&![17,18,19].every(t=>s.tarot.some((v,i)=>v===t&&s.up[i])))continue;
-  if([0,1,6,19].includes(k))Object.assign(o,target(a,2));
+  if(!s.up[j]||k===21||k!==14&&s.used[j]>=(s.n>=6?2:1))continue;
+  if([0,1,6].includes(k)||k===19&&[17,18,19].every(t=>s.tarot.some((v,i)=>v===t&&s.up[i])))Object.assign(o,target(a,2));
+  if(k===18){
+   const slots=range(6).filter(j=>!s.up[j]||s.tarot[j]!==21);
+   Object.assign(o,choice(slots,slots.map(j=>(j+1)+' · '+(s.up[j]?arc[s.tarot[j]]:'蓋牌'))))
+  }
   if([5,8,9,20].includes(k))Object.assign(o,target(k===20?dead:a));
   if(k===2){let f=range(3).filter(t=>!s.open[t]);Object.assign(o,choice(f,f.map(t=>chapters[t])))}
   add('arc'+j,'啟示 · '+arc[k],effect[k],o)
  }
  add('A','洞悉戒律','私看一人的戒律。',{cost:'AAA',...hand(3),...target(other)});
- add('B','重抽五張','支付 BBB，丟棄剩餘手牌後抽五張。',{cost:'BBB',...hand(3)});
+ add('B','重抽五張','支付 BB，丟棄剩餘手牌後抽五張。',{cost:'BB',...hand(2)});
  const hidden=range(6).filter(j=>!s.up[j]&&j!==s.blocked);
- add('C','翻開啟示','選一個蓋牌位置。',{cost:'CCC',...hand(3),...choice(hidden,hidden.map(j=>['下弧左','下弧中','下弧右'][j-3]))});
+ if(!sloth(s).length||sloth(s).includes(i))add('C','翻開啟示','選一個蓋牌位置。',{cost:'CCC',...hand(3),...choice(hidden,hidden.map(j=>['下弧左','下弧中','下弧右'][j-3]))});
  if(s.pool.some(c=>!c.up))add('D','照亮資源','公開池中最早的兩張暗牌。',{cost:'DDD',...hand(3)});
- if([...suits].some(t=>count([...h],t)>=2))add('sac','獻祭','兩張相同資源換一張不同的公開資源。',{...hand(2),...choice([0,1,2,3],['A','B','C','D']),pair:true});
- if(p.r===2&&!p.once&&s.pool.length)add('thief','盜命師 · 看牌',ability[2]);
- if(p.r===3&&!p.woven&&s.bin.length>=2)add('weave','編織者 · 交換',ability[3],{...hand(2),source:s.bin.map(suit)});
+ if([...suits].some(t=>count([...h],t)>=2))add('sac','獻祭','相同兩張換一張公開萬用牌，驗池時自動補足 A–D 缺口。',{...hand(2),pair:true});
+ if(p.r===2&&!p.once&&s.pool.some(x=>!x.up))add('thief','盜命師 · 看牌',ability[2]);
+ if(p.r===3&&!p.woven&&s.bin.length>=2&&Math.max(0,2-n+xn(p))+Math.max(0,2-s.bin.filter(id=>suit(id)!=='X').length)<=1)add('weave','編織者 · 交換',ability[3],{...hand(2),source:s.bin.map(suit)});
  if(p.r===5&&!p.once)add('revive','復甦師 · 復活',ability[5],target(dead));
  if(s.hadDeath&&!s.open[2])acc();
  return actions
@@ -278,20 +345,43 @@ function valid(a,h,m){
  const {cards=[],targets=[],src=[],arg}=m;
  const set=(arr,n,fn)=>Array.isArray(arr)&&new Set(arr).size===arr.length&&arr.length===n&&arr.every(x=>Number.isInteger(x)&&fn(x));
  if(!Array.isArray(cards)||cards.length<(a.min||0)||cards.length>(a.max||0)||!set(cards,cards.length,x=>x>=0&&x<h.length)||!set(targets,a.n||0,x=>a.targets.includes(x))||!set(src,a.source?cards.length:0,x=>x>=0&&x<a.source.length)||a.values&&!a.values.includes(arg))return false;
- const l=cards.map(x=>h[x]);return (!a.cost||affordable(l,a.cost))&&(!a.only||l.every(x=>x===a.only))&&(!a.pair||(l[0]===l[1]&&l[0]!==suits[arg]))
+ const l=cards.map(x=>h[x]);return (!a.cost||affordable(l,a.cost))&&(!a.only||l.every(x=>x===a.only))&&(!a.pair||l[0]===l[1])&&
+  (a.key!=='weave'||count(l,'X')+src.filter(i=>a.source[i]==='X').length<=1)
+}
+function judge(s,i,to){
+ const u=s.P[to];
+ if(!u.bad){end(s,true,'指認錯誤');return}
+ u.showID=true;u.shield=0;kill(s,u);say(s,seat(i)+' 成功指認 '+seat(u.i)+'。');
+ s.queue=s.queue.filter(j=>j.i!==u.i);s.queue.unshift({k:'identify',i,exclude:u.i})
 }
 function act(s,i,m){
  if(!m||!Number.isInteger(i)||!s.P[i]||s.win)return false;
- const simultaneous=s.phase==='pass'&&m.key==='pass'&&Number.isInteger(m.rev)&&m.rev>=s.passRev&&m.rev<=s.rev;
+ const since=s.vote?s.vote.rev:s.phase==='pass'&&m.key==='pass'?s.passRev:null;
+ const simultaneous=since!=null&&Number.isInteger(m.rev)&&m.rev>=since&&m.rev<=s.rev;
  if(!simultaneous&&m.rev!==s.rev)return false;
  const p=s.P[i],a=menu(s,i).find(o=>o.key===m.key);
  if(!valid(a,letters(p.h),m))return false;
+ if(s.vote){
+  const ballot=s.vote;
+  s.rev++;s.event={type:'vote',seq:s.rev,actor:-1};
+  ballot.answers[i]=m.key==='yes';
+  const pending=living(s).find(p=>ballot.answers[p.i]===undefined);
+  if(pending){s.queue[0].i=pending.i;return true}
+  s.queue.shift();delete s.vote;
+  const votes=Object.values(ballot.answers).filter(Boolean).length;
+  say(s,'匿名表決結果　'+votes+' 票同意，須 '+ballot.required+' 票。');
+  if(votes>=ballot.required)judge(s,ballot.by,ballot.to);
+  else {say(s,'指認未通過，身分不公開。');after(s)}
+  return true
+ }
  const {key:k,arg,cards:c=[],targets:t=[],src=[]}=m,q=s.queue.shift(),u=s.P[t[0]];
  s.rev++;s.event={actor:i,type:'move',seq:s.rev};
  if(k==='accuse'){
-  if(!u.bad){end(s,true,'指認錯誤');return true}
-  u.showID=true;u.shield=0;kill(s,u);say(s,seat(i)+' 成功指認 '+seat(u.i)+'。');
-  s.queue=s.queue.filter(j=>j.i!==u.i);s.queue.unshift({k:'identify',i,exclude:u.i});return true
+  if(!q)s.left--;
+  const alive=living(s);
+  s.vote={by:i,to:u.i,answers:{[i]:true},required:Math.ceil(alive.length/2),rev:s.rev};
+  s.queue.unshift({k:'vote',i:alive.find(p=>p.i!==i).i});
+  say(s,seat(i)+' 指認 '+seat(u.i)+'，請存活玩家匿名表決。');return true
  }
  if(q){
   switch(k){
@@ -301,9 +391,12 @@ function act(s,i,m){
   case 'peek':discard(s,p,c);tell(p,seat(u.i)+' 戒律為 '+names(u));break;
   case 'secret':p.hiddenSize=true;s.hiddenBin=true;discard(s,p,c);break;
   case 'identify':u.showID=true;break;
-  case 'guess':if(s.P[q.to].v[q.j]!==arg){kill(s,p);s.queue=s.queue.filter(x=>x.i!==i)}break;
+  case 'guess':
+   if(!u.v.includes(arg))kill(s,p);
+   else {q.guessed.push(u.i);if(q.guessed.length<3)s.queue.unshift(q)}
+   break;
   case 'swap':for(const [j,index] of src.entries()){
-   const cell=s.pool[index],id=p.h[c[j]];
+   const cell=s.pool.filter(x=>!x.up)[index],id=p.h[c[j]];
    p.h[c[j]]=cell.ids[0];s.bin.push(...cell.ids.slice(1));cell.ids=[id];cell.as=suit(id)
   }break;
   }
@@ -312,7 +405,12 @@ function act(s,i,m){
   after(s);return true
  }
  if(k==='pass'){s.pass[i]=c;passDone(s);return true}
- if(k==='trim'){discard(s,p,c);s.phase='act';s.left=0;after(s);return true}
+ if(k==='trim'){
+  discard(s,p,c);s.phase='act';s.left=0;
+  if(s.restart){s.restart=false;check(s);if(!s.win)cycle(s)}
+  else after(s);
+  return true
+ }
  if(s.phase==='draw'){if(k==='draw')draw(s,p,s.drawN);s.phase='act';after(s);return true}
  s.left--;
  const skill=['A','B','C','D','sac','thief','weave','revive'].includes(k);
@@ -325,7 +423,7 @@ function act(s,i,m){
   const ids=take(p.h,c),sac=k==='sac';
   if(vow(s,p,8)&&!letters(ids).includes('X'))kill(s,p);
   let event=[];for(const z of sac?[ids]:ids.map(id=>[id])){
-   const cell={ids:z,as:sac?suits[arg]:suit(z[0]),up:sac||s.pool.length<4};
+   const cell={ids:z,as:sac?'*':suit(z[0]),up:sac||s.pool.length<faceUp(s)};
    event.push(cell.up?cell.as:'?');s.pool.push(cell)
   }
   s.event.type='pool';s.event.cards=event;
@@ -342,10 +440,15 @@ function act(s,i,m){
  after(s);return true
 }
 function view(s,i=-1){
- const p=s.P[i],a=s.queue[0],turn=s.win?-1:a?a.i:s.phase==='pass'?-1:s.active;
- const v={id:'fate',rev:s.rev,ch:s.ch,turn:s.turn,max:maxTurn(s),need:s.need.slice(),goal:goal(s),fail:s.fail,insured:s.insured,phase:s.phase,active:turn,win:s.win,up:s.up.slice(),blocked:s.blocked,cap:s.n>=6?2:1,used:[...s.used],event:s.event||null,log:s.log.slice(),deck:s.deck.length,bin:s.hiddenBin?-1:s.bin.length,
+ const p=s.P[i],a=s.queue[0],turn=s.win||s.vote?-1:a?a.i:s.phase==='pass'?-1:s.active;
+ const owners=sloth(s);
+ const v={id:'fate',rev:s.rev,round:s.history.length+Number(!s.win),history:s.history.map(row=>row.slice()),
+ totals:range(s.n).map(i=>s.history.reduce((sum,row)=>sum+row[i],0)),
+ tally:s.tally||null,faceUp:faceUp(s),sloth:owners,
+ vote:s.vote?{by:s.vote.by,to:s.vote.to,required:s.vote.required,received:Object.keys(s.vote.answers).length,total:living(s).length}:null,
+ ch:s.ch,turn:s.turn,max:maxTurn(s),need:s.need.slice(),goal:goal(s),fail:s.fail,insured:s.insured,phase:s.phase,active:turn,win:s.win,up:s.up.slice(),blocked:s.blocked,cap:s.n>=6?2:1,used:[...s.used],event:s.event||null,log:s.log.slice(),deck:s.deck.length,bin:s.hiddenBin?-1:s.bin.length,
  pool:s.pool.map(x=>x.up?x.as:'?'),tarot:s.tarot.map((k,j)=>s.up[j]?k:-1),fate:s.fate.map((k,j)=>s.open[j]?k:-1),
- P:s.P.map(q=>({i:q.i,r:q.r,dead:q.dead,size:q.hiddenSize&&i!==q.i?-1:q.h.length,shield:q.shield,id:q.showID||s.win?(q.bad?'背誓者':'戒律者'):'',v:q.shown?names(q):q.publicV!=null?vows[q.publicV]:'',done:s.phase==='pass'&&!!s.pass[q.i]})),avatarEffects:{}};
+ P:s.P.map(q=>({i:q.i,r:q.r,dead:q.dead,size:q.hiddenSize&&i!==q.i?-1:q.h.length,shield:q.shield,id:q.showID||s.win?(q.bad?'背誓者':'戒律者'):'',v:q.shown?names(q):[...new Set([q.publicV,...(owners.includes(q.i)?[3]:[])])].filter(k=>k!=null).map(k=>vows[k]).join('、'),done:s.phase==='pass'&&!!s.pass[q.i]})),avatarEffects:{}};
  for(const q of s.P)v.avatarEffects[q.i]=s.win?.winners.includes(q.i)?'winner':q.dead?'eliminated':q.i===turn?'turn':q.shield?'shield':'';
  if(p)Object.assign(v,{me:i,hand:letters(p.h),bad:p.bad,vows:p.v.slice(),free:!bound(s,p),notes:p.notes.slice(),moves:menu(s,i),left:s.left,extra:p.extra,opened:p.opened,limit:limit(p)});
  return v
@@ -360,14 +463,16 @@ function bot(v){
  // Seats share a convention for which suit to aim for next. No bot sees another hand.
  const left=v.need.map((n,i)=>Math.max(0,n-count(v.pool,suits[i])));
  const wanted=[];
- for(let j=0;j<secret+4;j++){
+ const filled=secret+count(v.pool,'*');
+ for(let j=0;j<filled+4;j++){
   let i=left.indexOf(Math.max(...left));
-  if(j>=secret)wanted.push(suits[i]);
+  if(j>=filled)wanted.push(suits[i]);
   left[i]--;
  }
  let o=has('draw')||has('skip')||a[0];
- let selected=null,change,targets;
- if(has('accuse')&&exposed){o=has('accuse');targets=[exposed.i]}
+ let selected=null,targets;
+ if(has('yes'))o=v.P[v.vote.to].id==='背誓者'||(bad&&v.vote.to!==v.me)?has('yes'):has('no');
+ else if(has('accuse')&&exposed){o=has('accuse');targets=[exposed.i]}
  else if(has('pool')){
   const can=has('pool'),capacity=Math.min(can.max,h.length-limit);
   const eligible=o=>o&&h.length-(o.min||0)>=limit?o:null;
@@ -393,7 +498,7 @@ function bot(v){
   else if(!bad&&high&&magic(14)&&!(vow(6)&&v.ch<2))o=magic(14);
   else if(bad&&magic(15)&&!vow(1))o=magic(15);
   else if(vow(8)&&!dagger)o=has('extra');
-  else if(bad&&total>=4&&dagger){o=can;selected=[h.indexOf('X')]}
+  else if(bad&&total>=v.faceUp&&dagger){o=can;selected=[h.indexOf('X')]}
   else if(bad&&v.turn%2===0&&h.length<6)o=has('extra');
   else {
    o=can;
@@ -408,7 +513,7 @@ function bot(v){
     }
     if(!out.length&&!forbid&&has('sac')&&h.length>=2+limit){
      let t=[...suits].find(t=>t!==wanted[0]&&count(h,t)>1);
-     if(t){o=has('sac');change=suits.indexOf(wanted[0]);out=[h.indexOf(t),h.lastIndexOf(t)]}
+     if(t){o=has('sac');out=[h.indexOf(t),h.lastIndexOf(t)]}
     }
     if(o===can&&out.length<capacity){
       let target=losing?3:v.ch===2||v.P.length<=5?2:1;
@@ -429,7 +534,7 @@ function bot(v){
   return score(h[j])-score(h[i])
  });
  const m={key:o.key,rev:v.rev,cards:[],targets:targets||o.targets?.slice(0,o.n)||[],src:[]};
- if(o.values)m.arg=change??o.values[0];
+ if(o.values)m.arg=o.values[0];
  if(o.key==='pass'){
   // Pass a second surplus card only if we can spare it. Keep a useful X.
   const second=h[rank[1]], spare=second==='X'?!bad&&!(vow(4)&&dagger===1):
@@ -437,8 +542,9 @@ function bot(v){
   const protect=vow(5)?5:vow(2)?4:3;
   m.cards=rank.slice(0,o.max===2&&h.length>protect&&spare?2:1)
  }else if(o.key==='swap'){
-  const t=o.source.slice(),left=v.need.map((n,i)=>n-count(t,suits[i]));
+  const t=o.source.slice(),left=v.need.map((n,i)=>n-count(t,suits[i])-count(v.pool,suits[i]));
   for(const j of rank.slice().reverse()){
+   if(m.src.length>=o.max)break;
    let k=suits.indexOf(h[j]);if(k>=4||left[k]<=0)continue;
    const i=t.findIndex((x,r)=>!m.src.includes(r)&&x!=='X'&&left[suits.indexOf(x)]<0);
    if(i<0)continue;
@@ -455,6 +561,6 @@ function invariant(s,n){
  const cards=[...s.deck,...s.bin,...s.pool.flatMap(x=>x.ids),...s.P.flatMap(p=>p.h)];
  return s.n===n&&s.P.length===n&&cards.length===180&&new Set(cards).size===180&&cards.every(i=>Number.isInteger(i)&&i>=0&&i<180)&&new Set([...s.tarot,...s.arcDeck]).size===22&&s.ch>=0&&s.ch<=2
 }
-return {start,view,act,bot,valid,invariant,resource,suits,role,ability,vows,vowsText,arc,effect,cost,fates,ft,chapters,shuffle,goal}
+return {start,view,act,bot,score,nextGame,valid,invariant,resource,suits,role,ability,vows,vowsText,arc,effect,cost,fates,ft,chapters,shuffle,goal}
 })();
 if(typeof module!=='undefined')module.exports=FATE;

@@ -9,7 +9,7 @@ export default function create(api){
  return {
   settings(state){
    const n=state.players.filter(p=>p.connected||p.bot).length;
-   return '<p>暮光油畫版　·　4–8 人</p><p>'+(n<4?'還差 '+(4-n)+' 位玩家。可邀請朋友或加入電腦玩家。':n>8?'請減至八位玩家再開局。':'已就座 '+n+' 人。開局後按「秘密」查看身分與戒律。')+'</p>'
+   return '<p>暮光油畫 Ⅲ　·　4–8 人　·　三局計分</p><p>'+(n<4?'還差 '+(4-n)+' 位玩家。可邀請朋友或加入電腦玩家。':n>8?'請減至八位玩家再開局。':'已就座 '+n+' 人。開局後按「秘密」查看身分與戒律。')+'</p>'
   },
   render(main,state){
   const v=state.game;
