@@ -2,6 +2,14 @@ import * as T from './three.module.mjs';
 const tau=2*Math.PI, gold='#f5cf88',suits='ABCDXabcd',colors=['#46c6b9','#e4a55e','#af91e3','#8fb4ec','#f26858','#46c6b9','#e4a55e','#af91e3','#8fb4ec'];
 export const roman=['0','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI'];
 const printURLs=new Map();
+export const emblem=i=>new URL('./emblems/'+i+'.webp',import.meta.url).href;
+// The world always shows the same court-facing board to every seat. The
+// expanded panel is the only place that may substitute the owner's secrets.
+export function boardFaces(p,book){
+ const identity=p.id?'identity-'+Number(p.id==='背誓者'):'back-secret';
+ const vows=p.v?p.v.split('、').map(name=>'vow-'+book.vows.indexOf(name)):[];
+ return [identity,...vows,...Array(p.backs??Number(!p.v)).fill('back-secret')]
+}
 export function printURL(id){
  if(typeof deckImages==='undefined')return new URL('./twilight/'+id+'.webp?v=4',import.meta.url).href;
  if(!printURLs.has(id)){
@@ -206,12 +214,57 @@ export function makeRoom(el,load,book,inspect){
    return k<0?pile:material(book.resource[k],q,'item',k)
  }
  const cover=material('啟 示','✧','back',1),pile=material('資 源','✧','back',2),seals=book.chapters.map((c,i)=>material(c,roman[i+1],'fate',i));
+ // Painted nameplates are separate meshes, so the whole plate is a hit
+ // target without intercepting hand picks. Never derive faces from v.hand.
+ const plates=new Map(),art=new Map();
+ function loadArt(url){
+  if(!art.has(url))art.set(url,new Promise(resolve=>{
+   const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=url
+  }));
+  return art.get(url)
+ }
+ function placard(p,seat,sin,cos){
+  const faces=boardFaces(p,book),active=p.i===v.active;
+  const sig=[p.r,p.dead,active,...faces].join('/');
+  let plate=plates.get(p.i);
+  if(!plate){
+   const map=texture(canvas(768,212));
+   const mat=new T.MeshStandardMaterial({map,roughness:.84,metalness:.04,emissiveMap:map,emissive:0x80776c});
+   mat.name='role-'+p.i;
+   plate={mat,sig:null};plates.set(p.i,plate);maps.set(mat.name,mat)
+  }
+  if(plate.sig!==sig){
+   plate.sig=sig;
+   const paint=images=>{
+    if(!alive||plate.sig!==sig)return;
+    const g=plate.mat.map.image.getContext('2d'),ink=active?'#94e5cc':p.dead?'#cd9189':'#ebc788';
+    g.fillStyle=active?'#0b3033':'#081525';g.fillRect(0,0,768,212);
+    g.strokeStyle=ink;g.lineWidth=5;g.strokeRect(5,5,758,202);g.lineWidth=1.8;g.strokeRect(14,14,740,184);
+    g.beginPath();g.arc(111,106,81,0,tau);g.stroke();
+    if(images[0]){g.save();g.clip();g.drawImage(images[0],30,25,162,162);g.restore()}
+    g.fillStyle=ink;g.font='bold 39px Georgia,serif';g.fillText('0'+(p.i+1)+'    ✧',217,82);
+    g.fillStyle='#ffefd5';g.font='bold 55px "Noto Serif CJK TC",serif';g.fillText(book.role[p.r],214,156,226);
+    const step=Math.min(115,181/Math.max(1,faces.length-1));
+    faces.forEach((_,j)=>{
+     const x=628-(faces.length-1-j)*step;
+     g.fillStyle='#070d1d';g.fillRect(x,29,106,152);
+     if(images[j+1])g.drawImage(images[j+1],x,29,106,152);
+     g.strokeStyle=faces[j]==='back-secret'?'#af8e60':'#87f7d8';g.lineWidth=3;g.strokeRect(x,29,106,152)
+    });
+    plate.mat.map.needsUpdate=true;dirty=1
+   };
+   paint([]);Promise.all([emblem(p.r),...faces.map(printURL)].map(loadArt)).then(paint)
+  }
+  const m=card('board'+p.i,44.65*sin,44.65*cos,26,.63,seat,plate.mat,.43);
+  m.scale.z=7.18;m.userData.sh.scale.set(32.7,9.3,1)
+ }
  function update(data,initial=false){
   v=data;seatPeople();slots.length=0;const before=new Set();
   for(const [id,m] of cards){if(m.visible)before.add(id);m.visible=m.userData.sh.visible=false}
   for(const p of v.P){
     let seat=-(p.i-(v.me??0))*tau/v.P.length,local=p.i===v.me&&v.hand!=null;
     let n=local?v.hand.length:p.size<0?4:Math.min(7,p.size),sin=Math.sin(seat),cos=Math.cos(seat);
+    placard(p,seat,sin,cos);
     for(let j=0;j<n;j++){
       let x=(j-(n-1)/2)*Math.min(5.05,21/Math.max(1,n-1)),z=53.6+.006*x*x;
       let q=local?v.hand[j]:null,k=suits.indexOf(q);
@@ -231,7 +284,7 @@ export function makeRoom(el,load,book,inspect){
     const t=-(v.event.actor-(v.me||0))*tau/v.P.length;
     v.event.cards.forEach((q,j)=>{const m=geom(gBox,[edge,edge,poolFace(q),pile,edge,edge],0,.9,0,board);m.scale.set(7,.19,10);m.castShadow=true;travel.push({m,t,start:now+j*72,x:((Math.max(0,v.pool.length-v.event.cards.length)+j)%9-4)*6.2})})
   }
-  v.pool.forEach((q,j)=>{const x=j%9;let c=card('p'+j,(x-4)*6.2,32.2+Math.floor(j/9)*1.58,5.52,.55+Math.floor(j/9)*.26,0,poolFace(q));
+  v.pool.forEach((q,j)=>{const x=j%9;let c=card('p'+j,(x-4)*6.2,31.5+Math.floor(j/9)*1.38,5.52,.55+Math.floor(j/9)*.26,0,poolFace(q));
    if(!before.has('p'+j)&&travel.length)c.userData.wait=now+410
   });
   for(let [id,m]of cards){if(!before.has(id)||initial)delete m.userData.flip;if(initial)delete m.userData.wait;if(m.visible&&m.material[2].name!==m.userData.old?.name&&before.has(id)&&!initial&&!reduced)m.userData.flip=now;m.userData.old=m.material[2]}
@@ -295,9 +348,9 @@ export function makeRoom(el,load,book,inspect){
  dom.onpointercancel=()=>pointer=null;
  dom.onpointerup=e=>{if(pointer&&!pointer.drag){
    let b=dom.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:1-(e.clientY-b.top)/b.height*2},camera);
-   let hit=ray.intersectObjects(slots,false)[0];if(hit){const id=hit.object.userData.id;if(id.startsWith('seat')){if(id.startsWith('seat'+v.me+'-'))inspect('hand'+id.split('-')[1])}else inspect(id)}
+   let hit=ray.intersectObjects(slots,false)[0];if(hit){const id=hit.object.userData.id;if(id.startsWith('board'))inspect('board'+id.slice(5));else if(id.startsWith('seat')){if(id.startsWith('seat'+v.me+'-'))inspect('hand'+id.split('-')[1])}else inspect(id)}
  }pointer=null};
  dom.onwheel=e=>{e.preventDefault();if(cameraMode===3){pitch=clamp(pitch+e.deltaY*.001,-1.3,1.72);dirty=1;return}zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.64,2.4);dirty=1};
  frame=requestAnimationFrame(tick);
- return {update,init,deal(){if(!reduced){dealtAt=performance.now();dirty=1}},cover(on){coveredAfter=on?performance.now()+480:Infinity;dirty=1},mode(n){cameraMode=n;pitch=yaw=0;zoom=1;dirty=1},quiet(b){reduced=b;dirty=1},quality(b){low=b;renderer.shadowMap.enabled=!b;resize()},wave(i){actor=i;when=performance.now();dirty=1},dispose(){alive=false;cancelAnimationFrame(frame);obs.disconnect();maps.forEach(m=>{m.map.dispose();m.dispose()});scene.traverse(o=>{o.geometry?.dispose();if(o.material)for(let m of [].concat(o.material)){m.map?.dispose();m.dispose()}});env.dispose();envMap.dispose();renderer.dispose();dom.remove()}}
+ return {update,init,deal(delay=0){if(!reduced){dealtAt=performance.now()+delay;dirty=1}},cover(on){coveredAfter=on?performance.now()+480:Infinity;dirty=1},mode(n){cameraMode=n;pitch=yaw=0;zoom=1;dirty=1},quiet(b){reduced=b;dirty=1},quality(b){low=b;renderer.shadowMap.enabled=!b;resize()},wave(i){actor=i;when=performance.now();dirty=1},dispose(){alive=false;cancelAnimationFrame(frame);obs.disconnect();maps.forEach(m=>{m.map.dispose();m.dispose()});scene.traverse(o=>{o.geometry?.dispose();if(o.material)for(let m of [].concat(o.material)){m.map?.dispose();m.dispose()}});env.dispose();envMap.dispose();renderer.dispose();dom.remove()}}
 }

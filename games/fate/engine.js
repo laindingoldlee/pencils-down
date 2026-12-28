@@ -11,8 +11,11 @@ function pick(g,pid,m){
 }
 function bot(g,pid){
  const move=F.bot(view(g,pid));
- // Let everyone see the reveal before the first bot of the next turn plays.
- return move?{move,delay:g.s.tally?.seq===g.s.rev?4650:780}:null
+ if(!move)return null;
+ // Pace bots by public events only. A private peek must not affect timing.
+ const ms={tally:4650,fate:2200,dice:2100,arc:1650,skill:1320,death:1730,revive:1480,shuffle:1700,vows:2060,identities:1850,resources:1950};
+ const total=(g.s.scenes||[]).reduce((t,e)=>t+(e.only===undefined?ms[e.kind]||0:0),0);
+ return {move,delay:Math.min(12000,Math.max(780,total))}
 }
 function result(g){
  if(g.s.history.length!==3)return null;

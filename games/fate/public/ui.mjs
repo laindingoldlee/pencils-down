@@ -1,13 +1,16 @@
 import {playTally} from './tally.mjs';
 import {opening} from './opening.mjs';
-import {makeRoom,roman,printURL,tarotPrint,fatePrint,resourcePrint,useState} from './room.mjs';
+import {boardHTML,rosterButtons} from './board.mjs';
+import {playScene,samples} from './scenes.mjs';
+import {makeRoom,emblem,roman,printURL,tarotPrint,fatePrint,resourcePrint,useState} from './room.mjs';
 const escape=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const B=(id,title,cls='',off=false)=>'<button data-do="'+id+'" class="'+cls+'" '+(off?'disabled':'')+'>'+title+'</button>';
 const sel=x=>x?'sel':'',line=(x,cls='')=>'<div class="line '+cls+'">'+x+'</div>',gap='<div class="gap"></div>',split='<div class="split"></div>',C=['#73e0c8','#f6bc71','#d4afff','#96caff','#ff9684'];
 export function mount(root,F,load,driver){
  root.className='fate';root.innerHTML='<div class="set"></div><div class="surface"></div>';
  const el=root.children[0],ui=root.children[1];let room,playing=!!driver,game,v,n=4,av=0,dialog='',draft=null,m={},cam=0,quiet=false,low=false,mute=false,timer,context,hidden=false,dead=false,flat=false,warning='',speed=840,help=false;
- let publicCard,publicTimer,endTally=null,pending=null,closeOpening=null,dealStart=null;
+ let endShow=null,pending=null,closeOpening=null,dealStart=null,previewing=false;
+ let queue=[],recent=[],aborting=false;
  quiet=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const ids=['fox','owl','raccoon'],names=['狐狸','貓頭鷹','浣熊'];
  function audio(t){
@@ -17,7 +20,7 @@ export function mount(root,F,load,driver){
   const src=context.createBufferSource(),l=context.createBiquadFilter();l.frequency.value=t?1750:950;src.buffer=b;src.connect(l);l.connect(context.destination);src.start()
  }
  function fallback(){if(dead)return;flat=true;if(room)room.dispose();room=null;show()}
- try{room=makeRoom(el,load,F,x=>{if(!dialog&&playing&&!closeOpening){if(x.startsWith('hand'))handle('h'+x.slice(4));else{dialog='read'+x;show()}}});room.quiet(quiet);room.init.catch(fallback)}catch(e){console.warn('3D',e.message);flat=true}
+ try{room=makeRoom(el,load,F,x=>{if(!dialog&&playing&&!closeOpening&&!endShow){if(x.startsWith('board'))handle(x);else if(x.startsWith('hand'))handle('h'+x.slice(4));else{dialog='read'+x;show()}}});room.quiet(quiet);room.init.catch(fallback)}catch(e){console.warn('3D',e.message);flat=true}
  function label(i){return (i+1)+' 號 '+escape(v.names[i]||'')}
  const print=(key,name='',cls='print')=>'<img draggable="false" class="'+cls+'" src="'+printURL(key)+'" alt="'+name+'">';
  function card(t,i,active,prefix='c'){const j=F.suits.indexOf(t);return '<button style="--s:'+(C[j]||C[j-5])+'" class="rc '+sel(active)+'" data-do="'+prefix+i+'" title="'+F.printed(t)+' '+F.resource[j]+'">'+print(resourcePrint(t),F.printed(t)+' '+F.resource[j],'mini')+'<b>'+F.printed(t)+'</b><span>'+F.resource[j]+'</span></button>'}
@@ -27,9 +30,12 @@ export function mount(root,F,load,driver){
   return B('readp'+p.i,print(tarotPrint(p.personal),F.arc[p.personal],shade(use))+'<span>'+(p.i===v.me?'你的':(p.i+1)+' 號')+'專屬 · '+F.arc[p.personal]+'</span><small>'+use.text+'</small>','ft-personal')
  }
  function shade(use){return ['ft-fresh','ft-part','ft-spent'][use.dim]}
- function roster(){return v.P.map(p=>'<div class="row '+(p.dead?'dead':p.i===v.active?'now':'')+'"><b>'+(p.i+1)+'</b><span>'+escape(v.names[p.i])+'　'+F.role[p.r]+'</span><small>'+(p.dead?'死亡':p.done?'已傳':p.size<0?'保密':p.size+' 張')+'</small></div>'+(p.id||p.v?'<small>'+[p.id,p.v].filter(Boolean).join(' ｜ ')+'</small>':'')).join('')}
+ function roster(){return rosterButtons(F,v)}
+ function rim(){
+  return '<div class="fb-rim">'+v.P.map(p=>B('board'+p.i,'<img alt="'+(p.i+1)+' 號角色面板" class="fb-emblem" src="'+emblem(p.r)+'"><span>'+(p.i+1)+'</span>')).join('')+'</div>'
+ }
  function setup(){
- return '<div class="deck panel"><div class="overline">暮光油畫　·　觀星臺　Ⅳ</div><h1>命運三部曲</h1><p class="dim">守住你的戒律，讓三張命運依序開啟。小心，有人正把匕首藏進池裡。</p>'+split+
+ return '<div class="deck panel"><div class="overline">暮光油畫　·　觀星臺　Ⅴ</div><h1>命運三部曲</h1><p class="dim">守住你的戒律，讓三張命運依序開啟。小心，有人正把匕首藏進池裡。</p>'+split+
  line('<span>練習人數</span><select aria-label="練習人數">'+[4,5,6,7,8].map(i=>'<option '+(n===i?'selected':'')+' value="'+i+'">'+i+' 人</option>').join('')+'</select>','between')+gap+
  line(names.map((name,i)=>B('av'+i,'<b>'+['狐','鴞','浣'][i]+'</b>'+name,'avatar '+sel(i===av))).join(''))+gap+
  B('start','與 '+(n-1)+' 名電腦玩家入座','wide gold')+'</div><div class="foot">拖曳轉動　·　滾輪縮放　·　L 環顧　·　空白鍵切換視角</div>'
@@ -112,17 +118,19 @@ export function mount(root,F,load,driver){
  if(dialog.startsWith('album-'))return album();
  if(dialog.startsWith('read'))return read(dialog.slice(4));
  if(dialog==='actions')return moves();
- if(dialog==='me'){const p=v.P[v.me];return modal('你的秘密','<div class="ft-secrets">'+print('identity-'+Number(v.bad),v.bad?'背誓者':'戒律者','secret')+v.vows.map(i=>print('vow-'+i,F.vows[i],'secret')).join('')+'</div>'+
- line('<h3>'+(v.bad?'背誓者':'戒律者')+' · '+F.role[p.r]+'</h3>'+B('reopen','重看抽牌'),'between')+
- '<p>'+F.ability[p.r]+'</p><p>'+(v.bad?'阻止開池、消滅戒律者或湊齊六張 X。':'開啟三張命運並存活，或找出背誓者。')+'</p>'+split+
- v.vows.map(i=>'<strong>'+F.vows[i]+(v.free?' · 免除':'')+'</strong><p>'+F.vowsText[i]+'</p>').join('')+'本輪額外抽牌 '+v.extra+' 次　·　手牌上限 '+v.limit+split+personal(p)+v.notes.map(x=>'<p>'+x+'</p>').join(''))}
+ if(dialog==='me'&&v.me!=null)return boardHTML(F,v,v.me);
+ if(/^board[0-7]$/.test(dialog))return boardHTML(F,v,+dialog.slice(5));
+ if(dialog==='theater')return modal('事件動畫','<p>以下為示範，與本局無關。</p>'+line(samples.map(([title],i)=>{
+   const art=[printURL('arc-18'),emblem(3),printURL('event-2-0'),printURL('arc-17'),emblem(10),emblem(8),emblem(5),emblem(11),printURL('back-resource'),printURL('vow-4'),printURL('resource-A')][i];
+   return B('demo'+i,'<img alt="" src="'+art+'">'+title)
+  }).join(''),'fs-options')+gap+B('guide','返回規則'));
  if(dialog==='scores')return modal('三局計分',scores());
- if(dialog==='log')return modal('公開紀錄',(v.tally?B('replay','重播上次結算'):'')+v.log.map(x=>'<p>'+x+'</p>').join(''));
+ if(dialog==='log')return modal('公開紀錄',(recent.length?B('showLast','重播最近事件','gold'):'')+(v.tally?B('replay','重播上次結算'):'')+v.log.map(x=>'<p>'+x+'</p>').join(''));
  if(dialog==='seats')return modal('圍桌玩家',roster()+split+'<h3>專屬啟示</h3><p>全員可見，只有本人能支付費用發動。</p>'+v.P.map(personal).join(''));
  if(dialog==='settings')return modal('牌桌設定',line(B('mute',mute?'開啟音效':'關閉音效')+B('quiet',quiet?'恢復動作':'減少動作')+B('low',low?'提高畫質':'節能模式'))+gap+line(B('reset','鏡頭歸位')+B('clear','隱藏介面')+(!driver?B('speed',speed<500?'一般速度':'加快電腦回合')+B('again','重新開局','warn'):(v.host?B('lobby','返回大廳'):'<small>等待房主返回大廳</small>')))+gap+'<small>空白鍵切換視角，L 環顧，H 切換介面，Esc 返回。遊戲以你的視角排列，上弧為最初公開的三張。</small>');
  if(dialog==='exit')return modal('結束對局','<p>所有人將返回大廳，未完成的三局計分將一併結束。</p>'+B('exitNow','確認結束','warn'));
  if(dialog==='again')return modal('離開本局','<p>本次練習進度會清除。</p>'+B('new','回到觀星臺','gold'));
- if(dialog==='guide')return modal('遊戲規則',line(B('album-0','牌面圖鑑','gold')+B('sample','預覽結算動畫'))+gap+
+ if(dialog==='guide')return modal('遊戲規則',line(B('album-0','牌面圖鑑','gold')+B('sample','預覽結算動畫')+B('theater','事件動畫'))+gap+'<p>點桌上的角色面板、玩家列或徽章，查看已公開的身分和戒律。只有你能查看自己的蓋牌。動畫可略過，在紀錄中可重播最近的公開事件。</p>'+
  '<h3>三局累計</h3><p>每局重新發身分、角色和戒律。4–6 人有一位背誓者，7–8 人有兩位。戒律者須存活並完成三輪命運，或除去所有背誓者。背誓者阻止命運、殺光戒律者，或一人持有六張 X 即勝。一般戒律者持有四張 X 會死亡。每局終局時，全員含死者各猜四名不同對手的戒律，四人局猜三人。全中加三分，已公開也能算，孤傲以前三人判定。</p>'+
  '<h3>輪到你時</h3><p>先選擇是否抽牌，再做一項行動。通常結束時留七張。全員結束後，每人自行選 1–2 張，同時傳給順時針下一位存活玩家。只有一張就傳一張，空手自動略過。</p>'+
  '<h3>命運之影</h3><p>投入 1–3 張。第一輪公開前四張，第二、三輪保留門檻最後等同玩家數的暗牌，已公開的牌不蓋回。第一輪每項需求為 3（四人為 2），第二輪為人數減二，第三輪各擲一顆六面骰再加二。四項需求總和加上人數減一，即為驗池門檻。</p>'+
@@ -145,10 +153,11 @@ export function mount(root,F,load,driver){
    const k=v.tarot[i],use=useState(v,k,v.used[i]);
    return B('readt'+i,print(tarotPrint(k),k<0?'啟示牌背':F.arc[k],'flatcard '+shade(use))+(use.dim?'<span class="ft-meter">'+(use.dim===2?'用完':'1 / 2')+'</span>':''))
   }).join('')+'</div>';
-  if(elapsed<1480&&!quiet)el.querySelectorAll('[data-do^="readt"]').forEach((b,j)=>{
+  if(root.ownerDocument&&elapsed<1480&&!quiet)el.querySelectorAll('[data-do^="readt"]').forEach((b,j)=>{
    b.style.setProperty('--delay',(152*j-elapsed)+'ms');b.classList.add('in-flight')
   })
  }
+ if(flat&&playing&&root.ownerDocument)el.insertAdjacentHTML('beforeend',rim());
  if(hidden){ui.innerHTML=B('clear','顯示介面');return}
  const top='<header class="line top between"><div class="logo">FATE<i>觀星臺</i></div>'+line((flat?'':B('camera',['俯視','近看','入座','入座'][cam])+B('look',cam===3?'返回':'環顧'))+(playing?B('seats','玩家')+B('scores','分數')+B('log','紀錄'):'')+B('guide','規則')+B('settings','設定')+(driver&&v.host?B('lobby','回大廳','returnroom'):''))+'</header>';
  if(!playing){ui.innerHTML=top+setup()+popup();return}
@@ -158,74 +167,84 @@ export function mount(root,F,load,driver){
  const my=v.P[v.me],moves=v.moves,draw=moves.some(a=>a.key==='draw');
  let control=v.phase==='guess'?(moves.length?B('actions','終局猜戒律','gold'):'<small>已送出，等待其餘玩家</small>'):v.win?B('win','查看結局','gold'):v.vote?(moves.length?B('actions','匿名表決','gold'):'<small>等待投票 '+v.vote.received+' / '+v.vote.total+'</small>'):moves.length?(draw?B('skipdraw','不抽')+B('draw',moves[0].label,'gold'):B('actions',moves.length>1?'選擇行動':moves[0].label,'gold')):'<small>'+(my.dead?'等待復活':v.phase==='pass'?'等待其他人傳牌':v.active>=0?'等待 '+label(v.active):'結算中')+'</small>';
  ui.innerHTML=top+st+'<div class="panel roster">'+roster()+'</div><div class="dock">'+
- '<div class="msg">'+(warning||(v.vote?label(v.vote.by)+' 指認 '+label(v.vote.to)+' · 需 '+v.vote.required+' 票同意':v.log[0])||'')+'</div>'+showHand()+line(B('me','<span>'+F.role[my.r]+' · </span>秘密')+B('readp'+v.me,'<span>專屬 · </span>'+F.arc[my.personal],shade(useState(v,my.personal,my.personalUsed)))+'<small>'+v.hand.length+' / '+v.limit+' 張</small>'+control,'panel bar')+'</div>'+popup()
+ '<div class="msg">'+(warning||(v.vote?label(v.vote.by)+' 指認 '+label(v.vote.to)+' · 需 '+v.vote.required+' 票同意':v.log[0])||'')+'</div>'+showHand()+line(B('me','<span>'+F.role[my.r]+' · </span>角色面板')+B('readp'+v.me,'<span>專屬 · </span>'+F.arc[my.personal],shade(useState(v,my.personal,my.personalUsed)))+'<small>'+v.hand.length+' / '+v.limit+' 張</small>'+control,'panel bar')+'</div>'+popup()
  }
  function introduce(replay=false){
   if(!root.ownerDocument||v.me==null||closeOpening)return;
-  closeOpening=opening(root,F,v,{reduced:quiet,replay,sound:audio,done(){closeOpening=null;tick()}})
+  closeOpening=opening(root,F,v,{reduced:quiet,replay,sound:audio,done(){closeOpening=null;advance()}})
  }
- function animate(t,replay=false){
-  if(endTally||!root.ownerDocument)return;
-  clearTimeout(timer);
-  room?.cover(true);
-  endTally=playTally(root,t,F,{reduced:quiet,replay,sound:audio,done(){
-   endTally=null;
-   if(dead)return;
+ // Hold the previous board until the entire ordered sequence is complete.
+ // A burst of broadcasts may supersede the board, never an unseen roll or flip.
+ function advance(skip=false){
+  if(aborting||dead||endShow||closeOpening)return;
+  if(skip)queue=[];
+  const step=queue.shift();
+  if(!step){
+   previewing=false;
    room?.cover(false);
    const last=pending;pending=null;
-   if(last)applyView(last,last.round!==v.round);
-   tick()
-  }})
+   if(last)applyView(last);
+   tick();return
+  }
+  clearTimeout(timer);room?.cover(true);
+  const options={reduced:quiet,replay:previewing,sound:audio,more:queue.length>0,
+   done(skipRest){endShow=null;advance(skipRest)}};
+  endShow=step.kind==='tally'?playTally(root,step.data,F,options):playScene(root,step,F,v,options)
+ }
+ function cancelShow(){
+  aborting=true;queue=[];pending=null;previewing=false;
+  endShow?.();closeOpening?.();room?.cover(false);
+  aborting=false
+ }
+ function replay(steps){
+  if(!root.ownerDocument||!steps.length)return;
+  previewing=true;queue=steps.slice();advance()
  }
  function setView(view,initial=false){
   if(dead)return;
-  if(v&&view.round!==v.round)initial=true;
-  if(closeOpening&&(initial||view.win||view.phase==='guess'||view.me!==v.me||view.bad!==v.bad||String(view.vows)!==String(v.vows)||view.tally?.seq>v.rev))closeOpening();
-  if(endTally){
-   if(initial||v.me!==view.me){pending=null;endTally()}
-   else if(!view.tally||view.tally.seq<=(pending||v).rev){pending=view;return}
-   else endTally()
+  const last=pending||v;
+  const changed=last&&(view.round!==last.round||view.me!==last.me);
+  if(!last||initial||changed||!root.ownerDocument||!playing){
+   cancelShow();recent=[];applyView(view,initial||!!changed);return
   }
-  if(root.ownerDocument&&playing&&v&&!initial&&view.tally?.seq>v.rev&&view.me===v.me){
-   // Hold the old table until the verdict. Later broadcasts replace the pending
-   // view without resetting the animation or delaying server-side decisions.
+  if(view.rev<last.rev)return;
+  if(previewing&&view.rev>last.rev)cancelShow();
+  if(closeOpening&&(view.win||view.phase==='guess'||view.bad!==v.bad||String(view.vows)!==String(v.vows)))cancelShow();
+  const steps=view.rev>last.rev?[...(view.scenes||[])]:[];
+  if(view.tally?.seq>last.rev){
    if(view.event?.type==='pool'&&view.event.seq===view.tally.seq){
-    room?.update({...v,rev:view.rev,event:view.event,pool:v.pool.concat(view.event.cards)});
+    room?.update({...last,rev:view.rev,event:view.event,pool:last.pool.concat(view.event.cards)});
     audio(true)
    }
-   pending=view;animate(view.tally);return
+   const index=steps.findIndex(step=>step.kind==='tally');
+   steps.splice(Math.max(0,index),Number(index!==-1),{kind:'tally',data:view.tally})
   }
-  applyView(view,initial)
- }
- function clearPublic(){
-  clearTimeout(publicTimer);publicCard?.remove();publicCard=null
- }
- function bonusCard(draw){
-  clearPublic();
-  publicCard=root.ownerDocument.createElement('button');
-  publicCard.className='fo-bonus'+(quiet?' fo-static':'');
-  publicCard.innerHTML=print('vow-'+draw.vow,F.vows[draw.vow],'fo-bonus-card')+(draw.seat+1)+' 號 · 贖罪';
-  publicCard.setAttribute('aria-label',(draw.seat+1)+' 號追加公開戒律 '+F.vows[draw.vow]+'，關閉');
-  publicCard.onclick=e=>{e.stopPropagation();clearPublic()};
-  root.appendChild(publicCard);publicTimer=setTimeout(clearPublic,3200)
+  if(steps.length){
+   const publicSteps=steps.filter(step=>!step.private);
+   if(publicSteps.length)recent=publicSteps;
+   queue.push(...steps)
+  }
+  if(queue.length||endShow||pending){
+   pending=view;advance();return
+  }
+  applyView(view)
  }
  function applyView(view,initial=false){
   if(dead)return;
-  if(initial||v&&v.me!==view.me){clearPublic();draft=null;dialog='';if(initial)hidden=false}
+  if(initial||v&&v.me!==view.me){draft=null;dialog='';if(initial)hidden=false}
   if(v?.rev!==view.rev){
    if(dialog==='actions'&&!(view.phase==='guess'&&v?.phase==='guess'&&view.moves?.length)&&!(view.phase==='pass'&&draft?.key==='pass'&&view.moves?.length)&&!(v?.vote&&view.vote&&view.moves?.length))dialog='';
    if(view.win){dialog='win';hidden=false}
    if(view.event?.type==='pool'&&view.tally?.seq!==view.rev)audio(true)
   }
-  if(!initial&&v&&root.ownerDocument&&view.publicDraw?.seq>v.rev)bonusCard(view.publicDraw);
   const fresh=initial&&playing&&view.rev===view.dealRev&&!view.win&&view.phase!=='guess';
-  if(initial)dealStart=fresh&&!quiet?performance.now():null;
+  if(initial)dealStart=fresh&&!quiet?performance.now()+(view.me!=null?1100:0):null;
   v=view;warning='';
   if(dialog==='me'&&v.me==null)dialog='';
-  room?.update(v,initial);if(fresh)room?.deal();show();if(fresh)introduce()
+  room?.update(v,initial);if(fresh)room?.deal(view.me!=null?1100:0);show();if(fresh)introduce()
  }
  function tick(){
-  clearTimeout(timer);if(driver||!playing||game.win||dead||endTally||closeOpening)return;
+  clearTimeout(timer);if(driver||!playing||game.win||dead||endShow||closeOpening)return;
   let actor=game.queue[0]?.i??(game.phase==='pass'?game.P.find(p=>p.i&&!p.dead&&!game.pass[p.i])?.i:game.active);
   if(!actor)return;
   timer=setTimeout(()=>{let move=F.bot(F.view(game,actor));if(!F.act(game,actor,move))throw Error('電腦玩家操作失敗');sync()},speed)
@@ -242,14 +261,16 @@ export function mount(root,F,load,driver){
  function plan(a){draft=a;m={key:a.key,cards:[],targets:[],src:[],predictions:[]};if(a.values?.length===1)m.arg=a.values[0];dialog='actions'}
  function toggle(arr,i,max){if(arr.includes(i))arr.splice(arr.indexOf(i),1);else{if(arr.length>=max)arr.shift();if(max>0)arr.push(i)}}
  function handle(x){
- if(!x||endTally||closeOpening)return;
+ if(!x||endShow||closeOpening)return;
  if(x==='reopen'){dialog='';show();introduce(true);return}
  if(!context&&globalThis.AudioContext)context=new AudioContext();context?.resume();audio(false);
  const num=Number(x.match(/\d+$/)?.[0]),matches=k=>x.startsWith(k)&&Number.isInteger(num);
  if(driver&&['start','new','again','speed','exitNow'].includes(x)&&!(x==='exitNow'&&v.host))return;
- if(x==='replay'&&v.tally){animate(v.tally,true);return}
+ if(x==='showLast'){replay(recent);return}
+ if(matches('demo')&&samples[num]){replay([samples[num][1]]);return}
+ if(x==='replay'&&v.tally){replay([{kind:'tally',data:v.tally}]);return}
  if(x==='sample'){
-  animate({ch:0,turn:3,need:[2,2,2,2],goal:11,size:11,nums:[3,1,2,2,2],wild:1,bonus:[0,1,0,0],success:true},true);return
+  replay([{kind:'tally',data:{ch:0,turn:3,need:[2,2,2,2],goal:11,size:11,nums:[3,1,2,2,2],wild:1,bonus:[0,1,0,0],success:true}}]);return
  }
  if(x==='nextGame'&&v.win&&(!driver||v.host)){submit({key:'nextGame'});return}
  if(x==='start'){playing=true;game=F.start(n);dialog='me';cam=0;room?.mode(cam);sync(true);return}
@@ -291,9 +312,9 @@ export function mount(root,F,load,driver){
    ui.querySelector('[data-guess="'+seat+'"]').focus({preventScroll:true});return
   }
   if(!driver&&e.target.tagName==='SELECT'){n=+e.target.value;preview()}};
- const key=e=>{if(dead||endTally||closeOpening||e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.isContentEditable||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+ const key=e=>{if(dead||endShow||closeOpening||e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.isContentEditable||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
  if(e.key==='Escape'&&dialog)handle('close');else if(e.code==='Space'&&!dialog&&e.target.tagName!=='BUTTON'){e.preventDefault();handle('camera')}else if(e.key==='Escape'&&cam===3)handle('reset');else if(e.code==='KeyL'&&!dialog&&!flat)handle('look');else if(e.code==='KeyH')handle('clear')};
  window.addEventListener('keydown',key);
  if(!driver)preview();
- return {setView,stop(){dead=true;clearPublic();pending=null;closeOpening?.();endTally?.();clearTimeout(timer);window.removeEventListener('keydown',key);context?.close();room?.dispose();root.remove()}}
+ return {setView,stop(){dead=true;cancelShow();clearTimeout(timer);window.removeEventListener('keydown',key);context?.close();room?.dispose();root.remove()}}
 }

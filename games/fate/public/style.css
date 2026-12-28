@@ -1,3 +1,5 @@
+@import url('./scenes.css');
+@import url('./board.css');
 .fate{position:relative;width:100%;height:100dvh;min-height:420px;isolation:isolate;background:#08101d;color:#fff4d8;font:15px/1.55 "Noto Sans CJK TC","Microsoft JhengHei",sans-serif;overflow:hidden;--gold:#eac688;--ink:#0c1724;--line:#dbc18c52}
 .fate *{box-sizing:border-box}.fate .set,.fate .surface,.fate canvas{position:absolute;inset:0;width:100%;height:100%}.fate canvas{touch-action:none;cursor:grab}.fate canvas:active{cursor:grabbing}
 .fate .surface{pointer-events:none;background:linear-gradient(#030916b0,transparent 19%,transparent 68%,#030916c9)}
@@ -185,3 +187,11 @@ body:has(#main > .fate) header.bar,body:has(#main > .fate) .emotebar{display:non
 .fate .fo-bonus-card{display:block;width:min(37vw,25vh);margin-bottom:5px}
 .fate .fo-static{animation:none}
 @keyframes fo-public{from{opacity:0;transform:perspective(660px) rotateY(-85deg) translateY(18%)}to{opacity:1;transform:none}}
+
+.fate .fo-shuffle{position:absolute;inset:0;display:grid;place-items:center;background:#040d18aa;pointer-events:none;animation:fo-stack 1.43s both}
+@keyframes fo-stack{0%,73%{opacity:1}100%{opacity:0;visibility:hidden}}
+.fate .fo-done .fo-shuffle{display:none}
+.fate .fb-panel.panel{width:min(740px,100%);padding:17px 24px 20px}
+.fate .surface .fb-panel .fb-seats button{min-height:0}
+.fate .surface .fb-panel .fb-top button,.fate .surface .fb-panel .fb-summary button{min-height:32px}
+@media(max-width:640px){.fate .fb-panel.panel{padding:14px}}

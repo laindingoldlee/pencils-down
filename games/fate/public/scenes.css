@@ -1,0 +1,107 @@
+/* Transient table events use the same brass, enamel and night sky as the cards. */
+.fate .fs-veil{position:absolute;inset:0;z-index:10;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at center,#091725dd,#030810ed);text-align:center;display:grid;grid-template-rows:minmax(0,1fr) auto;--gold:#f3cf85;--fx:236,174,79;--face:min(31vh,48vw,270px)}
+.fate .fs-red{--fx:235,80,62}.fate .fs-sea{--fx:98,222,209}.fate .fs-iris{--fx:177,145,255}
+.fate .fs-play{position:relative;display:flex;flex-direction:column;justify-content:safe center;align-items:center;gap:clamp(6px,1.45vh,18px);box-sizing:border-box;padding:18px;isolation:isolate;overflow:auto;overscroll-behavior:contain}
+.fate .fs-play:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(var(--fx),.29),transparent 69%);z-index:-2;animation:fs-breathe 1.55s both}
+.fate .fs-play h2{font-size:clamp(25px,4.4vh,50px);letter-spacing:.22em;padding-left:.22em;line-height:1.18;text-shadow:0 4px 23px rgba(var(--fx),.33);animation:fs-up .48s both}
+.fate .fs-cap{font:600 clamp(13px,2vh,21px)/1.5 "Noto Serif CJK TC",serif;letter-spacing:.15em;color:#e9d9b4;animation:fs-up .35s both;overflow-wrap:anywhere}
+.fate .fs-cap:before,.fate .fs-cap:after{content:"✦";color:rgb(var(--fx));font-size:.87em;margin:0 .8em}
+.fate .fs-stage{position:relative;display:grid;place-items:center;perspective:1200px;max-width:100%;margin:1.25vh 0}
+.fate .fs-note{width:min(100%,730px);min-height:1.6em;font:500 clamp(14px,2.28vh,24px)/1.55 "Noto Serif CJK TC",serif;letter-spacing:.045em;overflow-wrap:anywhere;margin:0;text-shadow:0 2px 5px #000;animation:fs-up .39s .34s both}
+.fate .fs-buttons{display:flex;justify-content:center;gap:12px;position:relative;padding:6px 0 max(17px,env(safe-area-inset-bottom))}
+.fate .fs-buttons button{min-width:112px;background:#101927db;color:#f7d39a;border-radius:20px}
+.fate .fs-orbit{position:absolute;pointer-events:none;top:50%;left:50%;translate:-50% -50%;width:min(78vh,110vw);aspect-ratio:1;border-radius:100%;border:1px solid rgba(var(--fx),.38);box-shadow:0 0 0 6px #080f1866,0 0 0 7px rgba(var(--fx),.25);z-index:-1;animation:fs-orbit 2s cubic-bezier(.1,.66,.17,1) both}
+.fate .fs-orbit i,.fate .fs-orbit:before,.fate .fs-orbit:after{content:"";position:absolute;inset:3%;border-radius:100%;background:repeating-conic-gradient(rgba(var(--fx),.67) 0deg .23deg,transparent .34deg 5deg);mask:radial-gradient(closest-side,transparent 93%,black 94%)}
+.fate .fs-orbit:before{inset:12%;mask:none;background:transparent;border:1px dashed rgba(var(--fx),.4)}
+.fate .fs-orbit:after{inset:17%;mask:none;background:repeating-conic-gradient(rgba(var(--fx),.29) 0deg .4deg,transparent .55deg 15deg);border:1px solid rgba(var(--fx),.38)}
+.fate .fs-embers{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.fate .fs-embers i{position:absolute;left:50%;top:50%;background:#ffe6b8;box-shadow:0 0 11px 2px rgb(var(--fx));width:2px;height:7px;animation:fs-star 1.32s calc(var(--j)*54ms) both}
+.fate .fs-print{position:relative;width:var(--face);aspect-ratio:7/10;perspective:1050px;animation:fs-print .83s cubic-bezier(.12,.64,.26,1) calc(var(--j)*42ms) both}
+.fate .fs-turn{position:absolute;inset:0;transform-style:preserve-3d;animation:fs-flip .78s cubic-bezier(.28,.67,.24,1) calc(var(--j)*42ms) both}
+.fate .fs-face,.fate .fs-back{position:absolute;inset:0;backface-visibility:hidden;overflow:hidden;border-radius:3% / 2%;box-shadow:0 18px 38px #03060db0,0 0 25px rgba(var(--fx),.33)}
+.fate .fs-face img,.fate .fs-back img,.fate .fs-shuffle img,.fate .fs-pile img{display:block;width:100%;height:100%}
+.fate .fs-back{transform:rotateY(180deg)}
+.fate .fs-face:after{content:"";position:absolute;inset:0;background:linear-gradient(114deg,transparent 28%,#ffecbf77 50%,transparent 67%);animation:fs-glint .8s calc(.33s + var(--j)*42ms) both}
+.fate .fs-fan{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:38px 1.1vw;justify-content:center;margin-bottom:28px}
+.fate .fs-fan .fs-print{width:min(var(--face),calc(83vw / var(--cols)))}
+.fate .fs-fan:has(:nth-child(6)) .fs-print{width:min(15.5vh,16vw)}
+.fate .fs-owner{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);font-size:clamp(11px,1.75vh,17px);line-height:1.2;color:#ffe9ba;width:max-content;max-width:120%}
+.fate .fs-coin{position:relative;width:min(35vh,56vw);aspect-ratio:1;border:2px solid #fad38e;border-radius:100%;padding:6px;box-shadow:0 0 0 5px #07111b,0 0 0 6px rgba(var(--fx),.7),0 0 60px rgba(var(--fx),.35);animation:fs-summon .81s cubic-bezier(.12,.66,.2,1) both}
+.fate .fs-relic{height:100%;width:100%;border-radius:50%;display:block}
+.fate .fs-kind-death .fs-relic{animation:fs-ash 1.65s both}
+.fate .fs-kind-revive .fs-relic{animation:fs-rise 1.28s both}
+.fate .fs-shuffle{position:relative;width:min(23vh,29vw);aspect-ratio:7/10;transform:rotateX(15deg);transform-style:preserve-3d}
+.fate .fs-shuffle>div{position:absolute;inset:0;box-shadow:0 4px 6px #010308a8;border-radius:4%;overflow:hidden;animation:fs-riffle 1.27s calc(24ms * var(--i)) cubic-bezier(.23,.57,.34,.96) both}
+.fate .fs-dice{--edge:min(11vh,calc(66vw / var(--cols)),98px);display:grid;grid-template-columns:repeat(var(--cols),var(--edge));gap:7vh min(4.9vw,6.2vh);padding:4vh 0}
+.fate .fs-die{perspective:680px;position:relative}
+.fate .fs-toss{position:relative;animation:fs-bound 1.05s calc(34ms * var(--j)) both;transform-style:preserve-3d}
+.fate .fs-cube{position:relative;width:var(--edge);aspect-ratio:1;transform-style:preserve-3d;transform:rotateX(var(--endX)) rotateY(var(--endY));animation:fs-spin 1.03s calc(34ms * var(--j)) cubic-bezier(.21,.61,.17,1) both}
+.fate .fs-side{display:grid;position:absolute;inset:0;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;padding:9%;background:linear-gradient(134deg,#fff7df,#eed1a1 62%,#b58854);border-radius:14%;box-shadow:inset 0 0 0 2px #ae7941,inset 0 0 0 4px #ffe5b0,0 3px 16px #0005;backface-visibility:hidden}
+.fate .fs-side i{width:68%;aspect-ratio:1;border-radius:50%;background:#192435;box-shadow:inset 1px 2px 4px #000,0 1px 0 white}
+.fate .fs-side:first-child i{background:#a23219;width:88%}
+.fate .fs-name{font-size:clamp(11px,1.7vh,16px);margin:12px -10px 0;white-space:nowrap}
+.fate .fs-picked:after{content:"✦";position:absolute;bottom:calc(100% + .25em);font-size:1.45em;color:#fbe596;left:50%;translate:-50% 0;animation:fs-up .2s 1.19s both}
+.fate .fs-picked .fs-side{animation:fs-winner .34s 1.14s forwards}
+.fate .fs-play.fs-kind-dice .fs-note{animation-delay:1.05s}
+.fate .fs-play.fs-kind-dice{display:flex;gap:1.5vh;padding:15px}
+.fate .fs-groups{display:grid;gap:1.5vh 2vw;max-width:90vw}
+.fate .fs-groups.fs-many{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fate .fs-groups>div{display:flex;align-items:center;gap:1vw;justify-content:center}
+.fate .fs-groups b{flex:none;font-size:13px}
+.fate .fs-pile{display:flex;gap:3px;justify-content:center;align-items:center;flex-wrap:wrap}
+.fate .fs-pile>div{position:relative;width:min(9vh,10vw);aspect-ratio:7/10;animation:fs-print .48s calc(40ms * var(--j)) both}
+.fate .fs-many .fs-pile>div{width:min(6.2vh,6vw)}
+.fate .fs-pile span{position:absolute;top:0;left:0;background:#070e18;padding:1px;font:bold clamp(10px,2vh,20px) Georgia;color:#ffe5ac}
+.fate .fs-quiet *,.fate .fs-quiet :after,.fate .fs-quiet :before{animation:none!important}
+.fate .fs-quiet .fs-face:after,.fate .fs-quiet .fs-embers{display:none}
+.fate .fs-quiet .fs-picked .fs-name{color:#ffdc88}
+@keyframes fs-glint{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+@keyframes fs-breathe{0%{opacity:0}35%{opacity:1}100%{opacity:.66}}
+@keyframes fs-orbit{from{opacity:0;transform:scale(.51) rotate(-80deg)}to{opacity:1;transform:scale(1) rotate(15deg)}}
+@keyframes fs-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes fs-print{0%{opacity:0;transform:translateY(34%) rotate(-9deg) scale(.53)}65%{opacity:1;transform:translateY(-2%) scale(1.04)}100%{transform:none;opacity:1}}
+@keyframes fs-flip{from{transform:rotateY(-180deg)}to{transform:rotateY(0)}}
+@keyframes fs-star{0%{opacity:0;transform:rotate(var(--angle)) translateY(5vh)}28%{opacity:1}100%{opacity:0;transform:rotate(var(--angle)) translateY(calc(34vh + 2vh * var(--j))) scale(.4)}}
+@keyframes fs-summon{from{opacity:0;transform:scale(.3) rotate(-23deg)}62%{opacity:1;transform:scale(1.06) rotate(2deg)}to{transform:none}}
+@keyframes fs-ash{0%,38%{filter:brightness(1.18)}100%{filter:brightness(.55) grayscale(.9);transform:scale(.96)}}
+@keyframes fs-rise{from{filter:brightness(.25) grayscale(1);transform:translateY(10%) scale(.8)}55%{filter:brightness(1.54)}to{filter:none;transform:none}}
+@keyframes fs-riffle{
+ 0%{opacity:0;transform:translate3d(0,32%,0) scale(.68)}
+ 16%{opacity:1;transform:translate3d(0,0,calc(var(--i)*1px))}
+ 33%{transform:translate3d(calc(var(--side)*93%),-18%,34px) rotate(calc(var(--side)*18deg))}
+ 60%{transform:translate3d(calc(var(--side)*5%),0,calc(var(--i)*2px)) rotate(calc(var(--side)*-4deg))}
+ 75%{transform:translate3d(0,0,calc(var(--i)*1px))}
+ 100%{opacity:1;transform:translate3d(calc(var(--fan)*16%),calc(var(--fan)*var(--fan)*.6%),calc(var(--i)*2px)) rotate(calc(var(--fan)*5deg))}
+}
+@keyframes fs-bound{
+ 0%{opacity:0;transform:translate3d(calc(var(--dx)*-78%),-140%,-80px)}
+ 31%,68%,87%,100%{opacity:1;transform:translate3d(0,0,0);animation-timing-function:ease-out}
+ 51%{transform:translate3d(calc(var(--dx)*12%),-53%,25px);animation-timing-function:ease-in}
+ 78%{transform:translate3d(0,-19%,9px);animation-timing-function:ease-in}
+ 94%{transform:translate3d(0,-5%,2px)}
+}
+@keyframes fs-spin{from{transform:rotateX(calc(var(--endX) - 720deg)) rotateY(calc(var(--endY) + 540deg)) rotateZ(175deg)}to{transform:rotateX(var(--endX)) rotateY(var(--endY)) rotateZ(0)}}
+@keyframes fs-winner{to{box-shadow:0 0 0 3px #ffe9af,0 0 37px #ffba62}}
+@media(max-height:510px){
+ .fate .fs-play,.fate .fs-play.fs-kind-dice{padding:6px;gap:6px}
+ .fate .fs-play h2{font-size:20px}.fate .fs-veil{--face:28vh}
+ .fate .fs-note{font-size:12px;min-height:auto}.fate .fs-buttons{padding:4px 0 8px}
+ .fate .fs-buttons button{padding:5px 10px}.fate .fs-owner{font-size:10px}
+ .fate .fs-fan:has(:nth-child(6)) .fs-print{width:10vh}
+ .fate .fs-stage{margin:0}.fate .fs-dice{padding:1vh 0;gap:3vh}
+}
+@media(max-width:560px){
+ .fate .fs-cap{font-size:13px}.fate .fs-owner{white-space:normal;font-size:11px}
+ .fate .fs-fan:has(:nth-child(5)){grid-template-columns:repeat(3,1fr);gap:40px 2vw}
+ .fate .fs-fan:has(:nth-child(5)) .fs-print{width:min(12vh,24vw)}
+ .fate .fs-fan:has(:nth-child(10)) .fs-print{width:min(9vh,17vw)}
+ .fate .fs-fan:has(:nth-child(10)){grid-template-columns:repeat(4,1fr)}
+ .fate .fs-groups.fs-many{grid-template-columns:1fr}
+}
+
+.fate .fs-replay{position:absolute;top:12px;left:15px;letter-spacing:.17em;font-size:12px;color:#e8d4a3}
+.fate .fs-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.fate .panel .fs-options button{display:flex;align-items:center;gap:10px;padding:6px 9px}
+.fate .fs-options img{width:34px;height:34px;object-fit:cover;object-position:center 35%;border:1px solid #dcb476;border-radius:50%}
+@media(max-width:450px){.fate .panel .fs-options button{gap:6px;font-size:13px;padding:5px}.fate .fs-options img{width:26px;height:26px}}
+@media(max-height:500px){.fate .fs-replay{top:4px;left:6px;font-size:10px}}
