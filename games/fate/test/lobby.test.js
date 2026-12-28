@@ -11,7 +11,7 @@ const E = require('../engine');
 
 test('Twilight web rules and all card assets agree with the server', async () => {
   const {manual} = await import('../public/manual.mjs');
-  for (const key of ['cost','arc','resource','chapters','effect','ft','fates']) {
+  for (const key of ['cost','arc','resource','chapters','effect','ft','fates','vows','vowsText']) {
     assert.deepEqual(manual[key],F[key]);
   }
   const {tarotPrint,fatePrint} = await import('../public/room.mjs');

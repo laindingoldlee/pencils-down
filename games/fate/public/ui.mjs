@@ -20,7 +20,7 @@ export function mount(root,F,load,driver){
  function showHand(d=false){return '<div class="hand">'+[...v.hand].map((t,i)=>card(t,i,d&&m.cards.includes(i),d?'c':'h')).join('')+'</div>'}
  function roster(){return v.P.map(p=>'<div class="row '+(p.dead?'dead':p.i===v.active?'now':'')+'"><b>'+(p.i+1)+'</b><span>'+escape(v.names[p.i])+'　'+F.role[p.r]+'</span><small>'+(p.dead?'死亡':p.done?'已傳':p.size<0?'保密':p.size+' 張')+'</small></div>'+(p.id||p.v?'<small>'+[p.id,p.v].filter(Boolean).join(' ｜ ')+'</small>':'')).join('')}
  function setup(){
- return '<div class="deck panel"><div class="overline">暮光油畫　·　觀星臺</div><h1>命運三部曲</h1><p class="dim">守住你的戒律，讓三張命運依序開啟。小心，有人正把匕首藏進池裡。</p>'+split+
+ return '<div class="deck panel"><div class="overline">暮光油畫　·　觀星臺　Ⅱ</div><h1>命運三部曲</h1><p class="dim">守住你的戒律，讓三張命運依序開啟。小心，有人正把匕首藏進池裡。</p>'+split+
  line('<span>練習人數</span><select aria-label="練習人數">'+[4,5,6,7,8].map(i=>'<option '+(n===i?'selected':'')+' value="'+i+'">'+i+' 人</option>').join('')+'</select>','between')+gap+
  line(names.map((name,i)=>B('av'+i,'<b>'+['狐','鴞','浣'][i]+'</b>'+name,'avatar '+sel(i===av))).join(''))+gap+
  B('start','與 '+(n-1)+' 名電腦玩家入座','wide gold')+'</div><div class="foot">拖曳轉動　·　滾輪縮放　·　L 環顧　·　空白鍵切換視角</div>'
@@ -31,11 +31,15 @@ export function mount(root,F,load,driver){
  let a=draft;const ok=F.valid(a,[...v.hand],m);
  const hint=a.cost?'支付 '+(a.cost==='**'?'任意兩張':a.cost):a.min!=null?'選 '+a.min+(a.max!==a.min?'–'+a.max:'')+' 張牌':'';
  let content='<p>'+a.desc+'</p>'+(a.max!=null?'<strong>'+hint+'　·　已選 '+m.cards.length+'</strong>'+showHand(true):'');
+ if(a.key==='pass'&&m.cards.length){
+  const next=Array.from({length:v.P.length-1},(_,j)=>v.P[(v.me+j+1)%v.P.length]).find(p=>!p.dead);
+  if(next)content+='<p>傳給 '+label(next)+'　·　傳出後剩 '+(v.hand.length-m.cards.length)+' 張，另收上家傳牌。</p>';
+ }
  if(a.targets)content+=gap+'選擇 '+a.n+' 位玩家'+line(a.targets.map(i=>B('to'+i,label(i),sel(m.targets.includes(i)))).join(''));
  if(a.values)content+=gap+line(a.values.map((x,j)=>B('arg'+x,a.labels[j],sel(x===m.arg))).join(''));
  if(a.source)content+=gap+'選擇相同張數的'+(a.key==='weave'?'棄牌':'池中資源')+'<div class="stack">'+line(a.source.map((t,i)=>B('src'+i,t+' · '+(i+1),sel(m.src.includes(i)))).join(''))+'</div>';
  if(['A','B','C','D','sac','thief','weave','revive'].includes(a.key)&&!v.free&&v.ch===0&&v.vows.includes(1)&&v.P[v.me].r!==0)content+='<p>此舉會違反「嫉妒」。</p>';
- return modal(a.label,content+split+line(B('actions','返回')+B('commit','確認'+(a.key==='pool'?'投入':'行動'),'gold',!ok),'between'))
+ return modal(a.label,content+split+line(B('actions','返回')+B('commit',a.key==='pass'?'確認傳出 '+m.cards.length+' 張':'確認'+(a.key==='pool'?'投入':'行動'),'gold',!ok),'between'))
  }
  return modal('選擇行動',v.moves.map((a,j)=>B('move'+j,'<div>'+a.label+(a.cost?'　<span class="reserve">'+a.cost+'</span>':'')+'</div><small>'+a.desc+'</small>','choice'+(a.key==='accuse'?' warn':''))).join(''))
  }
@@ -56,7 +60,7 @@ export function mount(root,F,load,driver){
  if(dialog==='settings')return modal('牌桌設定',line(B('mute',mute?'開啟音效':'關閉音效')+B('quiet',quiet?'恢復動作':'減少動作')+B('low',low?'提高畫質':'節能模式'))+gap+line(B('reset','鏡頭歸位')+B('clear','隱藏介面')+(!driver?B('speed',speed<500?'一般速度':'加快電腦回合')+B('again','重新開局','warn'):(v.host?B('lobby','返回大廳'):'<small>等待房主返回大廳</small>')))+gap+'<small>空白鍵切換視角，L 環顧，H 切換介面，Esc 返回。遊戲以你的視角排列，上弧為最初公開的三張。</small>');
  if(dialog==='exit')return modal('結束對局','<p>所有人將離開這場對局並返回大廳。</p>'+B('exitNow','確認結束','warn'));
  if(dialog==='again')return modal('離開本局','<p>本次練習進度會清除。</p>'+B('new','回到觀星臺','gold'));
- if(dialog==='guide')return modal('遊戲規則','<h3>戒律者與背誓者</h3><p>4–5 人有一名背誓者，6–8 人有兩名。戒律者須遵守秘密戒律，持有三張 X 會死亡。背誓者可無視戒律，持有五張 X 即獲勝。</p><h3>每回合</h3><p>開始可抽兩張，再選一項行動。投入 1–3 張資源、額外抽一張、發動啟示或技能。結束留七張。全員結束後，選兩張一起順時針傳給下家。</p><h3>三輪命運</h3><p>四項需求總和再加二就是開池張數。最先投入的四張公開。任一資源不足或 X 達三張便失敗，清池且各需求減一。三連敗或走完 5、7、9 回合仍未成功，背誓者獲勝。四、五人第一輪兩敗後強制開啟。換輪時棄光手牌，抽回原本的張數。</p><p>有人死亡後，戒律者可於第三張命運開啟前指認背誓者。指錯立刻落敗。指對則殺死目標並再公開一人身分。</p><h3>資源技能</h3><p>AAA 私看戒律，BBB 棄牌重抽五張，CCC 翻開啟示，DDD 公開兩張池中暗牌。兩張相同牌可獻祭為另一種資源。</p><h3>啟示</h3><p>全局沿用六張，只有玩家能翻開下方蓋牌。每張每輪限用一次，六人以上可用兩次。節制不限次數。</p>'+F.arc.map((x,i)=>'<p><strong>'+roman[i]+' '+x+'　'+(F.cost[i]||'')+'</strong><br>'+F.effect[i]+'</p>').join(''));
+ if(dialog==='guide')return modal('遊戲規則','<h3>戒律者與背誓者</h3><p>4–5 人有一名背誓者，6–8 人有兩名。戒律者須遵守秘密戒律，持有三張 X 會死亡。背誓者可無視戒律，持有五張 X 即獲勝。</p><h3>每回合</h3><p>開始可抽兩張，再選一項行動。投入 1–3 張資源、額外抽一張、發動啟示或技能。結束留七張。全員結束後，每人自行選 1–2 張，同時傳給順時針下一位存活玩家。只有一張就傳一張，空手自動略過。</p><h3>三輪命運</h3><p>四項需求總和再加二就是開池張數。最先投入的四張公開。任一資源不足或 X 達三張便失敗，清池且各需求減一。三連敗或走完 5、7、9 回合仍未成功，背誓者獲勝。四、五人第一輪兩敗後強制開啟。換輪時棄光手牌，抽回原本的張數。</p><p>有人死亡後，戒律者可於第三張命運開啟前指認背誓者。指錯立刻落敗。指對則殺死目標並再公開一人身分。</p><h3>祝福與暴食</h3><p>「命運的祝福」讓存活者各抽一張，手上的 X 保留到正常換輪。「暴食」在第一、二輪各須用一次「額外抽一張」，每輪結束時至少要有四張手牌。回合開始抽牌和祝福都不計次。</p><h3>資源技能</h3><p>AAA 私看戒律，BBB 棄牌重抽五張，CCC 翻開啟示，DDD 公開兩張池中暗牌。兩張相同牌可獻祭為另一種資源。</p><h3>啟示</h3><p>全局沿用六張，只有玩家能翻開下方蓋牌。每張每輪限用一次，六人以上可用兩次。節制不限次數。</p>'+F.arc.map((x,i)=>'<p><strong>'+roman[i]+' '+x+'　'+(F.cost[i]||'')+'</strong><br>'+F.effect[i]+'</p>').join(''));
  if(dialog==='win'&&v.win)return modal(v.win.bad?'背誓者勝利':'戒律者勝利','<p>'+v.win.reason+'</p><p>勝方　'+v.win.winners.map(i=>label(i)).join('、')+'</p>'+roster()+gap+(driver?(v.host?B('lobby','返回大廳'):'<small>等待房主返回大廳</small>'):B('new','再玩一次','gold')));
  return ''
  }

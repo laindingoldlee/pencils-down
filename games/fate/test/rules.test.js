@@ -145,3 +145,51 @@ test('party module: seats, late viewer, bots, scoreboard, and teardown',()=>{
  let n=0;while(!g.s.win&&n++<500){let pid=ids.find(id=>engine.bot(g,id));a.ok(pid);a.equal(engine.pick(g,pid,engine.bot(g,pid).move).ok,true)}
  a.deepEqual(engine.result(g),g.s.win.winners.map(i=>ids[i]));engine.stop(g);a.equal(engine.pick(g,'a',{}).ok,false)
 });
+
+test('Twilight II: independent passing, hidden until ready, empty and dead hands, no duplicate or stale choices',()=>{
+ const s=setup(5);s.order=[0];s.P[1].dead=true;s.P[3].h=[];s.P[4].h=[4];
+ go(s,0,'extra');const rev=s.rev,before=s.P.map(p=>[...p.h]);
+ a.equal(s.phase,'pass');
+ const move=i=>F.view(s,i).moves[0];
+ a.deepEqual([move(0).min,move(0).max],[1,2]);a.equal(move(1),undefined);a.equal(move(3),undefined);
+ a.deepEqual([move(4).min,move(4).max],[1,1]);
+ for(const cards of [[],[1,1],[0,1,2],[0,9]])a.equal(F.act(s,0,{key:'pass',rev,cards}),false);
+ a.equal(F.act(s,0,{key:'pass',rev:rev-1,cards:[0]}),false);
+ const other=structuredClone(s);
+ go(s,0,'pass',[1],{rev});go(other,0,'pass',[2,3],{rev});
+ a.deepEqual(F.view(s),F.view(other));a.deepEqual(F.view(s,2),F.view(other,2));
+ a.equal(F.act(s,0,{key:'pass',rev,cards:[1,2]}),false);
+ go(s,4,'pass',[0],{rev});a.deepEqual(s.P.map(p=>p.h),before);
+ go(s,2,'pass',[0,2],{rev});
+ a.deepEqual(s.P.map(p=>p.h),[
+  [before[0][0],...before[0].slice(2),4],before[1],[before[2][1],before[2][3],before[0][1]],
+  [before[2][0],before[2][2]],[]
+ ]);a.equal(s.turn,2);a.equal(s.phase,'draw')
+});
+test('Twilight II: Blessing keeps daggers, draws for each survivor before vow checks and respects hand sizes on refill',()=>{
+ const s=setup();s.fate[0]=0;
+ const q=s.P[1];q.v=[4];q.r=1;q.h=[160,41,81,121];
+ s.P[2].dead=true;s.P[2].h=[162,3];s.deck=Array.from({length:40},(_,i)=>i);
+ place(s,'AABBCCDDX');go(s,0,'pool',[0]);
+ a.equal(s.ch,1);a.equal(q.dead,false);
+ a.deepEqual(s.P.map(p=>p.h.length),[4,5,2,5]);a.deepEqual(s.P[2].h,[162,3]);
+ a.equal(s.deck.length,23);a.match(F.ft[0][0],/各抽一張/)
+});
+test('Twilight II: Gluttony needs a dedicated extra draw in I and II and 4+ cards at every end',()=>{
+ for(const ch of [0,1,2])for(const extra of [0,1,2])for(const size of [3,4,5]){
+  const s=setup();s.ch=ch;s.fate=[5,8,7];
+  const p=s.P[1];p.r=2;p.v=[5];p.extra=extra;p.h=[1,2,40,41,80].slice(0,size);
+  place(s,'AABBCCDDX');go(s,0,'pool',[0]);
+  a.equal(p.dead,size<4||ch<2&&!extra,JSON.stringify({ch,extra,size}));
+  if(ch<2)a.equal(p.extra,0)
+ }
+ const s=setup();s.fate[0]=0;s.P[1].r=3;s.P[1].v=[5];s.P[1].h=[5,47,91];
+ place(s,'AABBCCDDX');go(s,0,'pool',[0]);a.equal(s.P[1].h.length,4);a.equal(s.P[1].dead,true)
+});
+test('Twilight II: bots can choose either pass count, and stop compulsory extra draws after one',()=>{
+ const s=setup();s.P[0].v=[5];s.P[0].r=1;s.P[0].h=[1,42,43,80,81,120];
+ const move=()=>F.bot(F.view(s,0));
+ a.equal(move().key,'extra');s.P[0].extra=1;a.notEqual(move().key,'extra');
+ s.phase='pass';s.passRev=s.rev;a.equal(move().cards.length,2);
+ s.P[0].h=[1,42,43];a.equal(move().cards.length,1)
+});
