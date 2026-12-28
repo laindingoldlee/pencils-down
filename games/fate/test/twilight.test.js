@@ -7,7 +7,7 @@ function deal(n=4){
  s.fate=[0,6,7];return s
 }
 function place(s,cards){
- s.pool=Array.from(cards,(as,i)=>({as,ids:as==='*'?[1,2]:[i],up:as==='*'||i<(s.ch?s.n+4:4)}))
+ s.pool=Array.from(cards,(as,i)=>({as,ids:as==='*'?[1,2]:[i],up:as==='*'||i<(s.ch?F.goal(s)-s.n:4)}))
 }
 function act(s,i,key,cards=[],props={}){
  a.equal(F.act(s,i,{key,cards,rev:s.rev,...props}),true,key+' rejected at '+s.phase);
@@ -17,7 +17,7 @@ test('threshold and public quota scale with seats, independently of the number a
  for(let n=4;n<=8;n++){
   const s=deal(n);s.P[2].dead=true;
   for(let c=0;c<3;c++){
-   s.ch=c;const v=F.view(s),shown=c?n+4:4;
+   s.ch=c;const v=F.view(s),shown=c?v.goal-n:4;
    a.equal(v.faceUp,shown);a.equal(v.goal,v.need.reduce((x,y)=>x+y,0)+n-1);
    place(s,'A'.repeat(shown-1));s.phase='act';s.active=0;s.left=1;
    act(s,0,'pool',[0,1]);a.deepEqual(F.view(s).event.cards,[s.ch===0?'A':s.ch===1?'C':'A','?']);
@@ -41,12 +41,12 @@ test('an overfilled pool publishes only suit totals, matching the pre-transition
 });
 test('wild pairs fill deficits without erasing daggers or duplicating cards',async()=>{
  const {describeTally}=await import('../public/tally.mjs');
- for(const x of [2,3]){
-  const s=deal();place(s,x===2?'AAABCCDDXX':'AABCCDDXXX');s.P[0].h=[40,41,0,80];
+ for(const x of [6,7]){
+  const s=deal(8);s.need=[2,2,2,2];place(s,x===6?'AAABCCDDXXXXXX':'AABCCDDXXXXXXX');s.P[0].h=[40,41,0,80];
   act(s,0,'sac',[0,1]);
   a.deepEqual(s.event.cards,['*']);a.equal(s.tally.wild,1);a.deepEqual(s.tally.bonus,[0,1,0,0]);
-  a.equal(s.tally.success,x===2);a.match(describeTally(s.tally).wild,/B ＋1/);
-  if(x===3)a.match(describeTally(s.tally).detail,/匕首達 3 張/);
+  a.equal(s.tally.success,x===6);a.match(describeTally(s.tally).wild,/B ＋1/);
+  if(x===7)a.match(describeTally(s.tally).detail,/匕首達 7 張/);
  }
  const s=deal();place(s,'AAAAAABB*X');act(s,0,'pool',[0]);
  a.match(describeTally(s.tally).detail,/C 缺 1.*D 缺 2/);
@@ -58,7 +58,7 @@ test('a retry resets the clock, preserving chapter powers, vow progress, extra t
  a.equal(s.fail,3);a.equal(s.turn,1);a.equal(s.phase,'draw');a.equal(s.active,0);
  a.equal(s.left,2);a.equal(s.used[0],2);a.equal(s.P[0].extra,1);a.ok(s.P[0].once&&s.P[0].woven&&s.P[0].opened);
  act(s,0,'decline');place(s,'X'.repeat(F.goal(s)-1));act(s,0,'pool',[0]);
- a.ok(s.win.bad);a.ok(s.tally.terminal);
+ a.ok(s.outcome.bad);a.ok(s.tally.terminal);
 });
 test('forced opening and direct Death have distinct reveals, Empress checks the lowered goal',()=>{
  const s=deal(5);s.fail=1;place(s,'X'.repeat(F.goal(s)-1));act(s,0,'pool',[0]);
@@ -78,11 +78,12 @@ test('third chapter sloth is public, owns flips only and releases the lock on de
 test('Pride needs exactly three distinct other seats, including dead players',()=>{
  const s=deal(6);s.ch=2;s.fate[2]=7;s.P[1].dead=true;
  s.P[0].v=[7];s.P[0].r=0;s.need=[2,2,2,2];place(s,'AAABBBCCCDDD');act(s,0,'pool',[0]);
- for(const i of [1,3,4]){
-  const o=move(s,0,'guess');a.ok(o.targets.includes(i));a.ok(!o.targets.includes(0));
-  if(i>1)a.ok(!o.targets.includes(1));
-  act(s,0,'guess',[],{arg:i,targets:[i]})
- }
+ const o=move(s,0,'guess');a.ok(o.eligible.includes(1));a.ok(!o.eligible.includes(0));
+ const predictions=[1,3,4,2].map(seat=>({seat,vow:seat}));
+ a.equal(F.act(s,0,{key:'guess',rev:s.rev,predictions:predictions.map(x=>({...x,seat:1}))}),false);
+ act(s,0,'guess',[],{predictions});
+ for(let i=1;i<s.n;i++)act(s,i,'abstain');
+ a.equal(s.win.bonuses[0],3);
  a.equal(s.win.bad,false);a.ok(!s.P[0].dead)
 });
 test('anonymous vote is atomic, survives out-of-order replies and rejects repeat votes and dead seats',()=>{
@@ -100,7 +101,7 @@ test('anonymous vote is atomic, survives out-of-order replies and rejects repeat
  }
  a.ok(s.P[4].dead);a.equal(F.view(s).P[4].id,'背誓者');
  a.equal(F.view(other).P[4].id,'');a.equal(other.P[4].dead,false);a.equal(other.active,1);
- act(s,0,'identify',[],{targets:[1]});a.equal(s.win.bad,false)
+ act(s,0,'identify',[],{targets:[1]});a.equal(s.outcome.bad,false)
 });
 test('thief can exchange up to three covered cards only, weaver trades at most one X across both piles',()=>{
  const s=deal(6);s.P[0].r=2;place(s,'ABCD*XCBDA');act(s,0,'thief');
@@ -129,7 +130,10 @@ test('three games aggregate per-seat points, survive ties and require a host to 
  for(let k=1;k<=3;k++){
   const s=g.s;Object.assign(s,{phase:'act',active:0,left:1,queue:[],order:[0],turn:5,ch:0});
   s.P.forEach((p,i)=>Object.assign(p,{bad:i===3,r:7,v:[],dead:false,h:[i]}));s.deck=[41];
-  a.ok(E.pick(g,'a',{key:'extra',rev:s.rev}).ok);a.ok(s.win.bad);
+  a.ok(E.pick(g,'a',{key:'extra',rev:s.rev}).ok);
+  a.equal(E.result(g),null);
+  const rev=s.rev;for(const id of ids)a.ok(E.pick(g,id,{key:'abstain',rev}).ok);
+  a.ok(s.win.bad);
   a.equal(s.history.length,k);a.equal(E.view(g,'a').round,k);
   a.deepEqual(E.view(g,'late').totals,[4*k,4*k,4*k,5*k]);
   const next={key:'nextGame',rev:s.rev};

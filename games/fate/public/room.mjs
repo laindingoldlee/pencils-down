@@ -1,9 +1,9 @@
 import * as T from './three.module.mjs';
-const tau=2*Math.PI, gold='#f5cf88',suits='ABCDX',colors=['#46c6b9','#e4a55e','#af91e3','#8fb4ec','#f26858'];
+const tau=2*Math.PI, gold='#f5cf88',suits='ABCDXabcd',colors=['#46c6b9','#e4a55e','#af91e3','#8fb4ec','#f26858','#46c6b9','#e4a55e','#af91e3','#8fb4ec'];
 export const roman=['0','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI'];
 const printURLs=new Map();
 export function printURL(id){
- if(typeof deckImages==='undefined')return new URL('./twilight/'+id+'.webp',import.meta.url).href;
+ if(typeof deckImages==='undefined')return new URL('./twilight/'+id+'.webp?v=4',import.meta.url).href;
  if(!printURLs.has(id)){
   const bytes=Uint8Array.from(atob(deckImages[id]),c=>c.charCodeAt(0));
   printURLs.set(id,URL.createObjectURL(new Blob([bytes],{type:'image/webp'})));
@@ -12,6 +12,19 @@ export function printURL(id){
 }
 export const fatePrint=(j,k)=>k<0?'fate-'+(j+1):'event-'+(j+1)+'-'+k;
 export const tarotPrint=k=>k<0?'back-arcana':'arc-'+k;
+export const resourcePrint=t=>'resource-'+('abcd'.includes(t)?t.toUpperCase()+'X':t);
+export function useState(v,k,used){
+ const once=k===3||k===13;
+ const cap=once?1:v.cap;
+ if(k<0||k===14||k===21)return {dim:0,text:k===14?'不限次數':k===21?'自動判定':''};
+ const n=once&&v.spent.includes(k)?1:used;
+ return {dim:n>=cap?2:n?1:0,text:(once?'本局 ':'本輪 ')+n+' / '+cap+(n>=cap?' · 已用完':'')}
+}
+// One clock per deal. Seat updates can replace the view during a flight.
+export function landing(i,time){
+ const u=Math.max(0,Math.min(1,(time-152*i)/720)),f=u*u*(3-2*u);
+ return {u,f,lift:Math.sin(Math.PI*u)}
+}
 const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 function texture(c){let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
 function face(label,mark,kind,k,cost=''){
@@ -150,7 +163,7 @@ export function makeRoom(el,load,book,inspect){
  const edge=new T.MeshStandardMaterial({color:0xc89a5b,metalness:.33,roughness:.58}),gBox=new T.BoxGeometry(1,1,1);
  const shadowCanvas=canvas(128,128),ctx=shadowCanvas.getContext('2d');ctx.fillStyle='#000';ctx.filter='blur(7px)';ctx.fillRect(12,12,104,104);let matte=new T.MeshBasicMaterial({map:texture(shadowCanvas),transparent:true,depthWrite:false,opacity:.7});
  function material(label,mark,kind,k,cost='',event=-1){
-  const key=kind==='wild'?'wild':kind==='arc'?tarotPrint(k):kind==='item'?'resource-'+suits[k]:kind==='fate'?fatePrint(k,event):k===1?'back-arcana':'back-resource';
+  const key=kind==='wild'?'wild':kind==='arc'?tarotPrint(k):kind==='item'?resourcePrint(suits[k]):kind==='fate'?fatePrint(k,event):k===1?'back-arcana':'back-resource';
   if(!maps.has(key)){
    const map=texture(face(label,mark,kind,k,cost));
    const cardMat=new T.MeshStandardMaterial({map,roughness:.87,metalness:.02,emissiveMap:map,emissive:0x6f6962});
@@ -164,6 +177,18 @@ export function makeRoom(el,load,book,inspect){
   }
   return maps.get(key)
  }
+ function toned(mat,dim){
+  if(!dim)return mat;
+  const id=mat.name+':'+dim;
+  if(!maps.has(id)){
+   const shade=mat.clone(),factor=dim===2?.089:.43;
+   shade.color.multiplyScalar(factor);shade.emissive.multiplyScalar(factor);
+   shade.envMapIntensity*=factor;shade.roughness=1;
+   maps.set(id,shade)
+  }
+  return maps.get(id)
+ }
+ let dealtAt=null;
  function card(id,x,z,w,y,rot,mat,h=.22){
   let m=cards.get(id);if(!m){
    m=geom(gBox,[edge,edge,mat,id[0]==='t'?cover:id[0]==='f'?seals[+id.slice(1)]:pile,edge,edge],x,y,z,board);
@@ -195,7 +220,10 @@ export function makeRoom(el,load,book,inspect){
   }
   v.fate.forEach((k,j)=>card('f'+j,(j-1)*11.6,0,9,.62,0,material(k<0?book.chapters[j]:book.fates[j][k],roman[j+1],'fate',j,'',k)));
   v.tarot.forEach((k,j)=>{
-   let l=j%3-1,b=j<3?-1:1;card('t'+j,l*14,b*(l===0?18.25:15.85),8.55,.56,b*l*.216,k<0?cover:material(book.arc[k],roman[k],'arc',k,book.cost[k]||'✧'))
+   const l=j%3-1,b=j<3?-1:1,x=l*14,z=b*(l===0?18.25:15.85),rot=b*l*.216;
+   const mat=k<0?cover:toned(material(book.arc[k],roman[k],'arc',k,book.cost[k]||'✧'),useState(v,k,v.used[j]).dim);
+   const m=card('t'+j,x,z,8.55,.56,rot,mat);
+   m.userData.place={x,z,rot,j,up:k>=0}
   });
   card('deck',-33,0,8,1.94,0,pile,3.1);if(v.bin)card('bin',33,0,8,1.12,-.05,material('棄 牌',v.bin<0?'？':String(v.bin),'back',2),1.4);
   let now=performance.now();
@@ -206,8 +234,8 @@ export function makeRoom(el,load,book,inspect){
   v.pool.forEach((q,j)=>{const x=j%9;let c=card('p'+j,(x-4)*6.2,32.2+Math.floor(j/9)*1.58,5.52,.55+Math.floor(j/9)*.26,0,poolFace(q));
    if(!before.has('p'+j)&&travel.length)c.userData.wait=now+410
   });
-  for(let [id,m]of cards){if(!before.has(id)||initial)delete m.userData.flip;if(initial)delete m.userData.wait;if(m.visible&&m.material[2]!==m.userData.old&&before.has(id)&&!initial&&!reduced)m.userData.flip=now;m.userData.old=m.material[2]}
-  if(initial){travel.forEach(({m})=>board.remove(m));travel=[];actor=-1;when=-1}
+  for(let [id,m]of cards){if(!before.has(id)||initial)delete m.userData.flip;if(initial)delete m.userData.wait;if(m.visible&&m.material[2].name!==m.userData.old?.name&&before.has(id)&&!initial&&!reduced)m.userData.flip=now;m.userData.old=m.material[2]}
+  if(initial){dealtAt=null;travel.forEach(({m})=>board.remove(m));travel=[];actor=-1;when=-1}
   if(!initial&&v.rev!==lastEvent){when=now;actor=v.event?.actor??-1}lastEvent=v.rev;dirty=1
  }
  let pointer,ray=new T.Raycaster(),ang=.386;
@@ -244,6 +272,18 @@ export function makeRoom(el,load,book,inspect){
    if(m.userData.wait){m.visible=reduced||now>m.userData.wait;if(m.visible)delete m.userData.wait}
    if(m.userData.flip){let f=reduced?1:clamp((now-m.userData.flip)/450,0,1);m.rotation.z=Math.PI*(1-f);m.position.y=m.userData.home+Math.sin(f*Math.PI)*6.1;if(f>=1)delete m.userData.flip}
   }
+  if(dealtAt!==null){
+   const elapsed=reduced?1600:now-dealtAt;
+   for(let i=0;i<6;i++){
+    const m=cards.get('t'+i),{x,z,rot,up}=m.userData.place,sh=m.userData.sh;
+    const {u,f,lift}=landing(i,elapsed);
+    const px=-33+(x+33)*f,pz=z*f+(i<3?-4:4)*lift;
+    m.position.set(px,.56+(1-f)*(4.2-.24*i)+lift*(7+i*.37),pz);
+    m.rotation.set(.18*lift,rot*f-.3*(1-f),up?Math.PI*(1-f):-.11*lift);
+    sh.position.set(px,.303,pz);sh.rotation.z=m.rotation.y;sh.visible=u>.75;
+   }
+   if(elapsed>=1480)dealtAt=null
+  }
   travel=travel.filter(({m,t,start,x})=>{let u=clamp((now-start)/440,0,1),f=u*u*(3-2*u);m.visible=now>=start;
    m.position.set(Math.sin(t)*54*(1-f)+x*f,.65+Math.sin(Math.PI*u)*8,Math.cos(t)*54*(1-f)+32.2*f);m.rotation.set(.23*Math.sin(Math.PI*u),t*(1-f),m.material[2]===pile?0:Math.PI*(1-f));
    if(u>=1)board.remove(m);return u<1});
@@ -259,5 +299,5 @@ export function makeRoom(el,load,book,inspect){
  }pointer=null};
  dom.onwheel=e=>{e.preventDefault();if(cameraMode===3){pitch=clamp(pitch+e.deltaY*.001,-1.3,1.72);dirty=1;return}zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.64,2.4);dirty=1};
  frame=requestAnimationFrame(tick);
- return {update,init,cover(on){coveredAfter=on?performance.now()+480:Infinity;dirty=1},mode(n){cameraMode=n;pitch=yaw=0;zoom=1;dirty=1},quiet(b){reduced=b;dirty=1},quality(b){low=b;renderer.shadowMap.enabled=!b;resize()},wave(i){actor=i;when=performance.now();dirty=1},dispose(){alive=false;cancelAnimationFrame(frame);obs.disconnect();maps.forEach(m=>{m.map.dispose();m.dispose()});scene.traverse(o=>{o.geometry?.dispose();if(o.material)for(let m of [].concat(o.material)){m.map?.dispose();m.dispose()}});env.dispose();envMap.dispose();renderer.dispose();dom.remove()}}
+ return {update,init,deal(){if(!reduced){dealtAt=performance.now();dirty=1}},cover(on){coveredAfter=on?performance.now()+480:Infinity;dirty=1},mode(n){cameraMode=n;pitch=yaw=0;zoom=1;dirty=1},quiet(b){reduced=b;dirty=1},quality(b){low=b;renderer.shadowMap.enabled=!b;resize()},wave(i){actor=i;when=performance.now();dirty=1},dispose(){alive=false;cancelAnimationFrame(frame);obs.disconnect();maps.forEach(m=>{m.map.dispose();m.dispose()});scene.traverse(o=>{o.geometry?.dispose();if(o.material)for(let m of [].concat(o.material)){m.map?.dispose();m.dispose()}});env.dispose();envMap.dispose();renderer.dispose();dom.remove()}}
 }
