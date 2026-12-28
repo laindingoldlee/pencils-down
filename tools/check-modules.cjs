@@ -69,6 +69,9 @@ async function run() {
     await emit('addBot');
     await page.waitForFunction(() => Hub.api.st.players.length === 3);
     for (const game of games.filter(g => g.client)) {
+      const count = Math.max(3,registry.engines[game.engine].minPlayers);
+      for(let n=3;n<count;n++) await emit('addBot');
+      await page.waitForFunction(n=>Hub.api.st.players.length===n,count);
       await emit('select', { game: game.id });
       await page.waitForFunction(id => Hub.api.st.selected === id, game.id);
       await page.waitForSelector('[data-act=start]:enabled');
@@ -81,6 +84,8 @@ async function run() {
       await emit('toRoom');
       await page.waitForFunction(() => !Hub.api.st.game);
       assert.equal(await page.locator('[data-game-overlay]').count(), 0);
+      for (const pid of await page.evaluate(()=>Hub.api.st.players.filter(p=>p.bot).slice(2).map(p=>p.pid))) await emit('kick',{pid});
+      await page.waitForFunction(()=>Hub.api.st.players.length===3);
       console.log('PASS', game.name);
     }
     for (const game of games.filter(g => !g.client)) {

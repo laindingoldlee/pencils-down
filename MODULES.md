@@ -22,7 +22,7 @@ Run `node tools/check-foyer.cjs` separately for the 3D lobby. It checks keyboard
 
 ## Active library
 
-The default server discovers Dune, Dewan, The Fifth Element, Splendor and 出包魔法師. One Splendor entry offers both presentations. See [the archive](archive/README.md) for the preserved games and how to opt into them. New folders are discovered automatically.
+The default server discovers Dune, Dewan, The Fifth Element, Splendor, 出包魔法師 and FATE. One Splendor entry offers both presentations. See [the archive](archive/README.md) for the preserved games and how to opt into them. New folders are discovered automatically.
 
 ## What belongs in a game folder
 
