@@ -5,11 +5,11 @@ import {printURL,roman} from './room.mjs';
 export function describeTally(t){
  const deficits=t.need.map((n,i)=>n-t.nums[i]-t.bonus[i]);
  const causes=deficits.flatMap((n,i)=>n>0?['ABCD'[i]+' 缺 '+n]:[]);
- if(t.nums[4]>=3)causes.push('匕首達 '+t.nums[4]+' 張');
+ if(t.nums[4]>=7)causes.push('匕首達 '+t.nums[4]+' 張');
  const used=t.bonus.flatMap((n,i)=>n?['ABCD'[i]+' ＋'+n]:[]);
  const wild=t.wild?'萬用牌 × '+t.wild+'　'+(used.join('、')||'無須補足'):'';
  const verdict=t.forced?'兩次失敗，強制開啟':t.success?'開池成功':'開池失敗';
- const detail=t.success?'四項資源皆達標，匕首未滿三張':causes.join('　·　');
+ const detail=t.success?'四項資源皆達標，匕首未滿七張':causes.join('　·　');
  const next=t.forced?'本輪命運仍會開啟':t.success?'':t.terminal?'本局結束':'各需求減一，從第 1 回合重啟';
  return {verdict,detail,next,wild,deficits}
 }
@@ -22,12 +22,12 @@ export function playTally(root,t,book,{reduced=false,replay=false,done=()=>{},so
  const duration=2150;
  const back=printURL('back-resource');
  const columns=[...'ABCDX'].map((s,i)=>{
-   const ok=i===4?t.nums[i]<3:deficits[i]<=0;
+   const ok=i===4?t.nums[i]<7:deficits[i]<=0;
    const hint=i===4?(ok?'安全':'超標'):ok?'達標':'缺 '+deficits[i];
    return '<div class="ft-column" style="--ink-suit:'+labels[i]+';--i:'+i+';--dx:'+(2-i)*109+'%;--tilt:'+(i-2)*6+'deg">'+
     '<div class="ft-card"><img alt="" src="'+back+'"><img alt="'+book.resource[i]+'" src="'+printURL('resource-'+s)+'"></div>'+
-    '<div class="ft-value"><b>0</b><span> / '+(i===4?'3':t.need[i])+'</span></div>'+
-    '<div class="ft-track"><i></i></div><div class="ft-check" data-ok="'+ok+'">'+(i===4?'3 張即敗':'需求 '+t.need[i])+'</div>'+
+    '<div class="ft-value"><b>0</b><span> / '+(i===4?'7':t.need[i])+'</span></div>'+
+    '<div class="ft-track"><i></i></div><div class="ft-check" data-ok="'+ok+'">'+(i===4?'7 張即敗':'需求 '+t.need[i])+'</div>'+
     '<template>'+hint+'</template></div>'
  }).join('');
  el.className='ft-curtain'+(reduced?' ft-still':'');
@@ -35,7 +35,7 @@ export function playTally(root,t,book,{reduced=false,replay=false,done=()=>{},so
  el.style.setProperty('--wait',wait+'ms');
  el.innerHTML='<div class="ft-shell"><div class="ft-sky" aria-hidden="true"><i></i></div>'+
    '<div class="ft-cap"><span>'+roman[t.ch+1]+'　'+book.chapters[t.ch]+'　·　第 '+t.turn+' 回合</span></div>'+
-   '<h2>統計池結算</h2><div class="ft-count">命運之影　'+t.size+' 張　／　門檻 '+t.goal+' 張</div>'+
+   '<h2>統計池結算</h2><div class="ft-count">命運之影　'+t.size+' 張　／　門檻 '+t.goal+' 張'+(t.nums.reduce((a,b)=>a+b,0)+t.wild>t.size?'　·　雙屬性分別計入兩欄':'')+'</div>'+
    '<div class="ft-grid">'+columns+'</div><div class="ft-wild"></div>'+
    '<div class="ft-outcome" aria-live="polite"></div>'+
    '<button class="ft-dismiss" type="button">略過動畫</button></div>';
@@ -63,7 +63,7 @@ export function playTally(root,t,book,{reduced=false,replay=false,done=()=>{},so
      const counter=col.querySelector('b');
      if(counter.textContent!==String(n)){
        counter.textContent=n;
-       col.querySelector('.ft-track i').style.transform='scaleX('+Math.min(1,n/(i===4?3:t.need[i]||1))+')'
+       col.querySelector('.ft-track i').style.transform='scaleX('+Math.min(1,n/(i===4?7:t.need[i]||1))+')'
      }
      if(extra)col.classList.add('ft-filled');
      if(final){

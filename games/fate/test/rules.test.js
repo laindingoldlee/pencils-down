@@ -1,4 +1,9 @@
 const test=require('node:test'),a=require('node:assert/strict'),F=require('../rules.cjs');
+function finish(s){
+ a.ok(s.outcome);
+ for(const p of s.P)go(s,p.i,'abstain');
+ a.ok(s.win)
+}
 function setup(n=4){
  const s=F.start(n,212399);s.queue=[];s.phase='act';
  s.P.forEach((p,i)=>{p.v=[];p.r=7;p.bad=i===n-1;p.dead=false;p.h=[i,40+i,80+i,120+i]});
@@ -45,7 +50,7 @@ test('failed pools clear, shrink all requirements, 3 fails end or 4/5 seat excep
     a.equal(s.pool.length,0);
     if(n<=5&&i===1){a.equal(s.ch,1);a.equal(s.phase,'draw');a.equal(s.active,0);break}
     a.deepEqual(s.need,Array(4).fill((n===4?1:2)-i));a.equal(s.turn,1);
-    if(i===2){a.equal(s.win.bad,true);break}
+    if(i===2){finish(s);a.equal(s.win.bad,true);break}
     go(s,0,'decline')
    }
  }
@@ -55,12 +60,12 @@ test('persistent arcana, hand sizes after Fate, first draw and requirements afte
  place(s,'AABBCCDDXA');go(s,0,'pool',[0]);
  a.equal(s.ch,1);a.equal(s.active,0);a.equal(s.phase,'draw');a.deepEqual(s.need,[2,2,2,2]);
  a.deepEqual(s.P.map(p=>p.h.length),[4,4,4,4]);a.deepEqual(s.tarot,old);
- a.deepEqual(s.up,[true,true,true,false,false,false]);go(s,0,'decline');
+ a.deepEqual(s.up,[true,true,true,true,false,false]);go(s,0,'decline');
  place(s,'AAABBBCCCDDDX');go(s,0,'pool',[1]);
  a.equal(s.ch,2);a.deepEqual(s.P.map(p=>p.h.length),[5,6,6,6]);a.ok(s.need.every(x=>x>=3&&x<=8));a.deepEqual(s.tarot,old);
 });
 test('hard deadlines 5,7,9',()=>{
- for(let ch=0;ch<3;ch++){let s=setup();s.ch=ch;s.turn=5+2*ch;s.order=[0];go(s,0,'extra');a.ok(s.win.bad);a.match(s.win.reason,/期限/)}
+ for(let ch=0;ch<3;ch++){let s=setup();s.ch=ch;s.turn=5+2*ch;s.order=[0];go(s,0,'extra');finish(s);a.ok(s.win.bad);a.match(s.win.reason,/期限/)}
 });
 test('simultaneous passing, including short hands, any reply order',()=>{
  const s=setup();s.P[2].h=[2];s.order=[0];go(s,0,'extra');
@@ -79,10 +84,10 @@ test('Strength conceals zero and two discarded daggers from others',()=>{
  const other=structuredClone(s);go(s,1,'secret',[4,5]);go(other,1,'secret');
  a.deepEqual(F.view(s),F.view(other));a.deepEqual(F.view(s,0),F.view(other,0));a.notDeepEqual(F.view(s,1).hand,F.view(other,1).hand);
 });
-test('World triggers only if last, in chapter III, by a player',()=>{
+test('World needs the last covered card and all other chargeable public arcana exhausted in III',()=>{
  for(const ch of [0,1,2])for(const last of [true,false]){
-  const s=setup();s.ch=ch;s.tarot[5]=21;s.P[0].h=[80,81,82,2];s.up[3]=true;s.up[4]=last;
-  go(s,0,'C',[0,1,2],{arg:5});a.equal(!!s.win,ch===2&&last);if(s.win)a.equal(s.win.bad,false)
+  const s=setup();s.ch=ch;s.tarot=[1,0,14,9,8,21];s.used=[1,0,0,1,1,0];s.P[0].h=[80,81,82,2];s.up[3]=true;s.up[4]=last;
+  go(s,0,'C',[0,1,2],{arg:5});a.equal(!!s.outcome,ch===2&&last);if(s.outcome){finish(s);a.equal(s.win.bad,false)}
  }
 });
 test('Judgment survives a roll of 3',()=>{
@@ -91,11 +96,11 @@ test('Judgment survives a roll of 3',()=>{
  place(s,'AABBCCDDXA');go(s,0,'pool',[0]);a.ok(s.log.some(x=>x.includes('擲出 3')));a.equal(s.P[1].dead,false)
 });
 test('X thresholds, extra life and accusation',()=>{
- for(const [i,r,x,dead]of [[0,3,3,true],[0,6,3,false],[0,6,4,true],[3,2,5,false]]){
-   let s=setup();s.P[i].r=r;s.P[i].h=Array.from({length:x},(_,j)=>160+j);go(s,0,'extra');a.equal(s.P[i].dead,dead);if(i===3)a.ok(s.win.bad)
+ for(const [i,r,x,dead]of [[0,3,3,false],[0,3,4,true],[0,6,4,false],[0,6,5,true],[3,2,6,false]]){
+   let s=setup();s.deck=[8];s.P[i].r=r;s.P[i].h=Array.from({length:x},(_,j)=>160+j);go(s,0,'extra');a.equal(s.P[i].dead,dead);if(i===3){finish(s);a.ok(s.win.bad)}
  }
- let s=setup();s.P[2].dead=s.hadDeath=true;go(s,0,'accuse',[],{targets:[3]});go(s,1,'yes');go(s,3,'no');go(s,0,'identify',[],{targets:[1]});a.equal(s.win.bad,false);
- s=setup();s.P[2].dead=s.hadDeath=true;go(s,0,'accuse',[],{targets:[1]});go(s,1,'no');go(s,3,'yes');a.equal(s.win.bad,true)
+ let s=setup();s.P[2].dead=s.hadDeath=true;go(s,0,'accuse',[],{targets:[3]});go(s,1,'yes');go(s,3,'no');go(s,0,'identify',[],{targets:[1]});finish(s);a.equal(s.win.bad,false);
+ s=setup();s.P[2].dead=s.hadDeath=true;go(s,0,'accuse',[],{targets:[1]});go(s,1,'no');go(s,3,'yes');finish(s);a.equal(s.win.bad,true)
 });
 test('1000 seeded matches across all counts conserve cards and terminate',()=>{
  let wins=0,moves=0;
@@ -111,7 +116,7 @@ test('1000 seeded matches across all counts conserve cards and terminate',()=>{
  }
  console.log({moves,keeperWins:wins})
 });
-test('all 29 Fate events resolve through real contributions and optional choices',()=>{
+test('all 30 Fate events resolve through real contributions and optional choices',()=>{
  for(let ch=0;ch<3;ch++)for(let k=0;k<F.fates[ch].length;k++){
   const s=setup(6);s.ch=ch;s.need=[2,2,2,2];s.fate[ch]=k;s.bin.push(160,161,162);
   place(s,'ABCDABCDXABC');go(s,0,'pool',[1]);

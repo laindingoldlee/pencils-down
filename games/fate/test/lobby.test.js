@@ -14,8 +14,8 @@ test('Twilight web rules and all card assets agree with the server', async () =>
   for (const key of ['cost','arc','resource','chapters','effect','ft','fates','vows','vowsText']) {
     assert.deepEqual(manual[key],F[key]);
   }
-  const {tarotPrint,fatePrint} = await import('../public/room.mjs');
-  const keys=new Set([tarotPrint(-1),'back-resource',...[...F.suits].map(t=>'resource-'+t)]);
+  const {tarotPrint,fatePrint,resourcePrint} = await import('../public/room.mjs');
+  const keys=new Set([tarotPrint(-1),'back-resource',...[...F.suits].map(resourcePrint),'identity-0','identity-1','back-secret',...F.vows.map((_,i)=>'vow-'+i)]);
   for(const [i,cost] of F.cost.entries()){
     keys.add(tarotPrint(i));
     const hand=cost==='**'?'AX':cost;
@@ -29,7 +29,7 @@ test('Twilight web rules and all card assets agree with the server', async () =>
     rows.forEach((_,i)=>keys.add(fatePrint(j,i)));
   });
   const dir = path.join(__dirname,'../public/twilight');
-  assert.equal(keys.size,61);
+  assert.equal(keys.size,78);
   assert.deepEqual(fs.readdirSync(dir).sort(),[...keys].map(k=>k+'.webp').sort());
   for(const key of keys){
     const bytes=fs.readFileSync(path.join(dir,key+'.webp'));
