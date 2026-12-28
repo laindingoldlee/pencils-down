@@ -38,6 +38,35 @@ test('Twilight web rules and all card assets agree with the server', async () =>
   }
 });
 
+test('pass confirmation names the next living seat, including wraparound',async t=>{
+  const {mount}=await import('../public/ui.mjs');
+  const {manual}=await import('../public/manual.mjs');
+  const root={children:[{},{}],remove(){}};
+  const previous=globalThis.window;
+  globalThis.window={addEventListener(){},removeEventListener(){}};
+  let ui;
+  t.after(()=>{
+    ui?.stop();
+    if(previous===undefined)delete globalThis.window;
+    else globalThis.window=previous;
+  });
+  ui=mount(root,manual,async()=>{}, {play(){assert.fail('preview should not send a move')}});
+  const s=F.start(4,212399);
+  s.queue=[];s.phase='pass';s.passRev=s.rev;s.pass={};s.P[1].dead=true;
+  const click=id=>root.onclick({target:{closest:()=>({dataset:{do:id}})}});
+  for(const [me,receiver] of [[0,'3 號 丙'],[3,'1 號 甲']]){
+    ui.setView({...F.view(s,me),names:['甲','乙','丙','丁'],avatars:[]});
+    click('actions');
+    for(const n of [1,2]){
+      click('c'+(n-1));
+      const html=root.children[1].innerHTML;
+      assert.ok(html.includes('傳給 '+receiver),receiver);
+      assert.ok(html.includes('確認傳出 '+n+' 張'));
+      assert.doesNotMatch(html,/\[object Object\]/);
+    }
+  }
+});
+
 test('four to eight seats only, including a private late view and stale move',()=>{
   for (let n=1;n<=20;n++) assert.equal(!E.canStart({},n),n>=4&&n<=8);
   for(const n of [4,8]){

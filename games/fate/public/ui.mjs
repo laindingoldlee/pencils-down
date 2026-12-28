@@ -33,7 +33,7 @@ export function mount(root,F,load,driver){
  let content='<p>'+a.desc+'</p>'+(a.max!=null?'<strong>'+hint+'　·　已選 '+m.cards.length+'</strong>'+showHand(true):'');
  if(a.key==='pass'&&m.cards.length){
   const next=Array.from({length:v.P.length-1},(_,j)=>v.P[(v.me+j+1)%v.P.length]).find(p=>!p.dead);
-  if(next)content+='<p>傳給 '+label(next)+'　·　傳出後剩 '+(v.hand.length-m.cards.length)+' 張，另收上家傳牌。</p>';
+  if(next)content+='<p>傳給 '+label(next.i)+'　·　傳出後剩 '+(v.hand.length-m.cards.length)+' 張，另收上家傳牌。</p>';
  }
  if(a.targets)content+=gap+'選擇 '+a.n+' 位玩家'+line(a.targets.map(i=>B('to'+i,label(i),sel(m.targets.includes(i)))).join(''));
  if(a.values)content+=gap+line(a.values.map((x,j)=>B('arg'+x,a.labels[j],sel(x===m.arg))).join(''));

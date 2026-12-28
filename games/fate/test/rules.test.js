@@ -9,6 +9,13 @@ function place(s,terms){
  s.pool=Array.from(terms,(as,i)=>({ids:[serial[F.suits.indexOf(as)]++],up:i<4,as}))
 }
 function go(s,i,key,cards=[],rest={}){a.ok(F.act(s,i,{key,cards,rev:s.rev,...rest}),key+' refused in '+s.phase)}
+test('Justice identifies each revealed hand by seat number',()=>{
+ const s=setup();
+ s.P[0].h=[160,4,44,84,124];s.tarot[0]=11;
+ go(s,0,'arc0',[0,1,2,3,4]);
+ const msg=s.log.find(x=>x.startsWith('正義公開'));
+ a.match(msg,/1 號 空 · 2 號 ABCD · 3 號 ABCD · 4 號 ABCD/);
+});
 test('4–8 seats, only owner data, distinct roles, full decks',()=>{
  for(let i=4;i<=8;i++){
   const s=F.start(i,10001);
