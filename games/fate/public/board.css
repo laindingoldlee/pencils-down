@@ -1,0 +1,65 @@
+.fate .dialog.fb-panel{width:min(740px,100%);padding:17px 24px 20px;background:radial-gradient(ellipse at 10% 4%,#1d3a4a 0%,transparent 58%),linear-gradient(142deg,#101d2d,#06101c);border:1px solid #dfa861;box-shadow:0 20px 55px #010411bb,inset 0 0 0 6px #07131fa3,inset 0 0 0 7px #b894543d;animation:fb-open .28s ease-out}
+.fate .fb-top,.fate .fb-hero,.fate .fb-summary,.fate .fb-arc,.fate .fb-seats{display:flex;align-items:center;gap:13px}
+.fate .fb-top{justify-content:space-between;color:#ebd09a;letter-spacing:.18em;font:14px "Noto Serif CJK TC",serif}
+.fate .fb-top button,.fate .fb-summary button{min-height:32px;padding:4px 10px;letter-spacing:.05em}
+.fate .fb-hero{padding:12px 0 20px;gap:22px;overflow-wrap:anywhere}
+.fate .fb-hero h2{font-size:clamp(22px,3.6vh,34px);letter-spacing:.13em}
+.fate .fb-panel p{margin:3px 0 4px;font-size:14px;line-height:1.6}
+.fate .fb-panel small{font-size:13px;letter-spacing:.08em}
+.fate .fb-panel .fb-open,.fate .fb-hero h2 small{color:#94d6c7}
+.fate .fb-emblem{border-radius:50%;width:34px;aspect-ratio:1;object-fit:cover;display:block;border:1px solid #eac688}
+.fate .fb-hero .fb-emblem{width:clamp(74px,13vh,114px);box-shadow:0 0 0 4px #071422,0 0 0 5px #f2cc8166,0 5px 27px #010916c7;margin-left:6px}
+.fate .fb-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fate .fb-card{background:linear-gradient(135deg,#2534455c,#030a16a1);border:1px solid #cda36759;border-radius:9px;padding:11px;display:flex;gap:14px;align-items:center;text-align:left}
+.fate .fb-card img{width:min(41%,15.6vh);border-radius:5px;box-shadow:0 6px 16px #0005}
+.fate .fb-card h3{font-size:21px;color:#f9dfaa}
+.fate .fb-card small,.fate .fb-card b,.fate .fb-summary span{font-weight:400;font-size:12px}
+.fate .fb-card b{color:#eac688}
+.fate .fb-hidden{background:#020b13a1;color:#96a4b0}
+.fate .fb-hidden img{opacity:.76}
+.fate .fb-card:last-child:nth-child(odd){grid-column:1/-1}
+.fate .fb-card:last-child:nth-child(odd) img{width:clamp(60px,10vh,89px)}
+.fate .fb-summary{flex-wrap:wrap;margin:11px 0;gap:7px 21px}
+.fate .fb-summary span{font-size:14px;color:#e4c799}
+.fate .fb-summary button{margin-left:auto;font-size:13px}
+.fate button.fb-arc{width:100%;background:#0e1c2c;text-align:left;margin-top:12px}
+.fate .fb-arc img{width:39px;border-radius:3px}
+.fate .fb-arc small{margin-left:auto}
+.fate .fb-notes{margin-top:12px;padding:4px 10px;border-left:2px solid var(--gold)}
+.fate .fb-seats{gap:7px;justify-content:center;margin-top:16px;padding-top:13px;border-top:1px solid #d4b57842}
+.fate .fb-seats button{border-radius:50%;font:18px Georgia;min-height:0;padding:0;width:min(8vw,37px);aspect-ratio:1}
+.fate .fb-seats button[aria-pressed=true]{background:#f3d095;color:#1a1f29}
+.fate .roster{padding:6px 8px;width:clamp(188px,16vw,229px);max-height:calc(100% - 106px);overflow:auto}
+.fate button.fb-row{display:flex;gap:9px;align-items:center;min-height:0;text-align:left;background:none;color:#f4e9cf;padding:7px 3px;border:1px solid transparent;border-bottom-color:#efd6a522;border-radius:0;width:100%;letter-spacing:0}
+.fate .fb-row.fb-now{background:#28414a88;border-left-color:#92dece;color:#f6d79c}
+.fate .fb-row.fb-dead .fb-emblem{filter:grayscale(1)}
+.fate .fb-row.fb-dead .fb-name{opacity:.65}
+.fate .fb-name{min-width:0;flex:1}
+.fate .fb-name b,.fate .fb-row small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:14px/1.55 "Noto Sans CJK TC",sans-serif}
+.fate .fb-state{font-size:13px;text-align:right}
+.fate .fb-row small{font-size:12px}
+.fate .fb-state small{color:var(--gold)}
+.fate .fb-rim{position:absolute;left:50%;top:12%;translate:-50% 0;display:flex;gap:5px;pointer-events:auto}
+.fate .fb-rim button{padding:1px;border-radius:50%;position:relative}
+.fate .fb-rim button span{position:absolute;right:-2px;bottom:-3px;background:#07121e;border-radius:10px;padding:0 3px;font:12px Georgia;color:#ffe2a6}
+@keyframes fb-open{from{opacity:0;transform:translateY(8px)}to{transform:none;opacity:1}}
+@media(max-width:960px){.fate .fb-rim{left:auto;right:4%;top:10%;translate:0 0;max-width:40%;flex-wrap:wrap;justify-content:flex-end}}
+@media(max-width:640px){
+ .fate .fb-panel{padding:14px}
+ .fate .fb-cards{grid-template-columns:1fr;gap:8px}
+ .fate .fb-card{padding:9px;gap:11px}
+ .fate .fb-card h3{font-size:18px}
+ .fate .fb-card img{width:clamp(64px,10vh,90px)}
+ .fate .fb-panel p{font-size:13px}
+ .fate .fb-hero{gap:14px;padding:10px 0 12px}
+ .fate .fb-panel small,.fate .fb-summary span{font-size:12px}
+ .fate .fb-summary{gap:6px}
+ .fate .fb-summary button,.fate .fb-arc{font-size:12px;padding:6px}
+ .fate .fb-arc img{width:27px}
+ .fate .fb-rim .fb-emblem{width:26px}
+ .fate .fb-seats{gap:4px}
+ .fate .fb-rim{top:7%}
+}
+@media(max-width:520px) and (max-height:810px){.fate .fb-rim{top:calc(22% - 28px);right:50%;translate:50% 0;max-width:96%;flex-wrap:nowrap}.fate .fb-rim .fb-emblem{width:22px}}
+@media(max-height:580px) and (min-width:641px){.fate .fb-card img{width:76px}.fate .fb-rim{top:16%;right:2%;width:19%}.fate .fb-rim .fb-emblem{width:25px}}
+@media(prefers-reduced-motion:reduce){.fate .fb-panel{animation:none}}
