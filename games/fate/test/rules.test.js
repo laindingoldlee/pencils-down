@@ -19,7 +19,7 @@ test('Justice identifies each revealed hand by seat number',()=>{
 test('4–8 seats, only owner data, distinct roles, full decks',()=>{
  for(let i=4;i<=8;i++){
   const s=F.start(i,10001);
-  a.ok(F.invariant(s,i));a.equal(s.P.filter(p=>p.bad).length,i>=6?2:1);
+  a.ok(F.invariant(s,i));a.equal(s.P.filter(p=>p.bad).length,i>=7?2:1);
   a.equal(new Set(s.P.map(p=>p.r)).size,i);a.ok(s.P.every(p=>p.h.length===4&&p.v.length===(p.r===6?2:1)));
   a.deepEqual(s.up,[true,true,true,false,false,false]);a.deepEqual(s.need,Array(4).fill(i===4?2:3));
   const v=F.view(s);a.ok(!['hand','notes','bad','seed','moves','alt','pass'].some(k=>k in v));
@@ -41,23 +41,23 @@ test('failed pools clear, shrink all requirements, 3 fails end or 4/5 seat excep
  for(let n of [4,5,6,7,8]){
    const s=setup(n);s.turn=2;
    for(let i=0;i<3;i++){
-    place(s,'A'.repeat(F.goal(s)-1));go(s,i,'pool',[0]);
+    place(s,'A'.repeat(F.goal(s)-1));go(s,0,'pool',[0]);
     a.equal(s.pool.length,0);
     if(n<=5&&i===1){a.equal(s.ch,1);a.equal(s.phase,'draw');a.equal(s.active,0);break}
-    a.deepEqual(s.need,Array(4).fill((n===4?1:2)-i));a.equal(s.turn,2);
+    a.deepEqual(s.need,Array(4).fill((n===4?1:2)-i));a.equal(s.turn,1);
     if(i===2){a.equal(s.win.bad,true);break}
-    go(s,i+1,'decline')
+    go(s,0,'decline')
    }
  }
 });
 test('persistent arcana, hand sizes after Fate, first draw and requirements after transition',()=>{
  const s=setup();s.fate=[4,6,7];s.bin=[165];let old=s.tarot.slice();
- place(s,'AABBCCDDX');go(s,0,'pool',[0]);
- a.equal(s.ch,1);a.equal(s.active,0);a.equal(s.phase,'draw');a.deepEqual(s.need,[3,3,3,3]);
+ place(s,'AABBCCDDXA');go(s,0,'pool',[0]);
+ a.equal(s.ch,1);a.equal(s.active,0);a.equal(s.phase,'draw');a.deepEqual(s.need,[2,2,2,2]);
  a.deepEqual(s.P.map(p=>p.h.length),[4,4,4,4]);a.deepEqual(s.tarot,old);
  a.deepEqual(s.up,[true,true,true,false,false,false]);go(s,0,'decline');
  place(s,'AAABBBCCCDDDX');go(s,0,'pool',[1]);
- a.equal(s.ch,2);a.deepEqual(s.P.map(p=>p.h.length),[5,6,6,6]);a.ok(s.need.every(x=>x>=4&&x<=9));a.deepEqual(s.tarot,old);
+ a.equal(s.ch,2);a.deepEqual(s.P.map(p=>p.h.length),[5,6,6,6]);a.ok(s.need.every(x=>x>=3&&x<=8));a.deepEqual(s.tarot,old);
 });
 test('hard deadlines 5,7,9',()=>{
  for(let ch=0;ch<3;ch++){let s=setup();s.ch=ch;s.turn=5+2*ch;s.order=[0];go(s,0,'extra');a.ok(s.win.bad);a.match(s.win.reason,/期限/)}
@@ -88,14 +88,14 @@ test('World triggers only if last, in chapter III, by a player',()=>{
 test('Judgment survives a roll of 3',()=>{
  const s=setup();s.ch=1;s.fate[1]=0;s.P[1].h.push(168);
  s.seed=1;for(let i=1;i<=65536;i++){let x=i;x^=x<<13;x^=x>>>17;x^=x<<5;x^=x<<13;x^=x>>>17;x^=x<<5;if(Math.floor((x>>>0)/4294967296*6)===2){s.seed=i;break}}
- place(s,'AABBCCDDX');go(s,0,'pool',[0]);a.ok(s.log.some(x=>x.includes('擲出 3')));a.equal(s.P[1].dead,false)
+ place(s,'AABBCCDDXA');go(s,0,'pool',[0]);a.ok(s.log.some(x=>x.includes('擲出 3')));a.equal(s.P[1].dead,false)
 });
 test('X thresholds, extra life and accusation',()=>{
  for(const [i,r,x,dead]of [[0,3,3,true],[0,6,3,false],[0,6,4,true],[3,2,5,false]]){
    let s=setup();s.P[i].r=r;s.P[i].h=Array.from({length:x},(_,j)=>160+j);go(s,0,'extra');a.equal(s.P[i].dead,dead);if(i===3)a.ok(s.win.bad)
  }
- let s=setup();s.P[2].dead=s.hadDeath=true;go(s,0,'accuse',[],{targets:[3]});go(s,0,'identify',[],{targets:[1]});a.equal(s.win.bad,false);
- s=setup();s.P[2].dead=s.hadDeath=true;go(s,0,'accuse',[],{targets:[1]});a.equal(s.win.bad,true)
+ let s=setup();s.P[2].dead=s.hadDeath=true;go(s,0,'accuse',[],{targets:[3]});go(s,1,'yes');go(s,3,'no');go(s,0,'identify',[],{targets:[1]});a.equal(s.win.bad,false);
+ s=setup();s.P[2].dead=s.hadDeath=true;go(s,0,'accuse',[],{targets:[1]});go(s,1,'no');go(s,3,'yes');a.equal(s.win.bad,true)
 });
 test('1000 seeded matches across all counts conserve cards and terminate',()=>{
  let wins=0,moves=0;
@@ -114,7 +114,7 @@ test('1000 seeded matches across all counts conserve cards and terminate',()=>{
 test('all 29 Fate events resolve through real contributions and optional choices',()=>{
  for(let ch=0;ch<3;ch++)for(let k=0;k<F.fates[ch].length;k++){
   const s=setup(6);s.ch=ch;s.need=[2,2,2,2];s.fate[ch]=k;s.bin.push(160,161,162);
-  place(s,'ABCDABCDX');go(s,0,'pool',[1]);
+  place(s,'ABCDABCDXABC');go(s,0,'pool',[1]);
   for(let i=0;i<60&&s.queue.length&&!s.win;i++){
    let seat=s.queue[0].i;const m=F.bot(F.view(s,seat));a.ok(F.act(s,seat,m),F.fates[ch][k])
   }
@@ -138,10 +138,10 @@ test('all 22 revelations offer the right payment and resolve',()=>{
 test('A, B, D, sacrifice, thief, weaving and resurrection use public and private surfaces',()=>{
  let s=setup();s.P[1].v=[3];s.P[0].h=[0,1,2,4];go(s,0,'A',[0,1,2],{targets:[1]});
  a.match(F.view(s,0).notes[0],/怠惰/);a.equal(F.view(s).P[1].v,'');
- s=setup();s.P[0].h=[40,41,42,4];go(s,0,'B',[0,1,2]);a.equal(s.P[0].h.length,5);
+ s=setup();s.P[0].h=[40,41,42,4];go(s,0,'B',[0,1]);a.equal(s.P[0].h.length,5);
  s=setup();place(s,'ABCDXBD');s.P[0].h=[120,121,122,4];go(s,0,'D',[0,1,2]);a.deepEqual(F.view(s).pool,['A','B','C','D','X','B','?']);
- s=setup();place(s,'ABCD');s.P[0].h=[40,41,42,4];go(s,0,'sac',[0,1],{arg:2});a.equal(F.view(s).pool[4],'C');a.equal(s.pool[4].ids.length,2);
- s=setup();place(s,'ABCDX');s.P[0].r=2;go(s,0,'thief');a.equal(F.view(s).pool[4],'?');a.equal(F.view(s,0).moves[0].source[4],'X');go(s,0,'swap',[3],{src:[4]});a.equal(s.pool[4].as,'D');a.ok(s.P[0].once);
+ s=setup();place(s,'ABCD');s.P[0].h=[40,41,42,4];go(s,0,'sac',[0,1]);a.equal(F.view(s).pool[4],'*');a.equal(s.pool[4].ids.length,2);
+ s=setup();place(s,'ABCDX');s.P[0].r=2;go(s,0,'thief');a.equal(F.view(s).pool[4],'?');a.equal(F.view(s,0).moves[0].source[0],'X');go(s,0,'swap',[3],{src:[0]});a.equal(s.pool[4].as,'D');a.ok(s.P[0].once);
  s=setup();s.P[0].r=3;s.bin=[162,92];go(s,0,'weave',[0,1],{src:[0,1]});a.match(s.log[0],/換回 XC/);
  s=setup();s.P[0].r=5;s.P[1].dead=true;go(s,0,'revive',[],{targets:[1]});a.ok(!s.P[1].dead&&s.P[0].once)
 });
@@ -150,7 +150,7 @@ test('party module: seats, late viewer, bots, scoreboard, and teardown',()=>{
  const g=engine.start({onlineIds:()=>ids,isBot:i=>i!=='a',broadcast:()=>{}});
  a.equal(engine.view(g,'late').hand,undefined);a.equal(engine.bot(g,'late'),null);
  let n=0;while(!g.s.win&&n++<500){let pid=ids.find(id=>engine.bot(g,id));a.ok(pid);a.equal(engine.pick(g,pid,engine.bot(g,pid).move).ok,true)}
- a.deepEqual(engine.result(g),g.s.win.winners.map(i=>ids[i]));engine.stop(g);a.equal(engine.pick(g,'a',{}).ok,false)
+ a.ok(g.s.win);a.equal(engine.result(g),null);engine.stop(g);a.equal(engine.pick(g,'a',{}).ok,false)
 });
 
 test('Twilight II: independent passing, hidden until ready, empty and dead hands, no duplicate or stale choices',()=>{
@@ -177,7 +177,7 @@ test('Twilight II: Blessing keeps daggers, draws for each survivor before vow ch
  const s=setup();s.fate[0]=0;
  const q=s.P[1];q.v=[4];q.r=1;q.h=[160,41,81,121];
  s.P[2].dead=true;s.P[2].h=[162,3];s.deck=Array.from({length:40},(_,i)=>i);
- place(s,'AABBCCDDX');go(s,0,'pool',[0]);
+ place(s,'AABBCCDDXA');go(s,0,'pool',[0]);
  a.equal(s.ch,1);a.equal(q.dead,false);
  a.deepEqual(s.P.map(p=>p.h.length),[4,5,2,5]);a.deepEqual(s.P[2].h,[162,3]);
  a.equal(s.deck.length,23);a.match(F.ft[0][0],/各抽一張/)
@@ -186,12 +186,12 @@ test('Twilight II: Gluttony needs a dedicated extra draw in I and II and 4+ card
  for(const ch of [0,1,2])for(const extra of [0,1,2])for(const size of [3,4,5]){
   const s=setup();s.ch=ch;s.fate=[5,8,7];
   const p=s.P[1];p.r=2;p.v=[5];p.extra=extra;p.h=[1,2,40,41,80].slice(0,size);
-  place(s,'AABBCCDDX');go(s,0,'pool',[0]);
+  place(s,'AABBCCDDXA');go(s,0,'pool',[0]);
   a.equal(p.dead,size<4||ch<2&&!extra,JSON.stringify({ch,extra,size}));
   if(ch<2)a.equal(p.extra,0)
  }
  const s=setup();s.fate[0]=0;s.P[1].r=3;s.P[1].v=[5];s.P[1].h=[5,47,91];
- place(s,'AABBCCDDX');go(s,0,'pool',[0]);a.equal(s.P[1].h.length,4);a.equal(s.P[1].dead,true)
+ place(s,'AABBCCDDXA');go(s,0,'pool',[0]);a.equal(s.P[1].h.length,4);a.equal(s.P[1].dead,true)
 });
 test('Twilight II: bots can choose either pass count, and stop compulsory extra draws after one',()=>{
  const s=setup();s.P[0].v=[5];s.P[0].r=1;s.P[0].h=[1,42,43,80,81,120];

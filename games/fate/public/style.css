@@ -52,3 +52,45 @@ body:has(#main > .fate) header.bar,body:has(#main > .fate) .emotebar{display:non
 .fate .top .line{justify-content:flex-end}
 @media(max-width:520px){.fate .top .logo{display:none}.fate .top .line{width:100%;justify-content:space-evenly;gap:2px}.fate .top button{padding:6px 4px}}
 @media(max-height:460px){#main > .fate{min-height:0}.fate .dock .msg{display:none}.fate .status{top:48px}.fate .status .split{margin:4px 0}.fate .status .line{gap:4px}}
+
+/* Pool reveal. Independent of the WebGL renderer and the moving room state. */
+.fate .ft-curtain{position:absolute;inset:0;z-index:10;pointer-events:auto;overflow:auto;display:grid;align-items:center;justify-items:center;padding:12px;color:#ffefd2;background:radial-gradient(ellipse at 50% 36%,#22375170,#060b18cf 75%);backdrop-filter:blur(6px)}
+.fate .ft-shell{isolation:isolate;position:relative;overflow:hidden;width:min(870px,96%,119vh);padding:clamp(16px,3vh,34px) clamp(10px,4vw,56px) clamp(13px,2.4vh,28px);background:radial-gradient(ellipse at 50% 38%,#243957,#101d32 49%,#09101f 87%);box-shadow:0 18px 80px #01040cba,inset 0 0 0 5px #0a1220,inset 0 0 0 6px #c9ac714f;border:1px solid #dbbd82;border-radius:18px;text-align:center;animation:ft-rise .36s ease-out both}
+.fate .ft-sky,.fate .ft-sky:before,.fate .ft-sky:after,.fate .ft-sky i{position:absolute;aspect-ratio:1;border:1px solid #d6b16b3d;border-radius:50%;pointer-events:none}
+.fate .ft-sky{z-index:-1;width:82%;left:9%;top:43%;transform:translateY(-50%);background:repeating-conic-gradient(#e8b96a38 0 .28deg,transparent .28deg 5deg);mask-image:radial-gradient(closest-side,transparent 90%,#000 90%,#000 95%,transparent 95%,transparent 99%,#000 99%);animation:ft-orbit 27s linear infinite}
+.fate .ft-sky:before,.fate .ft-sky:after{content:"";inset:3%}.fate .ft-sky:after{inset:5%}.fate .ft-sky i{inset:1%}
+.fate .ft-cap{display:flex;align-items:center;justify-content:center;gap:14px;color:#e7c48b;font:500 clamp(12px,1.8vh,16px)/1.55 Georgia,"Noto Serif CJK TC",serif;letter-spacing:.13em}
+.fate .ft-cap:before,.fate .ft-cap:after{content:"";width:16%;height:1px;background:linear-gradient(90deg,transparent,#d4ad6a)}
+.fate .ft-cap:after{transform:scaleX(-1)}
+.fate .ft-shell h2{font-size:clamp(22px,4vh,35px);letter-spacing:.27em;padding-left:.27em;margin:4px 0 2px}
+.fate .ft-count,.fate .ft-wild{color:#cfdae7;font-size:clamp(12px,1.85vh,16px);letter-spacing:.08em}
+.fate .ft-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1.45vw,21px);margin:clamp(12px,3vh,34px) auto 0;max-width:94vh}
+.fate .ft-column{perspective:900px;min-width:0}.fate .ft-card{width:100%;aspect-ratio:7/10;position:relative;transform-style:preserve-3d;animation:ft-turn 820ms cubic-bezier(.22,.7,.28,1) calc(var(--wait) + var(--i)*140ms) both}
+.fate .ft-card img{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;border-radius:5%;box-shadow:0 8px 16px #020714a6,0 0 0 1px #d6a96073}
+.fate .ft-card img:first-child{transform:rotateY(180deg)}
+.fate .ft-value{font:clamp(14px,2.65vh,22px)/1.45 Georgia,serif;color:#bfcbdb;margin-top:9px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fate .ft-value b{font-weight:400;font-size:1.45em;color:var(--ink-suit)}
+.fate .ft-track{height:3px;background:#a1b0c535;border-radius:10px;overflow:hidden}
+.fate .ft-track i{display:block;width:100%;height:100%;transform-origin:left;transform:scaleX(0);background:var(--ink-suit);transition:transform 120ms linear}
+.fate .ft-check{margin-top:6px;color:#c2cddd;font-size:clamp(12px,1.8vh,16px)}
+.fate .ft-wild{min-height:1.65em;color:#ffdc95;margin-top:6px}
+.fate .ft-outcome{font-size:clamp(13px,2vh,17px);min-height:5.6em;display:flex;flex-direction:column;justify-content:center}
+.fate .ft-outcome:empty:after{content:"正在清點資源…";letter-spacing:.1em;color:#dfcea8}
+.fate .ft-outcome b{font:600 clamp(20px,3.4vh,29px)/1.5 "Noto Serif CJK TC",serif;letter-spacing:.13em;color:#ffdc95}
+.fate .ft-finished .ft-outcome,.fate .ft-filled .ft-value{animation:ft-rise .35s ease-out both}
+.fate .ft-good .ft-outcome b,.fate .ft-finished [data-ok=true]{color:#92efd4}
+.fate .ft-bad .ft-outcome b,.fate .ft-finished [data-ok=false]{color:#ff9d91}
+.fate .ft-finished .ft-column:has([data-ok=false]) img:last-child{box-shadow:0 0 0 2px #ff9685,0 0 23px #ce322965}
+.fate .ft-dismiss{margin-top:9px;padding:6px 24px;font-size:14px;min-width:125px;background:#091424bf;color:#efd19a;border-color:#b39560}
+.fate .ft-still *{animation:none!important;transition:none!important}
+@keyframes ft-turn{0%{transform:translate3d(var(--dx),16%,0) rotateZ(var(--tilt)) rotateY(180deg) scale(.78)}42%{transform:translate3d(0,-6%,30px) rotateZ(var(--tilt)) rotateY(156deg)}78%{transform:translate3d(0,-4%,18px) rotateY(-6deg)}100%{transform:translate3d(0,0,0) rotateY(0)}}
+@keyframes ft-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes ft-orbit{from{transform:translateY(-50%) rotate(0)}to{transform:translateY(-50%) rotate(360deg)}}
+@media(max-width:600px){.fate .ft-curtain{padding:5px}.fate .ft-shell{width:100%;padding:22px 13px}.fate .ft-grid{gap:6px}.fate .ft-value{font-size:14px}.fate .ft-outcome{font-size:13px;min-height:6.5em}.fate .ft-check,.fate .ft-wild,.fate .ft-count{font-size:12px}.fate .ft-wild{letter-spacing:0}}
+@media(max-height:560px) and (min-width:540px){.fate .ft-curtain{padding:2px}.fate .ft-shell{display:grid;align-items:center;grid-template-columns:1fr 2fr;column-gap:14px;width:min(820px,99%);padding:12px 15px}.fate .ft-grid{grid-column:2;grid-row:1/7;margin:0;width:100%;max-width:142vh;gap:8px}.fate .ft-check{font-size:12px}.fate .ft-wild,.fate .ft-cap,.fate .ft-count{font-size:11px;letter-spacing:0}.fate .ft-shell h2{font-size:18px}.fate .ft-outcome b{font-size:16px}.fate .ft-dismiss{margin:5px auto 0}.fate .ft-cap:before,.fate .ft-cap:after{display:none}}
+.fate .ft-scores{width:100%;margin:12px 0;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.fate .ft-scores th,.fate .ft-scores td{padding:6px 4px;text-align:center;font-weight:400;border-bottom:1px solid var(--line)}
+.fate .ft-scores th:first-child{max-width:34vw;overflow-wrap:anywhere;text-align:left}
+.fate .ft-scores thead,.fate .ft-scores td:last-child{color:var(--gold)}
+@media(max-width:520px){.fate .top .line button{font-size:11px;padding:6px 3px}.fate .top .line{gap:2px}.fate .status .split{margin:6px 0}}
+@media(max-width:370px){.fate .top .line button{font-size:10px;padding:6px 2px}}

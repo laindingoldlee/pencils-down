@@ -99,7 +99,7 @@ export function makeRoom(el,load,book,inspect){
  gl.fillStyle=lg;gl.fillRect(0,0,128,128);let gt=texture(glow);
  function bloom(x,y,z,w){let b=new T.Sprite(new T.SpriteMaterial({map:gt,depthWrite:false,blending:T.AdditiveBlending}));b.scale.set(w,w,1);b.position.set(x,y,z);scene.add(b)}
  const set=new T.Group(),seats=new T.Group(),board=new T.Group();scene.add(set,seats,board);
- let chair,clouds,humans=[],v,last='',cameraMode=0,yaw=0,pitch=0,zoom=1,reduced=false,alive=true,dirty=1,lastTick=0,frame,lastEvent=-1,actor=-1,when=-1,travel=[],low=false;
+ let coveredAfter=Infinity,chair,clouds,humans=[],v,last='',cameraMode=0,yaw=0,pitch=0,zoom=1,reduced=false,alive=true,dirty=1,lastTick=0,frame,lastEvent=-1,actor=-1,when=-1,travel=[],low=false;
  const bodies=new Map(),maps=new Map(),cards=new Map(),slots=[],shadowMat=new T.ShadowMaterial({opacity:.36});
  const init=load('observatory').then(buf=>{
   if(!alive)return;
@@ -150,13 +150,13 @@ export function makeRoom(el,load,book,inspect){
  const edge=new T.MeshStandardMaterial({color:0xc89a5b,metalness:.33,roughness:.58}),gBox=new T.BoxGeometry(1,1,1);
  const shadowCanvas=canvas(128,128),ctx=shadowCanvas.getContext('2d');ctx.fillStyle='#000';ctx.filter='blur(7px)';ctx.fillRect(12,12,104,104);let matte=new T.MeshBasicMaterial({map:texture(shadowCanvas),transparent:true,depthWrite:false,opacity:.7});
  function material(label,mark,kind,k,cost='',event=-1){
-  const key=kind==='arc'?tarotPrint(k):kind==='item'?'resource-'+suits[k]:kind==='fate'?fatePrint(k,event):k===1?'back-arcana':'back-resource';
+  const key=kind==='wild'?'wild':kind==='arc'?tarotPrint(k):kind==='item'?'resource-'+suits[k]:kind==='fate'?fatePrint(k,event):k===1?'back-arcana':'back-resource';
   if(!maps.has(key)){
    const map=texture(face(label,mark,kind,k,cost));
    const cardMat=new T.MeshStandardMaterial({map,roughness:.87,metalness:.02,emissiveMap:map,emissive:0x6f6962});
    cardMat.name=key;
    maps.set(key,cardMat);
-   if(typeof Image!=='undefined'){
+   if(kind!=='wild'&&typeof Image!=='undefined'){
     const im=new Image();
     im.onload=()=>{if(alive){const c=map.image,g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.drawImage(im,0,0,c.width,c.height);map.needsUpdate=true;dirty=1}};
     im.src=printURL(key)
@@ -173,6 +173,12 @@ export function makeRoom(el,load,book,inspect){
   m.userData.sh.visible=m.visible=true;m.userData.sh.scale.set(w*1.39,w*1.91,1);m.userData.sh.position.set(x,.303,z);m.userData.sh.rotation.z=rot;
   m.material[2]=mat;m.scale.set(w,h,w*10/7);m.position.set(x,y,z);m.userData.home=y;m.rotation.set(0,rot,0);
   slots.push(m);return m
+ }
+ const wild=material('萬用牌','✦','wild',0);
+ function poolFace(q){
+   if(q==='*')return wild;
+   const k=suits.indexOf(q);
+   return k<0?pile:material(book.resource[k],q,'item',k)
  }
  const cover=material('啟 示','✧','back',1),pile=material('資 源','✧','back',2),seals=book.chapters.map((c,i)=>material(c,roman[i+1],'fate',i));
  function update(data,initial=false){
@@ -195,9 +201,9 @@ export function makeRoom(el,load,book,inspect){
   let now=performance.now();
   if(v.event&&v.rev!==lastEvent&&!initial&&v.event.type==='pool'&&!reduced){
     const t=-(v.event.actor-(v.me||0))*tau/v.P.length;
-    v.event.cards.forEach((q,j)=>{const m=geom(gBox,[edge,edge,q==='?'?pile:material(book.resource[suits.indexOf(q)],q,'item',suits.indexOf(q)),pile,edge,edge],0,.9,0,board);m.scale.set(7,.19,10);m.castShadow=true;travel.push({m,t,start:now+j*72,x:((Math.max(0,v.pool.length-v.event.cards.length)+j)%9-4)*6.2})})
+    v.event.cards.forEach((q,j)=>{const m=geom(gBox,[edge,edge,poolFace(q),pile,edge,edge],0,.9,0,board);m.scale.set(7,.19,10);m.castShadow=true;travel.push({m,t,start:now+j*72,x:((Math.max(0,v.pool.length-v.event.cards.length)+j)%9-4)*6.2})})
   }
-  v.pool.forEach((q,j)=>{const k=suits.indexOf(q),x=j%9;let c=card('p'+j,(x-4)*6.2,32.2+Math.floor(j/9)*1.58,5.52,.55+Math.floor(j/9)*.26,0,k<0?pile:material(book.resource[k],q,'item',k));
+  v.pool.forEach((q,j)=>{const x=j%9;let c=card('p'+j,(x-4)*6.2,32.2+Math.floor(j/9)*1.58,5.52,.55+Math.floor(j/9)*.26,0,poolFace(q));
    if(!before.has('p'+j)&&travel.length)c.userData.wait=now+410
   });
   for(let [id,m]of cards){if(!before.has(id)||initial)delete m.userData.flip;if(initial)delete m.userData.wait;if(m.visible&&m.material[2]!==m.userData.old&&before.has(id)&&!initial&&!reduced)m.userData.flip=now;m.userData.old=m.material[2]}
@@ -224,7 +230,7 @@ export function makeRoom(el,load,book,inspect){
   camera.lookAt(0,focus,0);camera.updateMatrixWorld()
  }
  function tick(now){
-  if(!alive)return;frame=requestAnimationFrame(tick);if(!dirty&&((reduced&&!travel.length)||(now-lastTick<(low?50:27))))return;
+  if(!alive)return;frame=requestAnimationFrame(tick);if(now>=coveredAfter)return;if(!dirty&&((reduced&&!travel.length)||(now-lastTick<(low?50:27))))return;
   let dt=Math.min(.16,(now-lastTick)*.001);lastTick=now;
   const target=[.386,1.555,1.15,.386][cameraMode];ang+=(target-ang)*(reduced?1:1-Math.exp(-dt*8));pose();
   if(clouds&&!reduced)clouds.rotation.y=now*.000008;
@@ -253,5 +259,5 @@ export function makeRoom(el,load,book,inspect){
  }pointer=null};
  dom.onwheel=e=>{e.preventDefault();if(cameraMode===3){pitch=clamp(pitch+e.deltaY*.001,-1.3,1.72);dirty=1;return}zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.64,2.4);dirty=1};
  frame=requestAnimationFrame(tick);
- return {update,init,mode(n){cameraMode=n;pitch=yaw=0;zoom=1;dirty=1},quiet(b){reduced=b;dirty=1},quality(b){low=b;renderer.shadowMap.enabled=!b;resize()},wave(i){actor=i;when=performance.now();dirty=1},dispose(){alive=false;cancelAnimationFrame(frame);obs.disconnect();maps.forEach(m=>{m.map.dispose();m.dispose()});scene.traverse(o=>{o.geometry?.dispose();if(o.material)for(let m of [].concat(o.material)){m.map?.dispose();m.dispose()}});env.dispose();envMap.dispose();renderer.dispose();dom.remove()}}
+ return {update,init,cover(on){coveredAfter=on?performance.now()+480:Infinity;dirty=1},mode(n){cameraMode=n;pitch=yaw=0;zoom=1;dirty=1},quiet(b){reduced=b;dirty=1},quality(b){low=b;renderer.shadowMap.enabled=!b;resize()},wave(i){actor=i;when=performance.now();dirty=1},dispose(){alive=false;cancelAnimationFrame(frame);obs.disconnect();maps.forEach(m=>{m.map.dispose();m.dispose()});scene.traverse(o=>{o.geometry?.dispose();if(o.material)for(let m of [].concat(o.material)){m.map?.dispose();m.dispose()}});env.dispose();envMap.dispose();renderer.dispose();dom.remove()}}
 }
