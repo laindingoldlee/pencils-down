@@ -5,12 +5,12 @@ const suits='ABCDX', resource=['全知之眼','命運絲線','占卜之文','靈
 const role=['盲眼先知','解夢師','盜命師','編織者','戲命師','復甦師','苦行者','無可視之人'];
 const ability=['知曉第三張命運，全程禁語。','預知兩張下方啟示。','全局一次，查看池中所有牌，與手牌等量交換。','每輪一次，交換兩張手牌和兩張棄牌，公開結果。','從兩張候選牌秘密決定第一輪命運。','全局一次，復活一名玩家。','多一條戒律，手牌上限九張，匕首致死門檻 +1。','不受戒律約束。'];
 const vows=['憤怒','嫉妒','貪婪','怠惰','色慾','暴食','傲慢','孤傲','苦願'];
-const vowsText=['第一輪不可失敗兩次。','第一輪不可使用角色與資源技能，盲眼先知除外。','手牌不可少於兩張。','前兩輪不可親手開啟啟示，第三輪必須開啟。','每輪結束至少一張 X。','前兩輪各額外抽牌兩次，每輪結束手牌須多於三張。','前兩輪不可棄牌。','終局猜中其他人的所有戒律。','每次投入命運之影須含 X。'];
+const vowsText=['第一輪不可失敗兩次。','第一輪不可使用角色與資源技能，盲眼先知除外。','手牌不可少於兩張。','前兩輪不可親手開啟啟示，第三輪必須開啟。','每輪結束至少一張 X。','第一、二輪各須至少執行一次「額外抽一張」。每輪結束時須有四張以上手牌。','前兩輪不可棄牌。','終局猜中其他人的所有戒律。','每次投入命運之影須含 X。'];
 const arc=['愚者','魔術師','女祭司','皇后','皇帝','教皇','戀人','戰車','力量','隱者','命運之輪','正義','倒吊人','死神','節制','惡魔','高塔','星星','月亮','太陽','審判','世界'];
 const cost=['**','ABCD','AAA','CCD','XAAD','BBC','ADD','ADX','ABD','CCDD','CCCD','XABCD','BBBBB','DDDD','','DDD','CCDDX','ABBC','BBCC','BBDD','CCDD',''];
 const effect=['指定兩人各抽兩張。','交換兩人的戒律。','公開任一輪的命運。','本輪每項需求減二。','本輪你每回合可行動兩次。','公開一人戒律。','交換兩人全部手牌。','持有最多 X 的玩家解除戒律。','指定一人秘密丟棄至多兩張 X。','私看一人的所有手牌。','若本輪命運會致死，重抽一次。','公開所有手牌，持有最多 X 的背誓者死亡。','背誓者公開身分並轉為戒律者，全員 X 致死門檻減一。','擲骰最高者死亡，直接開啟本輪命運。','不限次數，棄任意張後補回相同張數。','本輪各需求加二，之後回合開始改抽三張。','本輪開池可多失敗一次。','獲得一次免死。','隨機替換一張啟示。','日、月、星同時在場時，公開兩人身分。','復活一人，對背誓者無效。','第三輪最後翻開此牌，戒律者立即勝利。'];
 const fates=[['命運的祝福','交會','爭鋒','平衡','歧路','啟迪','封存','昇華','遺忘','贖罪','亂舞'],['審判','無上','仁慈','平等','宣言','窺探','信仰','遮蔽','先知'],['背誓','破碎','幻滅','終結','復生','最後一搏','渾沌','現在','過去']];
-const ft=[['所有人丟棄手中全部 X。','每人可給另一人一至三張牌，對方可以拒收。','最多手牌者搶走最少者的所有牌。','最多手牌者給最少者兩張牌。','最少手牌者從棄牌堆取回一張 X。','替換一張已公開的啟示。','替換一張蓋住的啟示。','擲骰最高者公開並解除戒律。','擲骰最低者棄光手牌。','擲骰最低者加一條公開戒律，背誓者除外。','混洗並均分手牌，不足補抽。'],['持有最多 X 者擲骰，低於三死亡。','替換第三輪命運，先知也無法預知。','第三輪各需求減二。','第三輪起背誓者也要遵守戒律。','手牌少於兩張者公開戒律。','每人可棄三張私看一人的戒律。','全員各抽兩張。','封鎖一張蓋住的啟示。','公開第三輪命運。'],['背誓者從棄牌堆拿兩張 X。','手牌少於三張者死亡。','手牌多於三張者死亡。','所有人死亡。','所有死者復活。','背誓者可擲骰，出現六即逆轉獲勝。','重新洗發身分後結算。','沒有額外效果。','公開所有戒律。']];
+const ft=[['全體存活玩家各抽一張牌。','每人可給另一人一至三張牌，對方可以拒收。','最多手牌者搶走最少者的所有牌。','最多手牌者給最少者兩張牌。','最少手牌者從棄牌堆取回一張 X。','替換一張已公開的啟示。','替換一張蓋住的啟示。','擲骰最高者公開並解除戒律。','擲骰最低者棄光手牌。','擲骰最低者加一條公開戒律，背誓者除外。','混洗並均分手牌，不足補抽。'],['持有最多 X 者擲骰，低於三死亡。','替換第三輪命運，先知也無法預知。','第三輪各需求減二。','第三輪起背誓者也要遵守戒律。','手牌少於兩張者公開戒律。','每人可棄三張私看一人的戒律。','全員各抽兩張。','封鎖一張蓋住的啟示。','公開第三輪命運。'],['背誓者從棄牌堆拿兩張 X。','手牌少於三張者死亡。','手牌多於三張者死亡。','所有人死亡。','所有死者復活。','背誓者可擲骰，出現六即逆轉獲勝。','重新洗發身分後結算。','沒有額外效果。','公開所有戒律。']];
 const chapters=['編織','衡量','終結'],range=n=>Array.from({length:n},(_,i)=>i);
 const suit=id=>suits[Math.floor(id/40)],letters=cards=>cards.map(suit).join(''),count=(a,x)=>a.filter(t=>t===x).length;
 const xn=p=>p.h.filter(id=>suit(id)==='X').length;
@@ -42,7 +42,7 @@ function check(s,ending=false){
    const deadly=!p.bad&&xn(p)>=threshold,poor=vow(s,p,2)&&p.h.length<2;
    if(!deadly)p.xSafe=false;if(!poor)p.poorSafe=false;
    if(deadly&&!p.xSafe||poor&&!p.poorSafe){kill(s,p);p.xSafe=deadly;p.poorSafe=poor}
-   if(ending&&!p.dead&&(vow(s,p,3)&&s.ch===2&&!p.opened||vow(s,p,4)&&!xn(p)||vow(s,p,5)&&(p.h.length<=3||s.ch<2&&p.extra<2)))kill(s,p)
+   if(ending&&!p.dead&&(vow(s,p,3)&&s.ch===2&&!p.opened||vow(s,p,4)&&!xn(p)||vow(s,p,5)&&(p.h.length<=3||s.ch<2&&p.extra<1)))kill(s,p)
  }
  if(!living(s).some(p=>!p.bad))end(s,true,'沒有存活的戒律者')
  else if(!living(s).some(p=>p.bad))end(s,false,'已排除所有背誓者')
@@ -148,7 +148,7 @@ function resolve(s){
  const k=s.fate[s.ch],a=living(s),many=()=>extreme(s,p=>p.h.length),few=()=>extreme(s,p=>p.h.length,false);
  say(s,'命運 '+['I','II','III'][s.ch]+' ｜ '+fates[s.ch][k]+' · '+ft[s.ch][k]);
  if(s.ch===0)switch(k){
- case 0:for(const p of a)discard(s,p,range(p.h.length).filter(i=>suit(p.h[i])==='X'),false);break;
+ case 0:for(const p of a)draw(s,p,1);break;
  case 1:for(const p of a)if(p.h.length)s.queue.push({k:'offer',i:p.i});break;
  case 2:case 3:{let big=many(),small=few();if(big===small)small=a.find(p=>p!==big);
   if(!small)break;
@@ -244,7 +244,8 @@ function menu(s,i){
  }
  if(p.dead)return[];
  if(s.phase==='pass'){
- if(!s.pass[i])add('pass','傳給下家','同時傳給下一位存活玩家。',hand(Math.min(n,2)));return actions
+ if(!s.pass[i]&&n)add('pass','傳給下家','各自選牌，全部確認後同時傳給順時針下一位存活玩家。',hand(1,Math.min(n,2)));
+ return actions
  }
  if(i!==s.active)return[];
  if(s.phase==='draw'){add('draw','抽 '+s.drawN+' 張','抽完後再選擇行動。');add('decline','不抽牌','直接進入行動階段。');return actions}
@@ -374,7 +375,7 @@ function bot(v){
   const death=eligible(magic(13)),seen=eligible(magic(11)),star=eligible(magic(17)),tower=eligible(magic(16));
   const thief=!forbid&&secret>=2&&has('thief');
   let high=(!bad&&dagger>=2)||(bad&&dagger>=4);
-  if(vow(5)&&v.ch<2&&v.extra<2||capacity<=0||bad&&dagger>=4)o=has('extra');
+  if(vow(5)&&v.ch<2&&v.extra<1||capacity<=0||bad&&dagger>=4)o=has('extra');
   else if(!bad&&!forbid&&has('revive')&&v.P.some(p=>p.dead&&p.id!=='背誓者')){
    o=has('revive');targets=[v.P.find(p=>p.dead&&p.id!=='背誓者').i]
   }
@@ -429,7 +430,13 @@ function bot(v){
  });
  const m={key:o.key,rev:v.rev,cards:[],targets:targets||o.targets?.slice(0,o.n)||[],src:[]};
  if(o.values)m.arg=change??o.values[0];
- if(o.key==='swap'){
+ if(o.key==='pass'){
+  // Pass a second surplus card only if we can spare it. Keep a useful X.
+  const second=h[rank[1]], spare=second==='X'?!bad&&!(vow(4)&&dagger===1):
+    second!==wanted[0]&&(count(h,second)>1||h.length>=v.limit);
+  const protect=vow(5)?5:vow(2)?4:3;
+  m.cards=rank.slice(0,o.max===2&&h.length>protect&&spare?2:1)
+ }else if(o.key==='swap'){
   const t=o.source.slice(),left=v.need.map((n,i)=>n-count(t,suits[i]));
   for(const j of rank.slice().reverse()){
    let k=suits.indexOf(h[j]);if(k>=4||left[k]<=0)continue;
