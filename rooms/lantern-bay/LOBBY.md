@@ -1,6 +1,6 @@
 # Lantern Table web lobby
 
-The website opens at the lighthouse. Pick a portrait or select a character at the table, then create a room or use a four-letter invite. The library shows [five games](../../README.md#games) with two ways to play Splendor. Earlier titles remain available through the [archive](../../archive/README.md).
+The website opens at the lighthouse. Pick a portrait or select a character at the table, then create a room or use a four-letter invite. The library shows [six games](../../README.md#games) with two ways to play Splendor. Earlier titles remain available through the [archive](../../archive/README.md).
 
 ## Meet the nine guests
 

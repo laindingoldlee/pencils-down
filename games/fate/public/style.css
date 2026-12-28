@@ -1,0 +1,54 @@
+.fate{position:relative;width:100%;height:100dvh;min-height:420px;isolation:isolate;background:#08101d;color:#fff4d8;font:15px/1.55 "Noto Sans CJK TC","Microsoft JhengHei",sans-serif;overflow:hidden;--gold:#eac688;--ink:#0c1724;--line:#dbc18c52}
+.fate *{box-sizing:border-box}.fate .set,.fate .surface,.fate canvas{position:absolute;inset:0;width:100%;height:100%}.fate canvas{touch-action:none;cursor:grab}.fate canvas:active{cursor:grabbing}
+.fate .surface{pointer-events:none;background:linear-gradient(#030916b0,transparent 19%,transparent 68%,#030916c9)}
+.fate button,.fate select{pointer-events:auto;color:#f5e7cc;font:inherit;background:#0e1b29eb;border:1px solid var(--line);border-radius:7px;cursor:pointer;padding:8px 13px;line-height:1.5;letter-spacing:.04em}
+.fate button:not(:disabled):hover,.fate button:focus-visible,.fate button.sel{background:#354555;border-color:#f9d98d;color:white;outline:none}
+.fate button.gold{color:#241809;background:linear-gradient(120deg,#f9e0ae,#d5a764);font-weight:700;border-color:#ffe5b6}
+.fate button.gold:hover:not(:disabled){background:#ffe7b6;color:#291c0d}
+.fate button:disabled{opacity:.44;cursor:default}.fate button.warn{color:#ffae96}
+.fate .line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fate .between{justify-content:space-between}.fate .center{justify-content:center}
+.fate .top{position:absolute;inset:16px 21px auto}.fate .logo{font:normal 26px Georgia,serif;letter-spacing:.28em;color:#ffe4ac;text-shadow:0 2px 5px #000}.fate .logo i{font:14px "Noto Serif CJK TC",serif;letter-spacing:.25em;margin-left:9px}
+.fate .top button{background:#081321bf;font-size:14px}.fate .deck{position:absolute;left:20px;top:50%;transform:translateY(-50%);width:272px}
+.fate .panel{pointer-events:auto;border:1px solid var(--line);border-radius:14px;padding:20px 21px;background:linear-gradient(142deg,#142636f7,#07121ff7);box-shadow:0 14px 44px #030c1840,0 1px 2px #f9eaca16 inset;backdrop-filter:blur(13px)}
+.fate .overline{font:600 11px/1.5 Georgia,serif;letter-spacing:.24em;color:var(--gold);margin-bottom:6px}.fate h1,.fate h2,.fate h3{font:600 24px/1.45 "Noto Serif CJK TC",serif;letter-spacing:.1em;margin:0;color:#ffebc7}.fate h1{font-size:31px}.fate h3{font-size:17px}.fate p{margin:8px 0 12px;line-height:1.7}.fate small,.fate .dim{font-size:13px;color:#bccad6}.fate strong,.fate .accent{color:var(--gold)}
+.fate .wide{width:100%}.fate .gap{height:14px}.fate .split{margin:13px 0;border-top:1px solid var(--line)}.fate .avatar{display:flex;flex:1;flex-direction:column;text-align:center;align-items:center;font-size:13px;padding:8px 1px}.fate .avatar b{font:20px/1.6 Georgia}.fate .avatar.sel{color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.fate .status{position:absolute;left:20px;top:78px;padding:14px 16px;min-width:186px}.fate .status .meter{height:3px;background:#40515b;margin:7px 0 10px}.fate .meter div{height:3px;background:#fad48c}
+.fate .roster{position:absolute;top:78px;right:18px;padding:10px 12px;max-width:220px}
+.fate .row{display:flex;align-items:center;gap:10px;border-bottom:1px solid #efd6a524;padding:8px 0;font-size:14px}.fate .row:last-child{border:0}.fate .row b{color:var(--gold);font:17px Georgia}.fate .row span{flex:1;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.fate .row.now{color:#ffd58a}.fate .dead{opacity:.52;text-decoration:line-through}
+.fate .dock{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:min(940px,97%);display:flex;flex-direction:column;align-items:center;gap:9px}
+.fate .hand{display:flex;max-width:100%;gap:6px;overflow:auto;pointer-events:auto;padding:7px 1px 2px}
+.fate button.rc{min-width:64px;padding:7px 4px;color:var(--s);font-size:12px;border-color:var(--s);background:linear-gradient(155deg,#202f43,#06121f);box-shadow:inset 0 0 0 3px #09131f,inset 0 0 0 4px #d1af7045}.fate .rc b{display:block;font:600 25px Georgia;color:var(--s)}.fate .rc.sel{transform:translateY(-5px);background:#335265;box-shadow:inset 0 0 0 2px #ffdf9a}
+.fate .bar{padding:8px 13px;border-radius:11px}.fate .msg{max-width:600px;background:#06101dcc;border-radius:6px;padding:5px 14px;font-size:14px;text-align:center}
+.fate .shade{pointer-events:auto;position:absolute;inset:0;background:#03081169;display:grid;place-items:center;padding:16px;z-index:3}
+.fate .dialog{max-height:94%;width:min(510px,100%);overflow:auto;overscroll-behavior:contain}.fate .dialog .row{flex-wrap:wrap}.fate .dialog p{font-size:15px}.fate .dialog .line{gap:7px}.fate .dialog button{min-height:38px}.fate .dialog button.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.fate .dialog .choice{display:flex;align-items:center;text-align:left;justify-content:space-between;width:100%;margin:6px 0}.fate .dialog .choice small{max-width:60%;margin-left:10px}
+.fate .dialog .reserve{font:18px Georgia;letter-spacing:.18em;color:var(--gold)}.fate .dialog .hand{flex-wrap:wrap}.fate .stack{max-height:180px;overflow:auto}
+.fate .foot{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;padding:6px 15px;border-radius:20px;background:#07111aae;font-size:13px}
+.fate .fallback{position:absolute;inset:18% 23%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:20px;border-radius:40%;background:radial-gradient(#1b3851,#0b2237);border:3px double var(--gold)}
+.fate .fallback button{margin:auto;width:min(84px,97%);aspect-ratio:5/7}
+@media(max-width:960px){.fate .roster{display:none}.fate .top{inset:8px 10px auto}.fate .top button{padding:7px}.fate .logo i{display:none}.fate .deck{left:12px;width:247px}.fate .status{left:10px;top:61px;min-width:0;padding:8px 11px}.fate .status small{font-size:12px}.fate .dock{bottom:7px}.fate .rc{flex-shrink:0}.fate .fallback{inset:16% 13% 29%}}
+@media(max-width:690px){.fate .top{gap:4px}.fate .top .line{gap:4px}.fate .top button{font-size:12px;padding:6px}.fate .logo{font-size:16px;letter-spacing:.18em}.fate .deck{top:auto;bottom:15px;left:50%;transform:translateX(-50%);width:94%;padding:13px 16px}.fate .deck .gap{height:8px}.fate .deck p,.fate .deck .split,.fate .deck .overline,.fate .foot{display:none}.fate .deck h1{font-size:20px}.fate .deck .avatar{flex-direction:row;gap:7px;justify-content:center;padding:2px}.fate .status{font-size:12px;top:53px}.fate .status .meter{margin:4px 0}.fate .status h3{font-size:14px}.fate button.rc{min-width:54px;font-size:11px}.fate .rc b{font-size:20px}.fate .bar{gap:5px;justify-content:center;padding:6px}.fate .bar button{padding:7px 9px;font-size:13px}.fate .msg{font-size:12px}.fate .dialog{max-height:96%;padding:15px}.fate .dock{gap:4px}.fate .fallback{inset:22% 1% 33%}.fate .fallback button{max-height:70px;font-size:11px;padding:3px}}
+@media(max-height:610px) and (min-width:691px){.fate .deck{padding:12px;top:54%;max-height:80%;overflow:auto}.fate .deck p,.fate .deck .split,.fate .foot,.fate .msg,.fate .deck .overline{display:none}.fate .deck h1{font-size:20px}.fate .status{font-size:12px}.fate .dock{gap:0}.fate .rc{padding:2px!important}}
+
+.fate .print{display:block;width:min(265px,58vw,34vh);height:auto;margin:0 auto 14px;border-radius:7px;box-shadow:0 4px 20px #03071385}
+.fate .fallback{grid-template-rows:repeat(3,minmax(0,1fr));padding:6px;height:auto}
+.fate .fallback button{aspect-ratio:7/10;width:auto;max-width:100%;height:100%;padding:0;overflow:hidden;border:none}
+.fate .flatcard{width:100%;height:100%;object-fit:contain;display:block}
+.fate button.rc{min-width:0;position:relative;overflow:hidden;padding:0!important;width:clamp(57px,8.9vh,90px);aspect-ratio:7/10;border:1px solid var(--s);border-radius:5px;line-height:1;background:#03080f}
+.fate .rc .mini{display:block;width:100%;height:100%;object-fit:cover}
+.fate .rc b{position:absolute;left:0;top:0;min-width:33%;font-size:clamp(17px,2.4vh,24px);background:#080e17;padding:1px 2px 3px;border-radius:0 0 5px 0;line-height:1.05}
+.fate .rc span{position:absolute;bottom:0;left:0;right:0;background:#070c15;color:#fff5d7;padding:3px 0;font-size:clamp(11px,1.4vh,14px);letter-spacing:0}
+.fate button.rc.sel,.fate button.rc:focus-visible{outline:2px solid #ffe0a7;outline-offset:1px}
+.fate .hand{padding:10px 4px 4px}
+.fate button.rc.sel:after{content:'✓';position:absolute;top:0;right:0;background:#f5d69a;color:#1e1915;padding:4px 5px;border-radius:0 0 0 6px}
+@media(max-height:560px){.fate button.rc{width:50px}.fate .rc span{font-size:10px}.fate .dock{gap:2px;bottom:5px}}
+
+/* The table takes the screen only while this instance is mounted. */
+body:has(#main > .fate){overflow:hidden}
+body:has(#main > .fate) header.bar,body:has(#main > .fate) .emotebar{display:none}
+#main > .fate{position:fixed;inset:0;z-index:20;max-width:none;text-align:left}
+.fate .panel{margin-bottom:0}
+.fate .returnroom{color:var(--gold)}
+.fate .top .line{justify-content:flex-end}
+@media(max-width:520px){.fate .top .logo{display:none}.fate .top .line{width:100%;justify-content:space-evenly;gap:2px}.fate .top button{padding:6px 4px}}
+@media(max-height:460px){#main > .fate{min-height:0}.fate .dock .msg{display:none}.fate .status{top:48px}.fate .status .split{margin:4px 0}.fate .status .line{gap:4px}}

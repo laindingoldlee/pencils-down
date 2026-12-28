@@ -48,16 +48,16 @@ test('every enabled folder registers exactly once and only exposes browser files
   }
 });
 
-test('the five games share six presentation routes and the archive is reversible', async t => {
+test('the six games share seven presentation routes and the archive is reversible', async t => {
   if(process.env.GAME_MODULES)return t.skip('The test runner selected a particular group of modules');
   const archived = require('../archive/games.json');
   const {shelfEntries} = await import('../public/foyer/library.mjs');
   const games = registry.catalog.games;
   const entries = shelfEntries(games);
-  assert.deepEqual(entries.map(g=>g.id).sort(),['abraca','dewan','dune','fifth','splendor']);
+  assert.deepEqual(entries.map(g=>g.id).sort(),['abraca','dewan','dune','fate','fifth','splendor']);
   assert.deepEqual(entries.slice(0,2).map(g=>g.id),['dune','dewan']);
   assert.deepEqual(entries.find(g=>g.id==='splendor').variations.map(g=>g.id),['splendor3d','splendor']);
-  assert.equal(games.length,6);
+  assert.equal(games.length,7);
   for(const g of games)assert.deepEqual(shelfEntries([g]),[g]);
   assert.equal(archived.length,new Set(archived).size);
   for(const folder of archived) {
@@ -137,7 +137,7 @@ async function until(check) {
   assert.fail('Timed out waiting for ' + check);
 }
 
-test('three seats can start and leave every choice without leaking state into another room', { timeout: 30000 }, async t => {
+test('three people with extra bots where required can start and leave every choice without leaking state into another room', { timeout: 30000 }, async t => {
   const [host, other, third, away] = await Promise.all(
     ['host0001', 'seat0002', 'seat0003', 'other004'].map(pid => seat(t, pid)));
   const { code } = await host.ok('create', host.identity);
@@ -154,6 +154,12 @@ test('three seats can start and leave every choice without leaking state into an
     await host.ok('select', { game });
     await until(() => seats.every(c => c.state?.selected === game));
     if (g.engine) await host.ok('settings', { game, patch: {} });
+    const minimum = registry.engines[g.engine]?.minPlayers || 1;
+    if (minimum > seats.length) {
+      assert.equal((await host.ask('start')).ok, false);
+      for(let n=seats.length;n<minimum;n++) await host.ok('addBot');
+      await until(()=>host.state.players.length===minimum);
+    }
     const goto = g.client ? null : once(other, 'goto');
     await host.ok('start');
     if (goto) {
@@ -170,6 +176,8 @@ test('three seats can start and leave every choice without leaking state into an
     assert.equal((await other.ask('toRoom')).ok, false);
     await host.ok('toRoom');
     await until(() => seats.every(c => !c.state.game && !c.state.external));
+    for (const bot of host.state.players.filter(p=>p.bot)) await host.ok('kick',{pid:bot.pid});
+    await until(()=>host.state.players.length===seats.length);
     assert.deepEqual(away.state, original);
   }
 });
@@ -274,11 +282,15 @@ test('lobby characters belong to players through profile changes, games, reconne
   const choice=registry.catalog.games.find(g=>g.client);
   if (choice) {
     await host.ok('select',{game:choice.id});
+    for(let n=3;n<registry.engines[choice.engine].minPlayers;n++) await host.ok('addBot');
+    await until(()=>friend.state.players.length===host.state.players.length);
     await host.ok('start');
     await until(()=>friend.state?.game);
     assert.equal((await friend.ask('profile',{avatar:'raccoon'})).ok,false);
-    assert.deepEqual(faces(friend),['owl','fox','raccoon']);
+    assert.deepEqual(faces(friend).slice(0,3),['owl','fox','raccoon']);
     await host.ok('toRoom');
+    for (const bot of host.state.players.filter(p=>p.bot)) await host.ok('kick',{pid:bot.pid});
+    await until(()=>host.state.players.length===3);
   }
   friend.close();
   const again=await seat(t,friend.identity.pid);

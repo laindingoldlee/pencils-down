@@ -9,6 +9,7 @@ Choose a character, type your name and create a room. Friends can use the invite
 | [Dune Imperium](games/dune/README.md) | Turn Rise of Ix and Immortality on independently. Open Tutorial for a guided sample turn in English or Traditional Chinese. Press B to fit the board or F to see every seat. |
 | [Dewan](games/dewan/README.md) | Open Learn to practice on the map. Drag the view, zoom in on terrain and select a player to inspect their public board. |
 | [出包魔法師](games/abraca-3d/README.md) | Inspect visible stones, check targets in the spellbook and cast at the cottage table. The game is in Traditional Chinese. |
+| [FATE 命運三部曲](games/fate/README.md) | Gather 4–8 players at the observatory. Open 秘密 for your role and vows, then contribute resources or pay for an omen. Hosts can add practice bots. |
 | [The Fifth Element](games/fifth-element/README.md) | Learn any of twelve sets in Practice. Play from overhead or at an angle. The Colors control adds text labels. |
 | [Splendor](tools/splendor/README.md) | Choose the 3D table or Classic from the same shelf entry. Check prices, plan a payment and confirm when ready. Both views support the same four expansion modules. |
 
@@ -48,6 +49,6 @@ Edit `public/art/emotes/emotes.json` to set the order, label and file for each e
 
 ## Deployment
 
-This site runs as a single Node service on Render. For a fresh service use `npm ci` to build and `npm start` to start. Leave `GAME_MODULES` unset to serve the five-game library. A single process holds the active rooms and seat identities in memory.
+This site runs as a single Node service on Render. For a fresh service use `npm ci` to build and `npm start` to start. Leave `GAME_MODULES` unset to serve the six-game library. A single process holds the active rooms and seat identities in memory.
 
 **Deploy between sessions.** Updates to the production branch restart the service and end active games. A browser reconnect can restore a room code and preferences but cannot recover a lost match. Keep changes on review branches while someone is playing.
