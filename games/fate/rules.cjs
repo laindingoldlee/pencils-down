@@ -207,7 +207,7 @@ function magic(s,p,j,targets,arg,indices){
  case 8:s.queue.push({k:'secret',i:u.i});break;
  case 9:tell(p,seat(u.i)+' 手牌為 '+(letters(u.h)||'空')+'。');break;
  case 10:s.wheel=true;break;
- case 11:{a.forEach(q=>q.hiddenSize=false);const max=Math.max(...a.map(xn));say(s,'正義公開　'+a.map(q=>seat(q)+' '+(letters(q.h)||'空')).join(' · '));a.filter(q=>q.bad&&xn(q)===max).forEach(q=>kill(s,q));break}
+ case 11:{a.forEach(q=>q.hiddenSize=false);const max=Math.max(...a.map(xn));say(s,'正義公開　'+a.map(q=>seat(q.i)+' '+(letters(q.h)||'空')).join(' · '));a.filter(q=>q.bad&&xn(q)===max).forEach(q=>kill(s,q));break}
  case 12:s.penalty++;for(const q of s.P)if(q.bad){q.showID=true;q.bad=false;say(s,seat(q.i)+' 從背誓者轉為戒律者。')}break;
  case 13:kill(s,roll(s));check(s);if(!s.win)test(s,true);break;
  case 14:draw(s,p,indices.length);break;
